@@ -1,54 +1,53 @@
 ---
 title: "SaveBite"
-subtitle: "Food Waste Reduction Platform — Team Project, Universitas Indonesia"
+subtitle: "Food Rescue Request Board for a team project at Universitas Indonesia"
+summary: "Match requests for ingredients with offers from other users."
+screenshot:
+  file: "board-desktop.png"
+  caption: "SaveBite’s Food Rescue Request Board showing open and fulfilled requests."
+  width: 1440
+  height: 1781
+type: "project"
+order: 4
 category: "PLATFORM & WEB"
-status: "COMPLETED // DEPLOYED // COURSEWORK"
-timeline: "Sep — Oct 2026"
-role: "Developer, Module 4: Food Rescue Request Board (Team of 5)"
-techStack: ["Django", "Python", "PostgreSQL", "SQLite (local)", "HTML/CSS/JavaScript", "GitHub Actions"]
-metrics:
-  - label: "Context"
-    value: "PBP Class D, Group 8"
-    detail: "Five-person team project for Platform-Based Programming at Fasilkom UI, deployed on the faculty PWS platform"
-  - label: "Contribution"
-    value: "88 of 212 commits"
-    detail: "Request Board module plus cross-module fixes (dark mode, production CSRF origin); counted from git history"
-  - label: "Data Integrity"
-    value: "DB-Level Constraints"
-    detail: "Unique offers per request and bidder, CHECK constraints on quantity, status and unit, idempotent request creation"
+status: "Team coursework"
+role: "Request Board developer"
+timeline: "Oct–Dec 2026"
+checkedAt: "2026-12-17"
+skills: ["python","git","cicd","defensive-programming"]
+techStack: ["Python","Django"]
+problem: "Someone seeking ingredients needs a way to collect offers and choose a helper."
+flow: "Request → offers → helper selection → fulfillment"
+cv: "Implemented request and offer models for SaveBite’s Food Rescue Request Board and worked on API tests and cache controls for personalized responses."
 githubUrl: "https://github.com/PBP-D-Kelompok-8/SaveBite"
 runCommand: "python manage.py runserver"
-featured: true
+revision: "938d9b3f5f1bbcf9fd9730dcf186b1cef20968fd"
+evidence: ["Readme.md","request_board/models.py","request_board/services.py","request_board/views.py","manage.py"]
+metrics:
+  - label: "Contribution"
+    value: "Module 4"
+    detail: "Food Rescue Request Board in the SaveBite team project."
+  - label: "Integrity"
+    value: "Quantity"
+    detail: "The database requires a positive requested quantity."
 ---
 
 ## 1. Overview
 
-SaveBite is a web platform that helps students and households reduce food waste. Five modules cover a leftover-ingredient recipe catalog (TheMealDB), a food rescue planner, community recipes, an ingredient request board and a food journal. It was built as a Django (MVT) application by a five-person team, each member owning one module.
+SaveBite is a Django team project for the Platform-Based Programming course at Universitas Indonesia.
 
 ## 2. My Module: Food Rescue Request Board
 
-A forum-style board where community members request small amounts of surplus ingredients instead of buying new ones.
-
-**Flow.** A user posts a request → other users respond with "Saya Punya!" → the owner reviews offers, selects a helper and marks the request fulfilled, or deletes it.
-
-**Access model.** Visitors can browse, search and filter. Signed-in users can create requests and make offers. Only the owner can choose a helper, mark fulfillment or delete the request.
-
-**Capabilities.** Title search, ingredient/location/status filters, newest/oldest ordering, pagination (20 per page), and a derived "expired" status computed from `expires_at`.
+I worked on Module 4. My contributions include the request and offer models, acceptance tests and cache handling for personalized responses.
 
 ## 3. Engineering Decisions
 
-| Concern | Decision |
-|---|---|
-| Duplicate submissions from repeated clicks or slow networks | `RequestCreationKey`: a per-owner UUID with a payload digest makes creation idempotent; keys are retained at least 30 days and purged by a management command |
-| One offer per user per request | `UniqueConstraint(request, offered_by)` |
-| Invalid data bypassing the application layer | `CheckConstraint` rules for quantity > 0 and valid status and unit values, enforced in the database |
-| Business logic leaking into views | A service layer (`create_request_idempotent`, `offer_request`, `select_request_offer`, `fulfill_request`, `delete_request`) |
-| Schema evolution | Six migrations tracking features as they were added (offers, selected offer, expiry, creation keys, index) |
+The service layer separates creating a request, offering help, selecting an offer and marking a request fulfilled. The idempotent creation path associates an owner and key with a digest of the request payload.
 
 ## 4. Documentation & Transparency
 
-The module ships with a README (usage, roles, statuses), an operations guide for maintenance, and an AI-use disclosure.
+The team README assigns module responsibilities. The linked source covers the board's data model, service functions and views.
 
 ## 5. Notes
 
-Production runs on PostgreSQL and local development on SQLite. Authentication uses Django sessions with CSRF protection. Latency has not been benchmarked, so no performance figures are stated.
+Use the Django development command from the repository root after configuring the environment and applying migrations.

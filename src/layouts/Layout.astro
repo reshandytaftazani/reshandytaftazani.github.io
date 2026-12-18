@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import { getProjects } from '../utils/projects';
 import CustomCursor from '../components/CustomCursor.astro';
 import PageTransition from '../components/PageTransition.astro';
 import CommandPalette from '../components/CommandPalette.astro';
@@ -16,15 +17,25 @@ interface Props {
 }
 
 const {
-  title = "Reshandy Taftazani | ML & Systems Engineer",
-  description = "Portfolio of Reshandy Taftazani Aulya - Computer Science at Universitas Indonesia. Machine Learning Engineering & Software Systems focused on zero data leakage, clean architecture, and rigorous verification.",
+  title = "Reshandy Taftazani | Machine Learning & Systems",
+  description = "Reshandy Taftazani Aulya studies computer science at Universitas Indonesia. Explore machine learning projects, interactive simulations and technical notes.",
   ogImage = "/api/og/default.png",
   ogType = "website",
   publishedTime,
   hideOverlays = false,
 } = Astro.props;
 
-const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+const catalog = hideOverlays ? [] : (await getProjects()).map(({ id, data }) => ({ id, ...data }));
+const canonicalURL = new URL(Astro.url.pathname.replace(/\/?$/, '/'), Astro.site);
+const author = {
+  '@type': 'Person',
+  '@id': new URL('/#author', Astro.site).href,
+  name: 'Reshandy Taftazani Aulya',
+  alternateName: 'Reshandy Taftazani',
+  url: Astro.site!.href,
+  affiliation: { '@type':'CollegeOrUniversity', name:'Universitas Indonesia' },
+  sameAs: ['https://github.com/reshandytaftazani','https://linkedin.com/in/reshandy-taftazani-aulya']
+};
 const ogImageURL = new URL(ogImage, Astro.site).toString();
 ---
 
@@ -62,76 +73,56 @@ const ogImageURL = new URL(ogImage, Astro.site).toString();
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageURL} />
-    <meta name="twitter:creator" content="@reshandytaftazani" />
-
-    <!-- JSON-LD Structured Data (Schema.org Person / ML Engineer) -->
+    <meta name="twitter:image:alt" content={title} />
+    <meta property="og:site_name" content="Reshandy Taftazani" />
     <script type="application/ld+json" set:html={JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "Person",
-      "name": "Reshandy Taftazani Aulya",
-      "alternateName": "Reshandy Taftazani",
-      "jobTitle": "Machine Learning & Systems Engineer",
-      "url": "https://reshandytaftazani.github.io",
-      "affiliation": {
-        "@type": "Organization",
-        "name": "Universitas Indonesia",
-        "department": "Faculty of Computer Science"
-      },
-      "alumniOf": {
-        "@type": "EducationalOrganization",
-        "name": "Universitas Indonesia"
-      },
-      "sameAs": [
-        "https://github.com/reshandytaftazani",
-        "https://linkedin.com/in/reshandytaftazani"
-      ],
-      "knowsAbout": [
-        "Machine Learning Systems",
-        "Data Leakage Prevention",
-        "Temporal Join Verification",
-        "Clean Architecture",
-        "Python",
-        "C++"
-      ]
-    })} />
+      '@context':'https://schema.org',
+      '@type': publishedTime ? 'TechArticle' : ['/notes/','/projects/'].includes(canonicalURL.pathname) ? 'CollectionPage' : 'WebPage',
+      name:title, description, url:canonicalURL.href, image:ogImageURL, author,
+      ...(publishedTime && { headline:title.split(' | ')[0], datePublished:publishedTime, mainEntityOfPage:canonicalURL.href }),
+      ...(canonicalURL.pathname === '/resume/' && { about:{'@id':author['@id']} })
+    }).replaceAll('<','\\u003c')} />
 
     <!-- Favicon: Swiss Geometric 'RT' Precision Monogram -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/favicon.svg" />
 
-    <!-- Fonts: Hanken Grotesk (Authentic Swiss Neo-Grotesque) & JetBrains Mono -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="preload" href="/fonts/FKGrotesk-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/FKGroteskMono-Regular.woff2" as="font" type="font/woff2" crossorigin />
     <!-- Global Overlay State Engine: Detects active modals/drawers to prevent ESC key collisions -->
     <script is:inline>
       window.isAnyOverlayOpen = function() {
         const cmd = document.getElementById("swiss-command-dialog");
         if (cmd && !cmd.classList.contains("hidden")) return true;
 
+        const termModal = document.getElementById("terminal-modal");
+        if (termModal && termModal.hasAttribute("open")) return true;
+
         const term = document.getElementById("terminal-drawer");
         if (term && (term.classList.contains("translate-y-0") || !term.classList.contains("translate-y-full"))) return true;
 
         const spec = document.getElementById("project-spec-dialog");
-        if (spec && !spec.classList.contains("hidden")) return true;
+        if (spec && (spec.hasAttribute("open") || !spec.classList.contains("hidden"))) return true;
 
         const mobileMenu = document.getElementById("mobile-menu-drawer");
-        if (mobileMenu && !mobileMenu.classList.contains("opacity-0") && !mobileMenu.classList.contains("pointer-events-none")) return true;
+        if (mobileMenu && mobileMenu.hasAttribute("open")) return true;
 
         const annot = document.getElementById("annotation-drawer");
-        if (annot && annot.classList.contains("translate-x-0")) return true;
+        if (annot && annot.hasAttribute("open")) return true;
 
         return false;
       };
     </script>
   </head>
-  <body class="bg-background text-foreground font-sans antialiased min-h-screen relative overflow-x-hidden selection:bg-[#ff4500] selection:text-white">
+  <body class="bg-background text-foreground font-sans antialiased min-h-screen relative overflow-x-hidden selection:bg-accent selection:text-black">
     
+    <a class="skip-link no-print" href="#main-content">Skip to content</a>
     <!-- Swiss Telemetry Boot Sequence & Continuous Upward Wipe Shutter -->
     <PageTransition />
 
     {!hideOverlays && (
       <>
+        <script is:inline type="application/json" id="project-catalog" set:html={JSON.stringify(catalog).replaceAll('<', '\\u003c')} />
         <!-- Global Swiss Command Palette (Ctrl+K / Cmd+K) -->
         <CommandPalette />
 
@@ -168,7 +159,7 @@ const ogImageURL = new URL(ogImage, Astro.site).toString();
             });
           },
           {
-            threshold: 0.12,
+            threshold: 0.01,
             rootMargin: "0px 0px -40px 0px",
           }
         );

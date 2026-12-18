@@ -1,168 +1,45 @@
----
-// CustomCursor.astro (Daniele Buser signature interactive spring cursor with click & hover micro-interactions)
----
-
-<div
-  id="swiss-cursor"
-  class="pointer-events-none fixed top-0 left-0 z-[999999] rounded-full bg-accent opacity-0 transition-opacity duration-300 -translate-x-1/2 -translate-y-1/2 will-change-transform no-print print:hidden"
-  style="width: 24px; height: 24px;"
-  aria-hidden="true"
-></div>
-
+<div id="swiss-cursor" class="no-print" aria-hidden="true"></div>
+<style>
+  #swiss-cursor {
+    position:fixed; inset:-6px auto auto -6px; z-index:100000; pointer-events:none; opacity:0;
+    width:12px; height:12px; border-radius:50%;
+    background:var(--color-accent); box-shadow:0 0 0 1px #19191580;
+    transform:scale(1); will-change:translate,transform;
+    transition:transform var(--motion-fast),background-color var(--motion-fast);
+  }
+  #swiss-cursor.over { transform:scale(1.75); background:transparent; border:1px solid var(--color-accent) }
+  #swiss-cursor.down { transform:scale(.8) }
+  #swiss-cursor.over.down { transform:scale(1.35) }
+  @media (pointer:coarse),(hover:none),(prefers-reduced-motion:reduce) {
+    #swiss-cursor { display:none }
+  }
+</style>
 <script>
-  function setupCursor() {
-    const isFinePointer = window.matchMedia("(pointer: fine)").matches;
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    if (!isFinePointer || prefersReducedMotion) {
+  const cursor = document.getElementById('swiss-cursor')!;
+  const enabled = matchMedia('(pointer:fine) and (hover:hover) and (prefers-reduced-motion:no-preference)');
+  function hideCursor() {
+    document.documentElement.classList.remove('has-custom-cursor');
+    cursor.style.opacity = '0';
+    cursor.classList.remove('down', 'over');
+  }
+  document.addEventListener('pointermove', e => {
+    const el = e.target instanceof Element ? e.target : null;
+    if (!enabled.matches || e.pointerType !== 'mouse' || !el || el.closest('input,textarea,select,[contenteditable],dialog')) {
+      hideCursor();
       return;
     }
-
-    const cursor = document.getElementById("swiss-cursor");
-    if (!cursor) return;
-
-    document.documentElement.classList.add("has-custom-cursor");
-
-    let mouseX = -100;
-    let mouseY = -100;
-    let currentX = -100;
-    let currentY = -100;
-    let isHovering = false;
-    let isClicking = false;
-    let isVisible = false;
-    let rafId: number | null = null;
-
-    // Smooth spring physics factor (lerp)
-    const LERP_FACTOR = 0.22;
-
-    function render() {
-      // Spring lerp interpolation
-      currentX += (mouseX - currentX) * LERP_FACTOR;
-      currentY += (mouseY - currentY) * LERP_FACTOR;
-
-      let scale = 1;
-      if (isClicking) {
-        scale = isHovering ? 1.05 : 0.75;
-      } else if (isHovering) {
-        scale = 1.4;
-      }
-
-      cursor.style.transform = `translate3d(${currentX}px, ${currentY}px, 0) scale(${scale})`;
-
-      // When hovering interactive elements, expand into an open precision targeting ring
-      // with a dual-contrast hairline so underlying button text is 100% legible
-      // and the cursor remains visible on dark, light, and orange backgrounds alike
-      if (isHovering) {
-        cursor.style.backgroundColor = "transparent";
-        cursor.style.border = "2px solid var(--color-accent)";
-        cursor.style.boxShadow = "0 0 0 1px rgba(0, 0, 0, 0.8), 0 0 12px rgba(255, 69, 0, 0.4)";
-      } else {
-        cursor.style.backgroundColor = "var(--color-accent)";
-        cursor.style.border = "none";
-        cursor.style.boxShadow = "none";
-      }
-
-      rafId = requestAnimationFrame(render);
-    }
-
-    window.addEventListener(
-      "mousemove",
-      (e) => {
-        mouseX = e.clientX;
-        mouseY = e.clientY;
-
-        if (!isVisible) {
-          isVisible = true;
-          cursor.style.opacity = "1";
-        }
-      },
-      { passive: true }
-    );
-
-    // Mouse down / up click compression feedback
-    window.addEventListener(
-      "mousedown",
-      () => {
-        isClicking = true;
-      },
-      { passive: true }
-    );
-
-    window.addEventListener(
-      "mouseup",
-      () => {
-        isClicking = false;
-      },
-      { passive: true }
-    );
-
-    document.body.addEventListener(
-      "mouseleave",
-      () => {
-        isVisible = false;
-        cursor.style.opacity = "0";
-      },
-      { passive: true }
-    );
-
-    document.body.addEventListener(
-      "mouseenter",
-      () => {
-        isVisible = true;
-        cursor.style.opacity = "1";
-      },
-      { passive: true }
-    );
-
-    // Interactive element hover detection with robust event delegation
-    function onMouseOver(e: MouseEvent) {
-      const target = e.target as HTMLElement | null;
-      if (target && target.closest("input, textarea")) {
-        cursor.style.opacity = "0";
-        return;
-      }
-      if (target && target.closest("a, button, [data-project-card], [role='button'], [data-open-spec]")) {
-        isHovering = true;
-      }
-    }
-
-    function onMouseOut(e: MouseEvent) {
-      const related = e.relatedTarget as HTMLElement | null;
-      if (related && related.closest("input, textarea")) {
-        cursor.style.opacity = "0";
-        return;
-      }
-      if (isVisible) {
-        cursor.style.opacity = "1";
-      }
-      if (!related || !related.closest("a, button, [data-project-card], [role='button'], [data-open-spec]")) {
-        isHovering = false;
-      }
-    }
-
-    document.addEventListener("mouseover", onMouseOver, { passive: true });
-    document.addEventListener("mouseout", onMouseOut, { passive: true });
-
-    rafId = requestAnimationFrame(render);
-
-    // Cleanup on Astro page change
-    document.addEventListener(
-      "astro:before-swap",
-      () => {
-        if (rafId) cancelAnimationFrame(rafId);
-        document.removeEventListener("mouseover", onMouseOver);
-        document.removeEventListener("mouseout", onMouseOut);
-        document.documentElement.classList.remove("has-custom-cursor");
-      },
-      { once: true }
-    );
-  }
-
-  // Initialize on load and on view transitions
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", setupCursor);
-  } else {
-    setupCursor();
-  }
-  document.addEventListener("astro:page-load", setupCursor);
+    cursor.style.translate = e.clientX + 'px ' + e.clientY + 'px';
+    cursor.classList.toggle('over',!!el.closest('a,button,summary,[role=button]'));
+    cursor.style.opacity = '1';
+    document.documentElement.classList.add('has-custom-cursor');
+  }, {passive:true});
+  document.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse') cursor.classList.add('down');
+    else hideCursor();
+  });
+  document.addEventListener('pointerup', () => cursor.classList.remove('down'));
+  document.documentElement.addEventListener('pointerleave',hideCursor);
+  window.addEventListener('blur',hideCursor);
+  window.addEventListener('keydown',hideCursor);
+  enabled.addEventListener('change',hideCursor);
 </script>

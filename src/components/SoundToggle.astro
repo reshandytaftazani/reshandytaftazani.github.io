@@ -1,0 +1,31 @@
+<button type="button" data-mute aria-label="Mute sound" aria-pressed="false" title="Mute sound">
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+    <path d="M3 9h4l5-4v14l-5-4H3z"/>
+    <path class="waves" d="M15 8q4 4 0 8m3-11q7 7 0 14"/>
+    <path class="silent" d="m16 9 6 6m0-6-6 6"/>
+  </svg>
+</button>
+<style>
+  button { display:grid; place-items:center; width:44px; height:44px; cursor:pointer }
+  :global(#swiss-command-dialog) button:hover {color:var(--color-accent)}
+  button:hover { color:var(--accent-ink) }
+  [aria-pressed="true"] .waves, [aria-pressed="false"] .silent {display:none}
+</style>
+<script>
+  import { isMuted, setMuted, playClick } from '../utils/audio';
+  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-mute]');
+  function sync() {
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(isMuted()));
+      button.title = isMuted() ? 'Enable sound' : 'Mute sound';
+    }
+  }
+  for (const button of buttons) button.addEventListener('click', () => {
+    setMuted(!isMuted());
+    sync();
+    playClick();
+  });
+  sync();
+  window.addEventListener('pageshow',sync);
+  window.addEventListener('storage',sync);
+</script>

@@ -28,7 +28,7 @@ const { projectId = 'modelarena' } = Astro.props;
         </span>
       </div>
       <span class="hidden md:inline-block font-mono text-[10px] text-neutral-500 border border-[#222] px-2 py-0.5 rounded-xs">
-        PIPELINE ID: DAG-PROD-2026
+        PIPELINE ID: DAG-EXAMPLE
       </span>
     </div>
 
@@ -105,7 +105,7 @@ const { projectId = 'modelarena' } = Astro.props;
   </div>
 
   <!-- MAIN SVG CANVAS CONTAINER -->
-  <div class="relative w-full overflow-x-auto bg-[#0a0a0a] p-4 sm:p-6 scrollbar-thin">
+  <div tabindex="0" role="region" aria-label="Architecture topology diagram" class="relative w-full overflow-x-auto bg-[#0a0a0a] p-4 sm:p-6 scrollbar-thin">
     <div 
       id="dag-canvas-scaler" 
       class="min-w-[1020px] transition-transform duration-200 origin-top-left"
@@ -339,7 +339,7 @@ const { projectId = 'modelarena' } = Astro.props;
         </div>
 
         <div class="relative rounded-xs border border-[#222] bg-[#080808] p-4 overflow-x-auto">
-          <pre id="insp-schema-code" class="font-mono text-xs text-neutral-300 leading-relaxed font-normal selection:bg-[#ff4500] selection:text-white">class RawEventPayload(BaseModel):
+          <pre id="insp-schema-code" tabindex="0" aria-label="Node schema contract" class="font-mono text-xs text-neutral-300 leading-relaxed font-normal selection:bg-[#ff4500] selection:text-white">class RawEventPayload(BaseModel):
     event_id: UUID4
     timestamp_ns: PositiveInt  # Monotonic nanoseconds
     source_channel: Literal["NYSE_SIP", "COINBASE_WSS", "AGENT_IPC"]
@@ -408,7 +408,7 @@ const { projectId = 'modelarena' } = Astro.props;
           class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xs border border-[#333] hover:border-[#ff4500] bg-[#141414] hover:bg-[#ff4500] text-neutral-200 hover:text-black font-mono text-xs font-bold transition-all duration-150 cursor-pointer"
         >
           <span>⚡</span>
-          <span id="dag-test-btn-text">RUN LIVE HOP VERIFICATION &amp; AUDIT</span>
+          <span id="dag-test-btn-text">SIMULATE HOP AUDIT</span>
         </button>
 
       </div>
@@ -537,7 +537,7 @@ arrow_schema = pa.schema([
       protocol: "CUDA IPC / POSIX /dev/shm Regions",
       schemaType: "TensorRT Tensor IO Specification",
       schemaCode: `class TensorInferenceIO(BaseModel):
-    model_id: str = "modelarena-v2-differentiable-arbiter"
+    model_id: str = "example-differentiable-arbiter"
     input_shape: Tuple[int, int, int] = (32, 1024, 768)  # B, L, D
     dtype: Literal["float16", "bfloat16"] = "bfloat16"
     cuda_stream_id: int
@@ -641,7 +641,7 @@ arrow_schema = pa.schema([
       if (inspSlaP99Bar) inspSlaP99Bar.style.width = data.p99Width;
 
       if (testBtnText) {
-        testBtnText.textContent = `RUN LIVE AUDIT ON HOP ${index + 1} (${data.name.split('.')[1].trim().toUpperCase()})`;
+        testBtnText.textContent = `SIMULATE AUDIT ON HOP ${index + 1} (${data.name.split('.')[1].trim().toUpperCase()})`;
       }
 
       // Update Tab Buttons UI
@@ -730,17 +730,17 @@ arrow_schema = pa.schema([
       }, 1300);
     });
 
-    // Live Hop Verification Test Trigger
+    // Simulated Hop Verification Test Trigger
     testNodeBtn?.addEventListener('click', () => {
       playSuccess();
       if (!testBtnText) return;
 
       const originalText = testBtnText.textContent;
-      testBtnText.textContent = `PASS: HOP ${activeNodeIndex + 1} AUDIT VERIFIED [0.00% DRIFT / P99 ENFORCED] ✓`;
+      testBtnText.textContent = `SIMULATED PASS: HOP ${activeNodeIndex + 1} ✓`;
       testNodeBtn.classList.add('bg-[#00ff66]', 'text-black', 'border-[#00ff66]');
 
       if (inspLiveSlaBadge) {
-        inspLiveSlaBadge.textContent = 'VERIFIED VALIDATED ✓';
+        inspLiveSlaBadge.textContent = 'SIMULATED PASS ✓';
         inspLiveSlaBadge.classList.add('bg-[#00ff66]/30');
       }
 

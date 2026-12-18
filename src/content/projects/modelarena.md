@@ -1,70 +1,50 @@
 ---
 title: "ModelArena"
-subtitle: "Local-First ML Experimentation Platform with Leakage-Safe Evaluation"
+subtitle: "Local ML experiments with shared cross-validation folds"
+summary: "Compare ML models on the same training and test splits."
+type: "project"
+order: 1
 category: "MACHINE LEARNING"
-status: "IN DEVELOPMENT // DAY 20 OF 28 // GATES G1–G2 PASSED"
-timeline: "Oct 2026 — Present"
-role: "Solo Developer"
-techStack: ["Python 3.12", "scikit-learn", "PyTorch (CPU)", "MLflow", "FastAPI", "SQLite", "pandas", "NumPy", "uv"]
-metrics:
-  - label: "Delivery"
-    value: "Day 20 / 28"
-    detail: "Gates G1 (data correctness) and G2 (classical experiments) passed locally; G3 in progress, G4 not started"
-  - label: "Reproducibility"
-    value: "Δ ≤ 1e-6 abs"
-    detail: "Repeated 5-fold CV under identical seeds matched within abs 1e-6 / rel 1e-5 (observed max deviation 0.0, timings excluded)"
-  - label: "Evaluation Integrity"
-    value: "Fold-local"
-    detail: "Imputation, scaling and encoding are fitted inside each training fold; the holdout is evaluated exactly once"
+status: "In development"
+role: "Developer"
+timeline: "Nov 2026"
+checkedAt: "2026-12-17"
+skills: ["sqlite","python","pytorch","scikit-learn","numpy","pipeline-design","fastapi","clean-architecture","pydantic-v2","linux-os","pytest","chaos-testing","git","defensive-programming"]
+techStack: ["Python","scikit-learn","PyTorch (CPU)","FastAPI","SQLite","NumPy","MLflow"]
+problem: "How much of a score difference comes from changing the model seed?"
+flow: "Synthetic data → fixed folds → CPU training → replay checks"
+cv: "Built a local evaluation workflow for classification and regression. Compared repeated runs on small synthetic fixtures with timing excluded."
 githubUrl: "https://github.com/reshandytaftazani/modelarena"
 runCommand: "uv run --locked python -m apps.api.server"
-featured: true
+revision: "7e4531713539bfc6cab4893472cd27dce755374c"
+evidence: ["docs/VALIDATION.md","tests/integration/test_reproducibility.py","apps/api/server.py","apps/api/workers/runner.py","tests/integration/test_worker_lifecycle.py","ml/preprocessing/factory.py"]
+metrics:
+  - label: "Replay"
+    value: "Five folds"
+    detail: "Small synthetic fixtures on one Windows CPU environment."
+  - label: "Seed study"
+    value: "42, 43, 44"
+    detail: "Model seeds varied while the split seed stayed at 42."
 ---
 
 ## 1. Overview
 
-ModelArena is a local-first platform for running and auditing machine-learning experiments on tabular data. It runs entirely on a CPU laptop with no GPU, cloud service or paid API, and it is built around one idea: **an experiment is only as trustworthy as its evaluation protocol.**
+ModelArena compares candidate models on shared folds. The API and worker run separately. Start the API from the root of the locked Python environment and run `uv run --locked python -m apps.api.workers.runner` in a second terminal.
 
 ## 2. Problem
 
-A high score can be an artifact of the process rather than the model: preprocessing fitted before cross-validation, model selection against test results, early stopping on the data used for reporting, or no baseline to compare against. ModelArena encodes the correct protocol so these mistakes are structurally difficult rather than a matter of discipline.
+Changing the partition and the model seed together makes it difficult to attribute variation in a score.
 
 ## 3. Approach
 
-**Evaluation protocol**
-1. Reserve a holdout (default 80/20, stratified for binary classification); profile data from the training partition only.
-2. Compare candidates on shared folds: a Dummy baseline, LogisticRegression, RandomForest, HistGradientBoosting and a small PyTorch MLP (two hidden layers, 64 and 32 units).
-3. Rank by a metric fixed in advance (F1/AP for classification, RMSE/MAE for regression); holdout results never influence ranking.
-4. Refit the selected model on the full training partition and evaluate the holdout once, guarded by a single-use capability token and a durable plan that binds the refit to its CV evidence.
-
-**System design**
-```
-FastAPI (validation, job queue) ──> Application SQLite (job state, holdout locks)
-Worker supervisor ──> one spawned CPU child ──> ML protocol modules (ml/)
-                                           └──> Local MLflow, private artifacts, offline report
-```
-Training never runs on a request thread. API and ML code live in separate packages (`apps/api`, `ml`).
+The replay tests repeat five-fold classification and regression runs with fixed settings. A separate sensitivity study changes the model seed for random forests and multilayer perceptrons while keeping each task's folds fixed.
 
 ## 4. Engineering Decisions
 
-| Concern | Decision |
-|---|---|
-| Preprocessing leakage | Fresh fold-local transformers per fold; the shared output boundary is guarded |
-| MLP early stopping | Inner validation split taken from the training fold only; outer validation and holdout never touched (verified with row-ID spies) |
-| Final MLP epoch budget | `ceil(median(best epochs))` over successful CV folds, bounded to 1–100 |
-| Long-running jobs | Durable SQLite queue, supervised child process, cancellation, orphan blocking, fencing and restart reconciliation |
-| Reproducibility | Seed study (42/43/44) separates model-seed variance from split-seed variance, with zero holdout access |
-| Reporting | Offline ZIP (HTML/JSON/inline SVG) with escaped output; no raw rows, model binaries or external assets |
-| Model artifacts | Private checksummed storage; untrusted serialized models are rejected |
+The comparator checks individual values against an absolute tolerance of 1e-6 or a relative tolerance of 1e-5. It checks timings for finiteness separately.
 
 ## 5. Scope & Status
 
-| Work package | State |
-|---|---|
-| Data validation, splits, fold-local preprocessing, Dummy CV | Complete (G1 passed locally) |
-| Classical suite, CV comparison, MLflow, guarded holdout gate | Complete (G2 passed locally) |
-| PyTorch CPU MLP, fold-local early stopping, refit, final evaluation, offline report | Verified locally |
-| Reproducibility fixtures and seed study (Day 20) | Verified locally, review pending |
-| Full CPU workload profiling, React dashboard, G3, G4 | In progress / planned |
+The November 1 Day 20 review records zero maximum deviation for the compared values on small synthetic fixtures. The run used a working tree with local changes. It establishes neither bitwise identity nor reproducibility on other machines. The seed study scored no holdout. Day 21 and gates G3 and G4 remain pending.
 
-**Boundaries.** CPU-only; Windows is the initial verification platform. The MVP covers binary classification and regression on independent tabular rows; multiclass, time series, multi-user and distributed training are out of scope. The dashboard is not built yet, and performance figures will be published only after the planned profiling.
+The GPU and pipeline simulations below are teaching examples. They do not measure this CPU implementation.

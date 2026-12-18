@@ -1,0 +1,58 @@
+---
+import { getNotes, readingTime } from '../utils/notes';
+const { archive = false } = Astro.props;
+const notes = await getNotes();
+---
+<section id="notes" aria-label="Field notes">
+  {!archive && <header><h2>Field notes</h2><a href="/rss.xml">RSS ↗</a></header>}
+  <div id="notes-container">
+    {notes.map(({id,data},i) => (
+      <article class="note-card" data-category={data.category}
+        data-search-terms={archive ? [data.title,data.subtitle,data.abstract,data.category,...data.invariants].join(' ').toLowerCase() : undefined}>
+        <div class="meta">
+          <time datetime={data.publishedAt}>{data.publishedAt}</time>
+          <span>{readingTime(notes[i])}</span>
+          {archive && data.featured && <span class="feature">Featured</span>}
+        </div>
+        <div>
+          <h3><a href={'/notes/'+id+'/'}>{data.title} <span aria-hidden="true">↗</span></a></h3>
+          {archive && <>
+            <p>{data.subtitle}</p>
+            <details>
+              <summary>Abstract &amp; invariants</summary>
+              <p>{data.abstract}</p>
+              <ul>{data.invariants.map(item=><li>{item}</li>)}</ul>
+            </details>
+          </>}
+        </div>
+        <div class="topic">{data.category}
+          {archive && id==='eliminating-lookahead-bias' && <a href={'/notes/'+id+'/#interactive-simulator'}>Run simulator ↗</a>}
+        </div>
+      </article>
+    ))}
+  </div>
+  {!archive && <a class="all" href="/notes/">All notes &amp; search <span>↗</span></a>}
+</section>
+<style>
+  section {position:relative;background:var(--paper);padding-bottom:clamp(4rem,8vw,8rem)}
+  header,.all {display:flex;align-items:center;justify-content:space-between;border-top:1px solid}
+  h2 {font-size:clamp(2rem,3.4vw,3.375rem);letter-spacing:-.06em;line-height:1.15;padding-block:clamp(1.25rem,2vw,2rem)}
+  article:not([hidden]) {display:grid;grid-template-columns:19% 1fr 22%;gap:3%;align-items:baseline;border-top:1px solid var(--rule);padding-block:clamp(1.4rem,2.5vw,2.4rem)}
+  .meta,.topic,header a {font:var(--text-code)/1.6 var(--font-mono);color:var(--muted);text-transform:uppercase}
+  .meta {display:flex;flex-wrap:wrap;gap:.25rem 1rem}
+  .topic {text-align:right}
+  .topic a {display:block;text-transform:none;font:500 1rem var(--font-sans);color:var(--ink);padding-top:.75rem}
+  h3 {font-size:clamp(1.5rem,2.4vw,2.5rem);letter-spacing:-.045em;line-height:1.12;text-wrap:balance}
+  h3 span {color:var(--accent-ink);font-size:.7em;vertical-align:top}
+  .feature,a:hover,.topic a:hover,summary:hover {color:var(--accent-ink)}
+  a,summary {cursor:pointer;transition:color var(--motion-fast)}
+  .all {border-color:var(--rule);padding-top:1.25rem;font-size:1.125rem}
+  p,ul {font-size:1.0625rem;color:var(--muted);line-height:1.55;margin-top:.8rem;overflow-wrap:anywhere}
+  ul {list-style:square;padding-left:1.1rem}
+  summary {padding-block:.7rem;min-height:44px}
+  @media(max-width:54rem){
+    article:not([hidden]) {grid-template-columns:1fr;gap:.75rem}
+    .topic {text-align:left}
+    .meta {gap:.25rem .75rem}
+  }
+</style>

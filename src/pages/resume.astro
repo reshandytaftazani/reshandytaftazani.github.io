@@ -1,850 +1,147 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { getProjects, twoDigits } from '../utils/projects';
+import { domains } from '../utils/skillEvidence';
+import { courses } from '../utils/education';
+import '../styles/editorial.css';
 
-const personalInfo = {
-  name: "RESHANDY TAFTAZANI AULYA",
-  role: "Machine Learning & Software Systems Engineer",
-  institution: "Universitas Indonesia (Fasilkom UI)",
-  location: "Depok, West Java, Indonesia",
-  email: "reshandy.taftazani@ui.ac.id",
-  github: "https://github.com/reshandytaftazani",
-  githubDisplay: "github.com/reshandytaftazani",
-  linkedin: "https://linkedin.com/in/reshandy-taftazani-aulya",
-  linkedinDisplay: "linkedin.com/in/reshandy-taftazani-aulya",
-  portfolio: "https://reshandytaftazani.github.io",
-  portfolioDisplay: "reshandytaftazani.github.io",
-  status: "ACTIVE ENROLLMENT // CLASS OF 2025",
-  docId: "DOC-REF: RTA-CV-2026",
-};
-
-const education = {
-  institution: "Universitas Indonesia",
-  faculty: "Faculty of Computer Science (Fasilkom UI)",
-  degree: "Bachelor of Science in Computer Science (Undergraduate)",
-  period: "2025 — Present",
-  location: "Depok, West Java, Indonesia",
-  status: "Active Undergraduate Enrollment",
-  coursework: [
-    { num: "01", name: "Data Structures & Algorithms", code: "CS-DSA" },
-    { num: "02", name: "Computer Systems & Architecture", code: "CS-SYS" },
-    { num: "03", name: "Discrete Mathematics & Logic", code: "MATH-DISC" },
-    { num: "04", name: "Object-Oriented Programming", code: "CS-OOP" },
-    { num: "05", name: "Linear Algebra & Calculus", code: "MATH-LINALG" },
-    { num: "06", name: "Software Engineering Foundations", code: "CS-SE" },
-  ],
-};
-
-const projects = [
-  {
-    title: "ModelArena",
-    subtitle: "Local-First ML Experimentation Platform with Leakage-Safe Evaluation",
-    role: "Solo Developer",
-    timeline: "Oct 2026 — Present",
-    status: "IN DEVELOPMENT // DAY 20 OF 28 // GATES G1–G2 PASSED",
-    category: "MACHINE LEARNING & SYSTEMS",
-    techStack: ["Python 3.12", "scikit-learn", "PyTorch (CPU)", "MLflow", "FastAPI", "SQLite", "pandas", "NumPy", "uv"],
-    repoUrl: "https://github.com/reshandytaftazani/modelarena",
-    caseStudyUrl: "/projects/modelarena",
-    highlights: [
-      "Developing a local-first, CPU-only ML experimentation platform that enforces leakage-safe evaluation through fold-local preprocessing, isolated early-stopping validation and a one-time holdout evaluation guarded by single-use capability tokens.",
-      "Built a supervised worker architecture with a durable SQLite job queue, spawned CPU child processes, cancellation, orphan blocking and restart reconciliation, tested with real child processes on Windows.",
-      "Verified reproducibility: repeated 5-fold CV under fixed seeds matched within abs 1e-6 / rel 1e-5 (observed max deviation 0.0), with a three-seed study separating model-seed from split-seed variance.",
-      "Integrated local MLflow tracking and generated offline ZIP reports that exclude raw rows and model binaries; maintain a per-day validation log (docs/VALIDATION.md) with acceptance tests per work package.",
-    ],
-  },
-  {
-    title: "Finance Tracker",
-    subtitle: "Single-Owner Personal Finance Application with Integer-Rupiah Accounting",
-    role: "Solo Developer (Full-Stack)",
-    timeline: "Oct 2026",
-    status: "v1.0.0 // SELF-HOSTED // CI-VERIFIED",
-    category: "SYSTEMS & DATA ENGINEERING",
-    techStack: ["Python", "FastAPI", "SQLModel", "SQLite", "Alembic", "React", "TypeScript", "TanStack Query", "Docker"],
-    repoUrl: "https://github.com/reshandytaftazani/finance-tracker",
-    caseStudyUrl: "/projects/finance-tracker",
-    highlights: [
-      "Built a single-owner finance application (FastAPI, SQLModel, SQLite, React/TypeScript) covering transactions, wallets, transfers, monthly budgets with 80%/100% alerts and spending analytics with forecast evaluation.",
-      "Modeled money as integer rupiah, enforced by database CHECK constraints and string-encoded API amounts, eliminating floating-point rounding.",
-      "Implemented Argon2id password hashing, HttpOnly session cookies with hashed tokens, server-side owner scoping and host/origin checks on mutating requests.",
-      "Designed an Alembic migration workflow that takes an integrity-checked SQLite backup before upgrades; shipped with a multi-stage Docker build and GitHub Actions CI (Ruff, pytest, frontend checks).",
-    ],
-  },
-  {
-    title: "SaveBite",
-    subtitle: "Food Waste Reduction Platform — Team Project, Universitas Indonesia",
-    role: "Developer, Module 4: Food Rescue Request Board (Team of 5)",
-    timeline: "Sep — Oct 2026",
-    status: "COMPLETED // DEPLOYED // COURSEWORK",
-    category: "DISTRIBUTED PLATFORM & WEB",
-    techStack: ["Django", "Python", "PostgreSQL", "SQLite (local)", "HTML/CSS/JavaScript", "GitHub Actions"],
-    repoUrl: "https://github.com/PBP-D-Kelompok-8/SaveBite",
-    caseStudyUrl: "/projects/savebite",
-    highlights: [
-      "Owned the Food Rescue Request Board module of a Django team project at Fasilkom UI (88 of 212 commits), delivering request creation, offers, helper selection, fulfillment and deletion with role-based access.",
-      "Implemented idempotent request creation using per-owner UUID keys and payload digests, and enforced integrity with unique and CHECK constraints at the database level.",
-      "Structured business logic into a service layer and documented the module (usage guide, operations guide, AI-use disclosure); deployed on the faculty PWS platform with PostgreSQL in production.",
-    ],
-  },
+const name = 'Reshandy Taftazani Aulya';
+const intro = 'I study computer science at Universitas Indonesia and build tools for machine learning evaluation, desktop workflows and web applications.';
+const location = 'Depok, West Java, Indonesia';
+const contacts = [
+  ['reshandy.taftazani@ui.ac.id','mailto:reshandy.taftazani@ui.ac.id'],
+  ['GitHub','https://github.com/reshandytaftazani'],
+  ['LinkedIn','https://linkedin.com/in/reshandy-taftazani-aulya'],
+  ['Portfolio',Astro.site!.href]
 ];
-
-const skillMatrix = [
-  {
-    group: "Languages & Runtimes",
-    code: "LANG",
-    skills: "Python 3.12 (AsyncIO, Typing), TypeScript, JavaScript, SQL (PostgreSQL, SQLite), Bash / Shell Scripting.",
-  },
-  {
-    group: "ML & Distributed Systems",
-    code: "MLE",
-    skills: "PyTorch (CPU), scikit-learn, pandas, NumPy, MLflow, Leakage-Safe Evaluation, Cross-Validation.",
-  },
-  {
-    group: "Systems & Infrastructure",
-    code: "SYS",
-    skills: "FastAPI, Django, Pydantic, Linux / Unix (Process Supervision, Signals, IPC), Docker (Multi-stage builds), Git, CI/CD (GitHub Actions).",
-  },
-  {
-    group: "Architecture & Verification",
-    code: "ARCH",
-    skills: "Layered Architecture, Integer Rupiah Accounting, Zero Data Leakage Pipelines, Defensive Invariants, Test-Driven Development (pytest), Database-Level Constraints.",
-  },
-];
-
-// ATS Plain Text Representation for Clipboard Copy
-const plainTextATS = `RESHANDY TAFTAZANI AULYA
-Machine Learning & Software Systems Engineer
-Location: Depok, West Java, Indonesia
-Email: reshandy.taftazani@ui.ac.id
-GitHub: https://github.com/reshandytaftazani
-LinkedIn: https://linkedin.com/in/reshandy-taftazani-aulya
-Portfolio: https://reshandytaftazani.github.io
-
-================================================================================
-EXECUTIVE SUMMARY
-================================================================================
-Computer Science undergraduate at Universitas Indonesia (Fasilkom UI, Class of 2025)
-specializing in Machine Learning Engineering (MLE) and Software Systems. Builder
-of local-first ML experimentation platforms with leakage-safe evaluation,
-single-owner personal finance applications, and a team-built Django web platform.
-
-================================================================================
-EDUCATION
-================================================================================
-Universitas Indonesia — Faculty of Computer Science (Fasilkom UI)
-Bachelor of Science in Computer Science (Undergraduate)
-Period: 2025 — Present | Location: Depok, West Java, Indonesia
-Status: Active Undergraduate Enrollment (Class of 2025)
-Core Coursework:
-- Data Structures & Algorithms (Core Theory)
-- Computer Systems & Architecture (Hardware & POSIX OS Foundations)
-- Discrete Mathematics & Logic (Formal Foundations)
-- Object-Oriented Programming (Software Design Patterns)
-- Linear Algebra & Calculus (Mathematical Modeling)
-- Software Engineering Foundations (Clean Code & System Verification)
-
-================================================================================
-FLAGSHIP SYSTEMS & ENGINEERING PROJECTS
-================================================================================
-1. ModelArena: Local-First ML Experimentation Platform with Leakage-Safe Evaluation
-   Role: Solo Developer | Oct 2026 — Present
-   Status: In Development // Day 20 of 28 // Gates G1–G2 Passed
-   Tech Stack: Python 3.12, scikit-learn, PyTorch (CPU), MLflow, FastAPI, SQLite, pandas, NumPy, uv
-   Repository: https://github.com/reshandytaftazani/modelarena
-   Case Study: https://reshandytaftazani.github.io/projects/modelarena
-   - Developing a local-first, CPU-only ML experimentation platform that enforces
-     leakage-safe evaluation through fold-local preprocessing, isolated early-stopping
-     validation and a one-time holdout evaluation guarded by single-use capability tokens.
-   - Built a supervised worker architecture with a durable SQLite job queue, spawned
-     CPU child processes, cancellation, orphan blocking and restart reconciliation,
-     tested with real child processes on Windows.
-   - Verified reproducibility: repeated 5-fold CV under fixed seeds matched within
-     abs 1e-6 / rel 1e-5 (observed max deviation 0.0), with a three-seed study
-     separating model-seed from split-seed variance.
-   - Integrated local MLflow tracking and generated offline ZIP reports that exclude
-     raw rows and model binaries; maintain a per-day validation log (docs/VALIDATION.md)
-     with acceptance tests per work package.
-
-2. Finance Tracker: Single-Owner Personal Finance Application with Integer-Rupiah Accounting
-   Role: Solo Developer (Full-Stack) | Oct 2026
-   Status: v1.0.0 // Self-Hosted // CI-Verified
-   Tech Stack: Python, FastAPI, SQLModel, SQLite, Alembic, React, TypeScript, TanStack Query, Docker
-   Repository: https://github.com/reshandytaftazani/finance-tracker
-   Case Study: https://reshandytaftazani.github.io/projects/finance-tracker
-   - Built a single-owner finance application (FastAPI, SQLModel, SQLite, React/TypeScript)
-     covering transactions, wallets, transfers, monthly budgets with 80%/100% alerts
-     and spending analytics with forecast evaluation.
-   - Modeled money as integer rupiah, enforced by database CHECK constraints and
-     string-encoded API amounts, eliminating floating-point rounding.
-   - Implemented Argon2id password hashing, HttpOnly session cookies with hashed
-     tokens, server-side owner scoping and host/origin checks on mutating requests.
-   - Designed an Alembic migration workflow that takes an integrity-checked SQLite
-     backup before upgrades; shipped with a multi-stage Docker build and GitHub Actions
-     CI (Ruff, pytest, frontend checks).
-
-3. SaveBite: Food Waste Reduction Platform — Team Project, Universitas Indonesia
-   Role: Developer, Module 4: Food Rescue Request Board (Team of 5) | Sep — Oct 2026
-   Status: Completed // Deployed // Coursework
-   Tech Stack: Django, Python, PostgreSQL, SQLite (local), HTML/CSS/JavaScript, GitHub Actions
-   Repository: https://github.com/PBP-D-Kelompok-8/SaveBite
-   Case Study: https://reshandytaftazani.github.io/projects/savebite
-   - Owned the Food Rescue Request Board module of a Django team project at Fasilkom UI
-     (88 of 212 commits), delivering request creation, offers, helper selection,
-     fulfillment and deletion with role-based access.
-   - Implemented idempotent request creation using per-owner UUID keys and payload digests,
-     and enforced integrity with unique and CHECK constraints at the database level.
-   - Structured business logic into a service layer and documented the module (usage guide,
-     operations guide, AI-use disclosure); deployed on the faculty PWS platform with
-     PostgreSQL in production.
-
-================================================================================
-TECHNICAL SKILLS MATRIX
-================================================================================
-Languages & Runtimes:
-  Python 3.12 (AsyncIO, Typing), TypeScript, JavaScript, SQL (PostgreSQL,
-  SQLite), Bash / Shell Scripting.
-
-Machine Learning & Distributed Systems:
-  PyTorch (CPU), scikit-learn, pandas, NumPy, MLflow, Leakage-Safe
-  Evaluation, Cross-Validation.
-
-Systems & Infrastructure:
-  FastAPI, Django, Pydantic, Linux / Unix (Process Supervision, Signals,
-  IPC), Docker (Multi-stage builds), Git, CI/CD (GitHub Actions).
-
-Architecture & Methodology:
-  Layered Architecture, Integer Rupiah Accounting, Zero Data Leakage
-  Pipelines, Defensive Invariants, Test-Driven Development (pytest),
-  Database-Level Constraints.`;
+const school = 'Universitas Indonesia';
+const degree = 'Computer Science Undergraduate · Faculty of Computer Science';
+const dates = '2025 — Present';
+const projects = (await getProjects()).filter(p=>p.data.type==='project').map(({id,data:p})=>({
+  ...p, link:new URL('/projects/'+id+'/',Astro.site).href,
+  details:[p.role,p.status,p.timeline].join(' · '), stack:p.techStack.join(', ')
+}));
+const skills = domains.map(d=>[d.title,d.skills.map(s=>s.name).join(', ')]);
+const principles = 'Prevent data leakage, supervise worker processes and isolate application logic from external services.';
+const ats = [
+  name,location,...contacts.map(([label,url])=>url.startsWith('mailto:') ? label : label+' '+url),
+  '',intro,'','EDUCATION',school,degree,dates,'Coursework: '+courses.join(', '),
+  '','SELECTED PROJECTS',
+  ...projects.flatMap(p=>[p.title+' — '+p.subtitle,p.details,p.cv,p.stack,p.githubUrl,p.link,'']),
+  'TECHNICAL SKILLS',...skills.map(([title,list])=>title+': '+list),'','ENGINEERING PRINCIPLES',principles
+].join('\n');
 ---
-
-<Layout 
-  title="Reshandy Taftazani Aulya — Curriculum Vitae | ML & Systems Engineer"
-  description="Printable Swiss Technical CV of Reshandy Taftazani Aulya. Computer Science undergraduate at Universitas Indonesia (Fasilkom UI). Machine Learning Engineering & Software Systems."
-  ogImage="/api/og/resume.png"
->
-  <!-- Hidden ATS Text Store for Clipboard copy (Stored in script to avoid layout rendering) -->
-  <script id="ats-plain-text" type="text/plain" class="no-print" aria-hidden="true">{plainTextATS}</script>
-
-  <!-- Screen Sticky Quick Action Bar (Suppressed on Print) -->
-  <header class="no-print sticky top-0 z-40 w-full border-b border-[#262626] bg-[#0a0a0a]/95 backdrop-blur-md text-foreground">
-    <div class="mx-auto flex max-w-[120rem] items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-      
-      <!-- Left: Return to Home / ESC -->
-      <a 
-        href="/" 
-        id="cv-back-home-link"
-        class="group inline-flex items-center gap-1.5 sm:gap-2 font-mono text-xs font-bold text-neutral hover:text-white transition-colors"
-        title="Return to Homepage (or press ESC)"
-      >
-        <span class="text-accent group-hover:-translate-x-1 transition-transform duration-200">←</span>
-        <span class="hidden sm:inline">BACK TO HOME</span>
-        <span class="sm:hidden">HOME</span>
-        <span class="hidden md:inline-block text-[10px] text-neutral-dark group-hover:text-neutral font-mono border border-[#333] px-1 py-0.5 rounded-xs">ESC</span>
-      </a>
-
-      <!-- Quick Link to Notes (Screen only) -->
-      <a 
-        href="/notes" 
-        class="hidden sm:inline-flex items-center gap-1 font-mono text-xs font-bold text-neutral hover:text-accent transition-colors"
-        title="Technical Field Notes"
-      >
-        <span>FIELD NOTES</span>
-        <span class="text-accent text-[10px]">↗</span>
-      </a>
-
-      <!-- Center: Technical Document Telemetry (Desktop) -->
-      <div class="hidden lg:flex items-center gap-2 font-mono text-[11px] text-neutral-dark uppercase tracking-wider select-none">
-        <span class="text-foreground font-bold">{personalInfo.docId}</span>
-        <span>//</span>
-        <span class="text-accent font-semibold">SWISS_TECHNICAL_SPEC</span>
-        <span>//</span>
-        <span class="text-neutral">A4_OPTIMIZED</span>
-      </div>
-
-      <!-- Right: Action Buttons (Print & Copy ATS) -->
-      <div class="flex items-center gap-2 sm:gap-3 font-mono text-xs">
-        
-        <!-- Copy Plain Text (ATS) -->
-        <button 
-          type="button" 
-          id="copy-ats-button"
-          class="group inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xs border border-neutral-dark/60 hover:border-accent bg-[#161616] hover:bg-accent text-neutral hover:text-black font-bold transition-all duration-200 cursor-pointer shadow-2xs active:scale-95 select-none"
-          title="Copy formatted plain text (ATS-friendly) to clipboard"
-          aria-label="Copy plain text ATS resume to clipboard"
-        >
-          <span class="text-neutral-dark group-hover:text-black transition-transform duration-200 group-hover:-translate-x-0.5">[</span>
-          <span id="copy-ats-text" class="tracking-wider group-hover:text-black">COPY PLAIN TEXT (ATS)</span>
-          <svg class="w-3 h-3 text-accent group-hover:text-black transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="1" ry="1"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-          <span class="text-neutral-dark group-hover:text-black transition-transform duration-200 group-hover:translate-x-0.5">]</span>
-        </button>
-
-        <!-- Print / Save PDF -->
-        <button 
-          type="button" 
-          id="print-cv-button"
-          class="group inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-xs border border-accent bg-accent text-black hover:bg-white hover:border-white font-bold transition-all duration-200 cursor-pointer shadow-xs active:scale-95 select-none"
-          title="Print document or Save as PDF (Ctrl + P)"
-          aria-label="Print or Save Resume as PDF"
-        >
-          <span class="tracking-wider">PRINT / SAVE PDF</span>
-          <svg class="w-3.5 h-3.5 transition-transform duration-200 group-hover:-translate-y-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
-        </button>
-
-      </div>
-
-    </div>
-  </header>
-
-  <!-- Main Canvas Inspection Bench (Dark Outer Backdrop framing the Swiss Document on screen) -->
-  <main class="min-h-screen bg-[#0e0e0e] text-[#111111] py-8 sm:py-12 md:py-16 px-3 sm:px-6 lg:px-8 flex justify-center items-start print:p-0 print:m-0 print:bg-white">
-    
-    <!-- Printable Swiss Technical CV Sheet (A4 Proportion: 210mm wide on screen, exact A4 layout in print) -->
-    <article 
-      id="cv-document" 
-      class="relative w-full max-w-[210mm] bg-[#ffffff] text-[#0a0a0a] p-6 sm:p-10 md:p-12 shadow-[0_20px_50px_rgba(0,0,0,0.6)] border border-[#2b2b2b] print:border-none print:shadow-none print:p-0 print:m-0 print:w-full print:max-w-none"
-    >
-      <!-- Swiss Technical Corner Crosshairs (Screen visual cue; hidden on print) -->
-      <span class="no-print absolute top-2 left-2 font-mono text-[10px] text-neutral-400 select-none" aria-hidden="true">+</span>
-      <span class="no-print absolute top-2 right-2 font-mono text-[10px] text-neutral-400 select-none" aria-hidden="true">+</span>
-      <span class="no-print absolute bottom-2 left-2 font-mono text-[10px] text-neutral-400 select-none" aria-hidden="true">+</span>
-      <span class="no-print absolute bottom-2 right-2 font-mono text-[10px] text-neutral-400 select-none" aria-hidden="true">+</span>
-
-      <!-- 1. HEADER & IDENTITY SPECIFICATION -->
-      <header class="cv-section border-b-2 border-black pb-5">
-        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div>
-            <div class="font-mono text-[10.5px] font-bold text-accent tracking-widest uppercase mb-1.5 flex items-center gap-2">
-              <span class="w-1.5 h-1.5 rounded-full bg-accent animate-pulse print:hidden" aria-hidden="true"></span>
-              <span>CURRICULUM VITAE // TECHNICAL SPECIFICATION</span>
-            </div>
-            <h1 class="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight leading-none text-black uppercase">
-              {personalInfo.name}<span class="text-accent print:text-black">.</span>
-            </h1>
-            <p class="mt-2 text-sm sm:text-base font-bold font-mono tracking-tight text-neutral-800">
-              {personalInfo.role}
-            </p>
-          </div>
-
-          <!-- Document Metadata Stamp -->
-          <div class="border border-neutral-300 bg-neutral-50 print:bg-transparent px-3.5 py-2 rounded-xs font-mono text-[10.5px] text-neutral-600 shrink-0 space-y-0.5 md:text-right shadow-2xs print:shadow-none">
-            <div class="font-bold text-black">{personalInfo.docId}</div>
-            <div>STATUS: <span class="font-bold text-black">UNDERGRADUATE // ACTIVE</span></div>
-            <div>CAMPUS: <span class="font-bold text-black">UI DEPOK (UTC+7)</span></div>
-          </div>
-        </div>
-
-        <!-- Contact & Telemetry Matrix (Swiss Hairline Grid Table - 2 Spacious Columns) -->
-        <div class="mt-4 sm:mt-5 border border-neutral-300 divide-y divide-neutral-300 font-mono text-xs">
-          <!-- Row 1: Location & Institutional Email -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-neutral-300">
-            <div class="contact-cell p-2.5 sm:p-3 bg-neutral-50/50 print:bg-transparent">
-              <span class="text-neutral-500 block text-[9.5px] uppercase tracking-wider font-semibold mb-0.5">LOCATION</span>
-              <span class="font-bold text-black text-xs sm:text-[12.5px] tracking-tight">{personalInfo.location}</span>
-            </div>
-            <div class="contact-cell p-2.5 sm:p-3 bg-neutral-50/50 print:bg-transparent">
-              <span class="text-neutral-500 block text-[9.5px] uppercase tracking-wider font-semibold mb-0.5">EMAIL (INSTITUTIONAL)</span>
-              <a href={`mailto:${personalInfo.email}`} class="font-bold text-black hover:text-accent underline underline-offset-2 decoration-neutral-300 text-xs sm:text-[12.5px] tracking-tight transition-colors">
-                {personalInfo.email}
-              </a>
-            </div>
-          </div>
-
-          <!-- Row 2: Code Repository & Professional Network -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-neutral-300">
-            <div class="contact-cell p-2.5 sm:p-3 bg-neutral-50/50 print:bg-transparent">
-              <span class="text-neutral-500 block text-[9.5px] uppercase tracking-wider font-semibold mb-0.5">CODE REPOSITORY</span>
-              <a href={personalInfo.github} target="_blank" rel="noopener noreferrer" class="font-bold text-black hover:text-accent underline underline-offset-2 decoration-neutral-300 text-xs sm:text-[12.5px] tracking-tight transition-colors">
-                {personalInfo.githubDisplay}
-              </a>
-            </div>
-            <div class="contact-cell p-2.5 sm:p-3 bg-neutral-50/50 print:bg-transparent">
-              <span class="text-neutral-500 block text-[9.5px] uppercase tracking-wider font-semibold mb-0.5">PROFESSIONAL NETWORK</span>
-              <a href={personalInfo.linkedin} target="_blank" rel="noopener noreferrer" class="font-bold text-black hover:text-accent underline underline-offset-2 decoration-neutral-300 text-xs sm:text-[12.5px] tracking-tight transition-colors">
-                {personalInfo.linkedinDisplay}
-              </a>
-            </div>
-          </div>
-        </div>
+<Layout title="Résumé | Reshandy Taftazani Aulya" description={intro} ogImage="/api/og/resume.png">
+  <main id="main-content" tabindex="-1" class="publication site-frame">
+    <nav class="paper-nav no-print">
+      <a href="/" id="cv-back-home-link">← Home</a><a href="/notes/">Notes</a>
+      <button id="copy-ats-button"><span id="copy-ats-text" role="status">Copy plain text (ATS)</span></button>
+      <button id="print-cv-button">Print / Save PDF ↗</button>
+    </nav>
+    <textarea class="no-print" hidden id="ats-plain-text" aria-label="Select and copy résumé manually" readonly>{ats}</textarea>
+    <div id="cv-document">
+      <header>
+        <div class="byline">Résumé · {location}</div>
+        <h1>{name}<span>.</span></h1>
+        <p>{intro}</p>
+        <div class="links">{contacts.map(([label,url])=><a href={url}>{label}</a>)}</div>
       </header>
-
-      <!-- 2. EXECUTIVE PROFILE & ARCHITECTURAL ETHOS -->
-      <section class="cv-section pt-5 pb-5 border-b border-neutral-200">
-        <div class="cv-section-header flex items-center justify-between border-b border-black pb-1.5 mb-3 font-mono">
-          <div class="flex items-center gap-2">
-            <span class="text-accent print:text-black font-bold text-xs">[01]</span>
-            <h2 class="font-bold uppercase tracking-wider text-black text-xs sm:text-[13px]">
-              EXECUTIVE PROFILE &amp; SYSTEMS FOCUS
-            </h2>
-          </div>
-          <span class="text-[10px] text-accent print:text-black font-semibold">ZERO_DATA_LEAKAGE</span>
-        </div>
-        <p class="text-[13px] sm:text-sm text-neutral-800 leading-relaxed font-normal">
-          Computer Science undergraduate at <strong class="text-black font-semibold">Universitas Indonesia (Fasilkom UI, Class of 2025)</strong> specializing in Machine Learning Engineering (MLE) and Software Systems. Builder of local-first ML experimentation platforms with leakage-safe evaluation, single-owner personal finance applications, and a team-built Django web platform.
-        </p>
-      </section>
-
-      <!-- 3. EDUCATION & ACADEMIC FOUNDATIONS -->
-      <section class="cv-section pt-5 pb-5 border-b border-neutral-200">
-        <div class="cv-section-header flex items-center justify-between border-b border-black pb-1.5 mb-3.5 font-mono">
-          <div class="flex items-center gap-2">
-            <span class="text-accent print:text-black font-bold text-xs">[02]</span>
-            <h2 class="font-bold uppercase tracking-wider text-black text-xs sm:text-[13px]">
-              EDUCATION &amp; ACADEMIC FOUNDATIONS
-            </h2>
-          </div>
-          <span class="text-[10px] text-neutral-500 font-semibold">CAMPUS: UI_DEPOK</span>
-        </div>
-
-        <div class="space-y-3">
-          <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
-            <div>
-              <h3 class="text-base sm:text-lg font-bold text-black tracking-tight leading-tight">
-                {education.institution}
-              </h3>
-              <p class="text-xs sm:text-[13px] font-semibold text-neutral-700">
-                {education.faculty} — <span class="text-black font-bold">{education.degree}</span>
-              </p>
-            </div>
-            <div class="font-mono text-[11px] text-neutral-600 sm:text-right shrink-0">
-              <span class="font-bold text-black">{education.period}</span>
-              <span class="text-neutral-400 block sm:inline sm:ml-1">• {education.location}</span>
-            </div>
-          </div>
-
-          <!-- Academic Coursework Matrix -->
-          <div class="pt-1">
-            <span class="font-mono text-[10px] font-bold text-neutral-600 uppercase tracking-wider block mb-1.5">
-              RELEVANT CURRICULAR COURSEWORK &amp; THEORY:
-            </span>
-            <div class="flex flex-wrap gap-1.5 font-mono text-[11px]">
-              {education.coursework.map((course) => (
-                <div class="coursework-badge inline-flex items-center gap-1.5 bg-neutral-100 print:bg-transparent px-2.5 py-1 rounded-xs border border-neutral-200 print:border-neutral-300">
-                  <span class="text-accent print:text-black font-bold text-[9px]">■</span>
-                  <span class="text-neutral-900 font-medium">{course.name}</span>
-                </div>
-              ))}
-            </div>
-          </div>
+      <section>
+        <h2>Education</h2>
+        <div><div class="heading"><h3>{school}</h3><span>{dates}</span></div>
+          <p>{degree}</p><p class="sub">Coursework: {courses.join(', ')}</p>
         </div>
       </section>
-
-      <!-- 4. FLAGSHIP SYSTEMS & ENGINEERING PROJECTS -->
-      <section class="cv-section pt-5 pb-5 border-b border-neutral-200">
-        <div class="cv-section-header flex items-center justify-between border-b border-black pb-1.5 mb-4 font-mono">
-          <div class="flex items-center gap-2">
-            <span class="text-accent print:text-black font-bold text-xs">[03]</span>
-            <h2 class="font-bold uppercase tracking-wider text-black text-xs sm:text-[13px]">
-              FLAGSHIP SYSTEMS &amp; VERIFIED PROJECTS
-            </h2>
-          </div>
-          <span class="text-[10px] text-neutral-500 font-semibold">[03 PRODUCTION_UNITS]</span>
-        </div>
-
-        <div class="space-y-6">
-          {projects.map((proj, idx) => (
-            <div class="cv-item space-y-2 pb-5 border-b border-neutral-200 last:border-b-0 last:pb-0">
-              <!-- Print Continuation Header for Page 2 -->
-              {idx === 1 && (
-                <div class="print-page-2-spacer hidden print:block" aria-hidden="true"></div>
-                <div class="hidden print:flex items-center justify-between border-b border-black pb-1 mb-2 font-mono text-[9px] text-neutral-600">
-                  <span class="font-bold text-black uppercase tracking-wider">[03] FLAGSHIP SYSTEMS &amp; VERIFIED PROJECTS (CONT.)</span>
-                  <span>UNITS 02 — 03</span>
-                </div>
-              )}
-
-              <!-- Item Header -->
-              <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
-                <div class="flex flex-wrap items-baseline gap-2">
-                  <span class="font-mono text-xs font-bold text-accent print:text-black">0{idx + 1}.</span>
-                  <h3 class="text-base sm:text-[17px] font-bold text-black tracking-tight">
-                    {proj.title}
-                  </h3>
-                  <span class="text-xs text-neutral-600 font-medium hidden md:inline">— {proj.subtitle}</span>
-                </div>
-                <div class="font-mono text-[10.5px] sm:text-[11px] text-neutral-600 sm:text-right shrink-0">
-                  <span class="font-bold text-black">{proj.timeline}</span>
-                  <span class="text-accent print:text-black font-bold ml-1.5">[{proj.status}]</span>
-                </div>
-              </div>
-
-              <!-- Meta Row: Role, Tech Stack & Links -->
-              <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[10.5px] sm:text-[11px] text-neutral-600">
-                <div>
-                  <span class="text-neutral-500 uppercase text-[10px]">ROLE:</span> <strong class="text-black">{proj.role}</strong>
-                </div>
-                <div class="flex items-center gap-3">
-                  <a href={proj.repoUrl} target="_blank" rel="noopener noreferrer" class="text-black font-bold hover:text-accent underline underline-offset-2 decoration-neutral-300">
-                    REPOSITORY ↗
-                  </a>
-                  <span>•</span>
-                  <a href={proj.caseStudyUrl} class="text-black font-bold hover:text-accent underline underline-offset-2 decoration-neutral-300">
-                    CASE STUDY SPEC ↗
-                  </a>
-                </div>
-              </div>
-
-              <!-- Tech Stack Badges -->
-              <div class="flex flex-wrap gap-1 pt-0.5">
-                {proj.techStack.map((tech) => (
-                  <span class="font-mono text-[10.5px] px-2 py-0.5 bg-neutral-100 print:bg-transparent text-neutral-800 border border-neutral-200 print:border-neutral-300 rounded-xs font-medium">
-                    {tech}
-                  </span>
-                ))}
-              </div>
-
-              <!-- Rigorous Bullet Points -->
-              <ul class="mt-1 space-y-1.5 text-[12.5px] sm:text-[13px] text-neutral-800 leading-relaxed list-none pl-0">
-                {proj.highlights.map((bullet) => (
-                  <li class="flex items-start gap-2">
-                    <span class="text-accent print:text-black font-bold select-none shrink-0 mt-[3px] text-[10px]">▸</span>
-                    <span>{bullet}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
+      <section>
+        <h2>Selected work <small>{twoDigits(projects.length)} PROJECTS</small></h2>
+        <div>{projects.map(p=><article>
+          <div class="heading"><h3>{p.title}</h3><span>{p.details}</span></div>
+          <p class="sub">{p.subtitle}</p>
+          <p>{p.cv}</p>
+          <div class="links"><span>{p.stack}</span><a href={p.githubUrl}>GitHub</a><a href={p.link}>Case study</a></div>
+        </article>)}</div>
       </section>
-
-      <!-- 5. TECHNICAL SKILLS MATRIX -->
-      <section class="cv-section pt-5 pb-5 border-b border-neutral-200">
-        <div class="cv-section-header flex items-center justify-between border-b border-black pb-1.5 mb-3.5 font-mono">
-          <div class="flex items-center gap-2">
-            <span class="text-accent print:text-black font-bold text-xs">[04]</span>
-            <h2 class="font-bold uppercase tracking-wider text-black text-xs sm:text-[13px]">
-              TECHNICAL SKILLS MATRIX
-            </h2>
-          </div>
-          <span class="text-[10px] text-neutral-500 font-semibold">[04 SYSTEM DOMAINS]</span>
-        </div>
-
-        <div class="cv-skills-grid grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          {skillMatrix.map((item) => (
-            <div class="cv-skill-card bg-neutral-50 print:bg-transparent p-3 rounded-xs border border-neutral-200 print:border-neutral-300">
-              <div class="flex items-center justify-between font-mono text-[10.5px] font-bold border-b border-neutral-200 pb-1.5 mb-2">
-                <span class="text-black uppercase tracking-wide">{item.group}</span>
-                <span class="text-accent print:text-black font-semibold">[{item.code}]</span>
-              </div>
-              <p class="text-[12px] text-neutral-800 leading-relaxed font-mono">
-                {item.skills}
-              </p>
-            </div>
-          ))}
-        </div>
+      <section>
+        <h2>Technical skills</h2>
+        <dl>{skills.map(([title,list])=><div><dt>{title}</dt><dd>{list}</dd></div>)}</dl>
       </section>
-
-      <!-- 6. CORE ARCHITECTURAL PRINCIPLES & STANDARDS -->
-      <section class="cv-section pt-5">
-        <div class="cv-section-header flex items-center justify-between border-b border-black pb-1.5 mb-3 font-mono">
-          <div class="flex items-center gap-2">
-            <span class="text-accent print:text-black font-bold text-xs">[05]</span>
-            <h2 class="font-bold uppercase tracking-wider text-black text-xs sm:text-[13px]">
-              VERIFICATION ETHOS &amp; ENGINEERING STANDARDS
-            </h2>
-          </div>
-          <span class="text-[10px] text-accent print:text-black font-semibold">HIGH_INTEGRITY</span>
-        </div>
-
-        <div class="cv-principles-grid grid grid-cols-1 sm:grid-cols-3 gap-2.5 font-mono text-xs text-neutral-800">
-          <div class="cv-principle-card border border-neutral-200 print:border-neutral-300 p-2.5 rounded-xs bg-neutral-50/50 print:bg-transparent">
-            <span class="font-bold text-black block text-[10.5px] uppercase tracking-wider mb-1">INVARIANT VERIFICATION</span>
-            <span class="text-neutral-700 text-[11px] leading-relaxed block">Integer rupiah accounting with database CHECK constraints eliminating floating-point rounding.</span>
-          </div>
-          <div class="cv-principle-card border border-neutral-200 print:border-neutral-300 p-2.5 rounded-xs bg-neutral-50/50 print:bg-transparent">
-            <span class="font-bold text-black block text-[10.5px] uppercase tracking-wider mb-1">ZERO DATA LEAKAGE</span>
-            <span class="text-neutral-700 text-[11px] leading-relaxed block">Strict point-in-time joins, tombstone guards, and complete separation between training and test distributions.</span>
-          </div>
-          <div class="cv-principle-card border border-neutral-200 print:border-neutral-300 p-2.5 rounded-xs bg-neutral-50/50 print:bg-transparent">
-            <span class="font-bold text-black block text-[10.5px] uppercase mb-1">DECOUPLED CORES</span>
-            <span class="text-neutral-700 text-[11px] leading-relaxed block">Hexagonal architecture with pure domain logic fully isolated from database drivers and external adapters.</span>
-          </div>
-        </div>
-
-        <!-- Document Sign-off Footer -->
-        <div class="mt-6 pt-3 border-t border-neutral-200 flex flex-col sm:flex-row items-center justify-between gap-2 font-mono text-[10px] text-neutral-500">
-          <div>
-            <span>DOC: RESHANDY_TAFTAZANI_AULYA_CV.PDF // REVISED NOVEMBER 2026</span>
-          </div>
-          <div class="flex items-center gap-3">
-            <span>PRINT ENGINE: SWISS_A4</span>
-            <span>•</span>
-            <a href="https://reshandytaftazani.github.io" class="text-black font-bold hover:text-accent">
-              reshandytaftazani.github.io
-            </a>
-          </div>
-        </div>
-      </section>
-
-    </article>
+      <section><h2>Engineering principles</h2><p>{principles}</p></section>
+    </div>
   </main>
-
-  <!-- Interactive Scripts: ESC to home, Copy Plain Text (ATS), Print Trigger -->
-  <script>
-    function setupResumeInteractions() {
-      // 1. ESC Key returns to Homepage
-      window.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") {
-          // If any modal/drawer overlay is active, let the overlay close itself and DO NOT navigate away
-          if ((window as any).isAnyOverlayOpen && (window as any).isAnyOverlayOpen()) {
-            return;
-          }
-
-          if ((window as any).navigateWithCurtain) {
-            (window as any).navigateWithCurtain("/");
-          } else {
-            window.location.href = "/";
-          }
-        }
-      });
-
-      // 2. Print Button Trigger
-      const printBtn = document.getElementById("print-cv-button");
-      if (printBtn) {
-        printBtn.addEventListener("click", () => {
-          window.print();
-        });
-      }
-
-      // 3. Copy Plain Text (ATS) to Clipboard with tactile state feedback
-      const copyBtn = document.getElementById("copy-ats-button");
-      const copyTextEl = document.getElementById("copy-ats-text");
-      const plainTextStore = document.getElementById("ats-plain-text");
-
-      if (copyBtn && copyTextEl && plainTextStore) {
-        copyBtn.addEventListener("click", () => {
-          const content = plainTextStore.textContent || "";
-          
-          if (navigator.clipboard && window.isSecureContext) {
-            navigator.clipboard.writeText(content).then(showCopiedState).catch(() => fallbackCopy(content));
-          } else {
-            fallbackCopy(content);
-          }
-        });
-
-        function showCopiedState() {
-          if (!copyTextEl || !copyBtn) return;
-          const originalText = copyTextEl.textContent;
-          copyTextEl.textContent = "COPIED TO CLIPBOARD ✓";
-          copyBtn.classList.add("border-accent", "bg-accent", "text-black");
-          
-          setTimeout(() => {
-            copyTextEl.textContent = originalText;
-            copyBtn.classList.remove("border-accent", "bg-accent", "text-black");
-          }, 2500);
-        }
-
-        function fallbackCopy(text: string) {
-          try {
-            const temp = document.createElement("textarea");
-            temp.value = text;
-            temp.style.position = "fixed";
-            temp.style.opacity = "0";
-            document.body.appendChild(temp);
-            temp.focus();
-            temp.select();
-            document.execCommand("copy");
-            document.body.removeChild(temp);
-            showCopiedState();
-          } catch (err) {
-            console.error("Fallback clipboard copy failed:", err);
-          }
-        }
-      }
-    }
-
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", setupResumeInteractions);
-    } else {
-      setupResumeInteractions();
-    }
-    document.addEventListener("astro:page-load", setupResumeInteractions);
-  </script>
 </Layout>
-
-<style is:global>
-  /* ==========================================================================
-     ISOLATED SWISS PRINT SPECIFICATION (@media print)
-     Optimized for standard A4 format (210mm x 297mm)
-     margin: 0 removes browser-generated headers (title/URL) and footers (page/timestamp)
-     ========================================================================== */
-  @page {
-    size: A4 portrait;
-    margin: 0;
+<script>
+  const text = document.querySelector<HTMLTextAreaElement>('#ats-plain-text')!;
+  const label = document.getElementById('copy-ats-text')!;
+  const original = label.textContent;
+  let timer:number;
+  document.getElementById('copy-ats-button')!.onclick = async ()=>{
+    clearTimeout(timer);
+    try {
+      await navigator.clipboard.writeText(text.value);
+      label.textContent='Copied (ATS) ✓';
+      text.hidden=true;
+    } catch {
+      text.hidden=false;
+      text.focus();
+      text.select();
+      label.textContent='Copy manually below';
+    }
+    timer=window.setTimeout(()=>label.textContent=original,3000);
+  };
+  document.getElementById('print-cv-button')!.onclick=()=>window.print();
+  window.addEventListener('keydown',e=>{
+    if(e.key!=='Escape'||e.defaultPrevented||(window as any).isAnyOverlayOpen?.())return;
+    if(!text.hidden){text.hidden=true;document.getElementById('copy-ats-button')!.focus()}
+    else document.getElementById('cv-back-home-link')!.click();
+  });
+</script>
+<style>
+  main {max-width:68rem}
+  textarea {width:100%;height:12rem;border:1px solid;padding:.5rem}
+  header {padding-block:clamp(2rem,5vw,4.5rem)}
+  h1 {margin-block:.2em}
+  header p {max-width:60ch;font-size:1.2em;line-height:1.45}
+  #cv-document {font-size:clamp(1rem,1.3vw,1.16rem);line-height:1.5}
+  section {display:grid;grid-template-columns:24% 1fr;gap:4%;border-top:1px solid;padding-block:2rem}
+  h2,h3 {font-size:1.55em;line-height:1.15;letter-spacing:-.04em}
+  h3 {font-size:1.35em}
+  .heading,.links {display:flex;align-items:baseline;justify-content:space-between;gap:.4em 1.2em;flex-wrap:wrap}
+  .links {justify-content:start;margin-top:.8em;font-size:.92em}
+  .links span {margin-right:auto}
+  a {text-decoration:underline;text-underline-offset:.22em}
+  .heading span,small {font:var(--text-code)/1.5 var(--font-mono);color:var(--muted);letter-spacing:normal}
+  small {display:block;margin-top:.75em;color:var(--accent-ink)}
+  article+article {border-top:1px solid var(--rule);margin-top:1.5em;padding-top:1.5em}
+  .sub,.links span {color:var(--muted);font-size:.95em}
+  .sub {margin:.3em 0 .5em}
+  dl div {display:grid;grid-template-columns:30% 1fr;gap:1em;margin-bottom:.45em}
+  dt {font-weight:500}
+  @media screen and (max-width:48rem){
+    section,dl div {display:block}
+    h2 {margin-bottom:.8em}
+    .paper-nav {justify-content:space-between}
+    .paper-nav a:first-child {width:60%}
+    .paper-nav button {font-size:.8rem}
   }
-
+  @page {size:A4;margin:13mm 15mm}
   @media print {
-    /* 1. Hide Screen Navigation, Action Controls, Custom Cursor, Modals, Drawers & Visual Cues */
-    .no-print,
-    #swiss-cursor,
-    #swiss-cursor-dot,
-    #swiss-preloader,
-    #swiss-shutter,
-    #swiss-command-dialog,
-    #project-spec-dialog,
-    #terminal-drawer,
-    #terminal-scrim,
-    #ats-plain-text,
-    header.no-print,
-    button,
-    #mobile-menu-drawer,
-    #nav-scrim {
-      display: none !important;
-      visibility: hidden !important;
-      height: 0 !important;
-      width: 0 !important;
-      box-shadow: none !important;
-      border: none !important;
-    }
-
-    /* 2. Reset Body & Main Canvas to pure white background */
-    html, body {
-      background-color: #ffffff !important;
-      color: #000000 !important;
-      font-size: 8.5pt !important;
-      line-height: 1.28 !important;
-      width: 100% !important;
-      margin: 0 !important;
-      padding: 0 !important;
-      overflow: visible !important;
-      -webkit-print-color-adjust: exact !important;
-      print-color-adjust: exact !important;
-    }
-
-    main {
-      padding: 0 !important;
-      margin: 0 !important;
-      background-color: #ffffff !important;
-      min-height: auto !important;
-    }
-
-    /* 3. Document Container: Expand cleanly to 100% A4 width with exact Swiss margins */
-    #cv-document {
-      width: 100% !important;
-      max-width: 100% !important;
-      margin: 0 !important;
-      padding: 8mm 12mm 0 12mm !important;
-      box-sizing: border-box !important;
-      border: none !important;
-      box-shadow: none !important;
-      background: #ffffff !important;
-      color: #000000 !important;
-    }
-
-    .print-page-2-spacer {
-      display: block !important;
-      height: 8mm !important;
-      width: 100% !important;
-    }
-
-    /* 4. Link & URL Formatting: Suppress browser URL footers or appended link text */
-    a {
-      color: #000000 !important;
-      text-decoration: none !important;
-    }
-
-    a[href]::after {
-      content: none !important;
-    }
-
-    /* 5. Page Break Controls & Spacing */
-    .cv-section {
-      padding-top: 2.2mm !important;
-      padding-bottom: 2.2mm !important;
-      break-inside: auto;
-    }
-
-    .cv-section-header {
-      break-inside: avoid !important;
-      page-break-inside: avoid !important;
-      break-after: avoid !important;
-      page-break-after: avoid !important;
-      margin-bottom: 1.5mm !important;
-      padding-bottom: 1mm !important;
-    }
-
-    .cv-item {
-      break-inside: avoid !important;
-      page-break-inside: avoid !important;
-      margin-bottom: 2mm !important;
-      padding-bottom: 2mm !important;
-    }
-
-    .cv-item:last-child {
-      margin-bottom: 0 !important;
-      padding-bottom: 0 !important;
-    }
-
-    h1, h2, h3, h4 {
-      break-after: avoid !important;
-      page-break-after: avoid !important;
-    }
-
-    /* 6. Typography Refinements for Print */
-    h1 {
-      font-size: 18pt !important;
-      line-height: 1.05 !important;
-      letter-spacing: -0.03em !important;
-    }
-
-    h2 {
-      font-size: 9pt !important;
-    }
-
-    h3 {
-      font-size: 9.8pt !important;
-    }
-
-    p, li, div {
-      color: #111111 !important;
-    }
-
-    /* Hairline borders on print */
-    .border-b-2 {
-      border-bottom-width: 1.2pt !important;
-      border-color: #000000 !important;
-    }
-
-    .border-b {
-      border-bottom-width: 0.5pt !important;
-      border-color: #d4d4d4 !important;
-    }
-
-    .border-t {
-      border-top-width: 0.5pt !important;
-      border-color: #d4d4d4 !important;
-    }
-
-    .contact-cell {
-      padding: 1.2mm 2.2mm !important;
-    }
-
-    .coursework-badge {
-      padding: 0.5mm 1.8mm !important;
-      font-size: 7.8pt !important;
-    }
-
-    .cv-skills-grid {
-      display: grid !important;
-      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-      gap: 1.8mm !important;
-    }
-
-    .cv-skill-card {
-      break-inside: avoid !important;
-      page-break-inside: avoid !important;
-      padding: 1.8mm 2.2mm !important;
-    }
-
-    .cv-principles-grid {
-      display: grid !important;
-      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-      gap: 1.8mm !important;
-    }
-
-    .cv-principle-card {
-      break-inside: avoid !important;
-      page-break-inside: avoid !important;
-      padding: 1.2mm 1.8mm !important;
-    }
+    :global(html),:global(body:has(.publication)) {background:white!important;min-height:0!important;overflow:visible!important;color:black}
+    main {width:100%;padding:0}
+    #cv-document {font:10pt/1.3 var(--font-sans);font-variant-ligatures:none}
+    .byline::before {display:none}
+    header {padding:0 0 10pt}
+    .byline,.heading span,small {font-size:8pt}
+    h1 {font-size:27pt!important}
+    header p {font-size:10pt;max-width:none}
+    section {display:block;padding:8pt 0;break-inside:avoid}
+    h2 {font-size:14pt;margin-bottom:5pt}
+    small {display:none}
+    h3 {font-size:11pt;font-weight:500}
+    .sub,.links {margin:2pt 0;font-size:9pt}
+    .links span {font-size:9pt}
+    .links {gap:0 12pt}
+    article {break-inside:avoid}
+    article+article {margin-top:6pt;padding-top:6pt}
+    dl div {grid-template-columns:23% 1fr;margin-bottom:2pt}
   }
 </style>

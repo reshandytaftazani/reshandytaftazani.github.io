@@ -4,8 +4,21 @@
 
 let audioCtx: AudioContext | null = null;
 
+const muteKey = 'portfolio-muted';
+let muted = false;
+
+export function isMuted() {
+  try { muted = localStorage.getItem(muteKey) === 'true'; } catch { /* Memory only. */ }
+  return muted;
+}
+
+export function setMuted(value: boolean) {
+  muted = value;
+  try { localStorage.setItem(muteKey, String(value)); } catch { /* Memory only. */ }
+}
+
 function getAudioContext(): AudioContext | null {
-  if (typeof window === 'undefined') return null;
+  if (typeof window === 'undefined' || isMuted() || !navigator.userActivation?.hasBeenActive) return null;
   if (!audioCtx) {
     const AudioContextClass =
       window.AudioContext ||

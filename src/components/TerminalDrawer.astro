@@ -1,9 +1,9 @@
 ---
-// TerminalDrawer.astro
-// UNIX Monospaced Interactive Terminal Drawer (Client-Side Pure TypeScript REPL Shell)
-// High-precision Swiss Brutalist design, live kernel status & verified architecture manifests
+import { getProjects } from '../utils/projects';
+const quickProjects = (await getProjects()).filter(p => p.data.type === 'project');
 ---
 
+<dialog id="terminal-modal" aria-label="Interactive UNIX terminal" aria-modal="true" class="no-print">
 <!-- Scrim Backdrop -->
 <div 
   id="terminal-scrim"
@@ -12,11 +12,9 @@
 ></div>
 
 <!-- Terminal Drawer Sliding Panel -->
-<aside
+<div
   id="terminal-drawer"
   class="fixed bottom-0 left-0 right-0 z-[99992] flex flex-col bg-[#08090a] border-t-2 border-accent/80 font-mono text-xs translate-y-full no-print print:hidden shadow-[0_-16px_50px_rgba(0,0,0,0.95)]"
-  role="region"
-  aria-label="Interactive UNIX Kernel Terminal Drawer"
 >
   <!-- Animated Top Accent Beam -->
   <div class="terminal-top-beam pointer-events-none absolute top-0 left-0 right-0 h-[2px] opacity-0 transition-opacity duration-500 z-10" aria-hidden="true"></div>
@@ -117,7 +115,7 @@
         <!-- Native invisible input receiving keyboard input & paste events -->
         <input
           type="text"
-          id="terminal-input"
+          id="terminal-input" autofocus
           class="absolute inset-0 w-full h-full opacity-0 cursor-text z-10"
           autocomplete="off"
           autocorrect="off"
@@ -135,8 +133,7 @@
       <span class="text-neutral-600 font-bold hidden sm:inline">QUICK:</span>
       <button type="button" class="term-quick-cmd px-1.5 py-0.5 rounded-xs bg-[#121619] hover:bg-accent hover:text-black text-neutral-400 font-bold transition-colors cursor-pointer" data-cmd="help">help</button>
       <button type="button" class="term-quick-cmd px-1.5 py-0.5 rounded-xs bg-[#121619] hover:bg-accent hover:text-black text-[#38bdf8] font-bold transition-colors cursor-pointer" data-cmd="whoami">whoami</button>
-      <button type="button" class="term-quick-cmd px-1.5 py-0.5 rounded-xs bg-[#121619] hover:bg-accent hover:text-black text-neutral-400 font-bold transition-colors cursor-pointer" data-cmd="cat modelarena">cat modelarena</button>
-      <button type="button" class="term-quick-cmd px-1.5 py-0.5 rounded-xs bg-[#121619] hover:bg-accent hover:text-black text-neutral-400 font-bold transition-colors cursor-pointer" data-cmd="cat finance-tracker">cat finance-tracker</button>
+      {quickProjects.map(({ id }) => (<button type="button" class="term-quick-cmd px-1.5 py-0.5 rounded-xs bg-[#121619] hover:bg-accent hover:text-black text-neutral-400 font-bold transition-colors cursor-pointer" data-cmd={"cat " + id}>cat {id}</button>))}
       <button type="button" class="term-quick-cmd px-1.5 py-0.5 rounded-xs bg-[#121619] hover:bg-accent hover:text-black text-neutral-400 font-bold transition-colors cursor-pointer" data-cmd="roofline">roofline</button>
       <button type="button" class="term-quick-cmd px-1.5 py-0.5 rounded-xs bg-[#121619] hover:bg-accent hover:text-black text-neutral-400 font-bold transition-colors cursor-pointer" data-cmd="curl /contact">curl /contact</button>
     </div>
@@ -149,9 +146,28 @@
       <span><kbd class="text-neutral-400">ESC</kbd> close</span>
     </div>
   </div>
-</aside>
+</div>
+</dialog>
 
 <style>
+  #terminal-modal {
+    position: fixed;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    max-width: none;
+    max-height: none;
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    color: inherit;
+    border: none;
+    overflow: hidden;
+    transition: display 340ms allow-discrete, overlay 340ms allow-discrete;
+  }
+  #terminal-modal::backdrop { background: transparent; }
+  #terminal-modal:not([open]) { pointer-events: none; }
+
   @media print {
     #terminal-drawer,
     #terminal-scrim {
@@ -322,93 +338,12 @@
 <script>
   import { playClick, playSuccess, playViolation } from "../utils/audio";
 
-  interface ProjectArchitectureData {
-    id: string;
-    name: string;
-    title: string;
-    status: string;
-    architecture: Record<string, string>;
-    verified_metrics: Record<string, string>;
-    invariants: string[];
-    source_repo: string;
-  }
-
-  const PROJECT_CAT_DATA: Record<string, ProjectArchitectureData> = {
-    modelarena: {
-      id: "modelarena",
-      name: "ModelArena",
-      title: "Local-First ML Experimentation Platform with Leakage-Safe Evaluation",
-      status: "IN DEVELOPMENT // DAY 20 OF 28 // GATES G1–G2 PASSED",
-      architecture: {
-        orchestrator: "Fold-Local Preprocessing and Validation Pipeline",
-        evaluation: "Isolated Validation Splits and Single-Use Holdout Tokens",
-        worker_model: "Supervised CPU Child Processes with SQLite Job Queue",
-        reproducibility: "Repeated 5-fold CV matched within abs 1e-6 / rel 1e-5"
-      },
-      verified_metrics: {
-        milestone_tasks: "Day 20 of 28 // Gates G1–G2 passed",
-        max_seed_deviation: "0.0 (identical 5-fold CV under fixed seeds)",
-        acceptance_tests: "Validation log documented per work package",
-        worker_supervision: "Tested with real child processes on Windows"
-      },
-      invariants: [
-        "Fold-local preprocessing ensures no feature transformation statistics cross folds",
-        "Isolated early-stopping validation prevents leakage into holdout evaluation",
-        "One-time holdout evaluation guarded by single-use capability tokens"
-      ],
-      source_repo: "https://github.com/reshandytaftazani/modelarena"
-    },
-    "finance-tracker": {
-      id: "finance-tracker",
-      name: "Finance Tracker",
-      title: "Single-Owner Personal Finance Application with Integer-Rupiah Accounting",
-      status: "v1.0.0 // SELF-HOSTED // CI-VERIFIED",
-      architecture: {
-        validation: "Pydantic Request Contracts at API Boundaries",
-        arithmetic: "Integer Rupiah with Database CHECK Constraints",
-        security: "Argon2id Hash & HttpOnly SameSite=Lax Session Cookies",
-        storage: "Pre-Migration SQLite Backups with Automated Verification"
-      },
-      verified_metrics: {
-        accounting_model: "Integer rupiah eliminating floating-point rounding",
-        auth_protection: "Host/origin checks on all mutating HTTP requests",
-        backup_workflow: "Integrity-checked SQLite backup before upgrades",
-        ci_verification: "GitHub Actions CI (Ruff, pytest, frontend checks)"
-      },
-      invariants: [
-        "Money modeled as integer rupiah enforced by database CHECK constraints",
-        "Alembic migration workflow takes integrity-checked SQLite backup before upgrades",
-        "Server-side owner scoping and host/origin checks guard all mutating requests"
-      ],
-      source_repo: "https://github.com/reshandytaftazani/finance-tracker"
-    },
-    savebite: {
-      id: "savebite",
-      name: "SaveBite",
-      title: "Food Waste Reduction Platform — Team Project, Universitas Indonesia",
-      status: "COMPLETED // DEPLOYED // COURSEWORK",
-      architecture: {
-        presentation: "Web Management Interface with Django Templates",
-        service_layer: "Dedicated Service Layer for Food Rescue Request Board",
-        authentication: "Django Session Authentication with CSRF Defense",
-        database: "PostgreSQL in Production (Faculty PWS Platform)"
-      },
-      verified_metrics: {
-        coursework: "Pemrograman Berbasis Platform (Fasilkom UI)",
-        module_contribution: "Food Rescue Request Board (88 of 212 commits)",
-        request_idempotency: "Per-owner UUID keys and payload digests",
-        database_integrity: "CHECK constraints on quantity > 0 and valid units"
-      },
-      invariants: [
-        "Idempotent request creation using per-owner UUID keys and payload digests",
-        "Database CHECK constraints on quantity > 0 and valid status and unit values",
-        "Django session authentication and CSRF defense guard all mutating state operations"
-      ],
-      source_repo: "https://github.com/PBP-D-Kelompok-8/SaveBite"
-    }
-  };
+  import { projectCatalog } from '../utils/projectCatalog';
+  const projects = projectCatalog();
+  const projectNames = projects.map(p => p.id).join(" | ");
 
   function setupTerminalDrawer() {
+    const modal = document.querySelector<HTMLDialogElement>("#terminal-modal");
     const drawer = document.getElementById("terminal-drawer");
     const scrim = document.getElementById("terminal-scrim");
     const screen = document.getElementById("terminal-screen");
@@ -424,10 +359,11 @@
     const btnClear = document.getElementById("term-btn-clear");
     const statusBadge = document.getElementById("term-status-badge");
 
-    if (!drawer || !scrim || !screen || !log || !input || !beforeCursor || !cursor || !afterCursor) {
+    if (!modal || !drawer || !scrim || !screen || !log || !input || !beforeCursor || !cursor || !afterCursor) {
       return;
     }
 
+    let returnFocus: HTMLElement | null = null;
     let isOpen = false;
     let isMaximized = false;
     let isStreaming = false;
@@ -557,8 +493,10 @@
     }
 
     // Open terminal drawer
-    function openTerminal() {
-      if (isOpen) return;
+    function openTerminal(trigger?: HTMLElement) {
+      if (isOpen || document.querySelector('dialog[open], #project-spec-dialog:not(.hidden), #swiss-command-dialog.is-open')) return;
+      returnFocus = trigger ?? (document.activeElement as HTMLElement);
+      modal.showModal();
       isOpen = true;
       if (isClosingTimeout) {
         clearTimeout(isClosingTimeout);
@@ -572,7 +510,8 @@
       renderBootBanner();
       
       requestAnimationFrame(() => {
-        input.focus();
+        if (!isOpen) return;
+        input.focus({ preventScroll: true });
         updateCursorDisplay();
         scrollScreenToBottom();
       });
@@ -583,6 +522,9 @@
     function closeTerminal() {
       if (!isOpen) return;
       isOpen = false;
+      modal.close();
+      returnFocus?.focus({ preventScroll: true });
+      returnFocus = null;
       drawer.classList.remove("translate-y-0", "is-open");
       drawer.classList.add("translate-y-full", "is-closing");
       scrim.classList.remove("opacity-100", "pointer-events-auto");
@@ -596,6 +538,7 @@
           isMaximized = false;
           drawer.classList.remove("is-maximized");
           if (btnResizeText) btnResizeText.textContent = "[MAX]";
+          btnResize?.setAttribute("aria-label", "Maximize terminal drawer");
         }
         isClosingTimeout = null;
       }, 340);
@@ -761,7 +704,7 @@
                     <td class="p-2 text-accent font-bold">cat</td>
                     <td class="p-2 text-[#38bdf8]">[project]</td>
                     <td class="p-2 text-[#38bdf8] text-[10px] hidden sm:table-cell">[MANIFEST]</td>
-                    <td class="p-2 text-neutral-300">Display JSON architecture spec (modelarena, finance-tracker, savebite)</td>
+                    <td class="p-2 text-neutral-300">Display JSON architecture spec (${projectNames})</td>
                   </tr>
                   <tr>
                     <td class="p-2 text-accent font-bold">roofline</td>
@@ -773,7 +716,7 @@
                     <td class="p-2 text-accent font-bold">curl</td>
                     <td class="p-2 text-amber-300">/contact</td>
                     <td class="p-2 text-amber-300 text-[10px] hidden sm:table-cell">[NET]</td>
-                    <td class="p-2 text-neutral-300">HTTP/2 GET contact endpoints, PGP public key fingerprint, and social URLs</td>
+                    <td class="p-2 text-neutral-300">HTTP/2 GET contact endpoints and social URLs</td>
                   </tr>
                   <tr>
                     <td class="p-2 text-accent font-bold">clear</td>
@@ -825,7 +768,7 @@
                 </div>
                 <div class="space-y-1">
                   <div class="text-neutral-500 text-[10px] uppercase tracking-wider">Institution &amp; Faculty:</div>
-                  <div class="text-foreground">Faculty of Computer Science, Universitas Indonesia (Class of 2025)</div>
+                  <div class="text-foreground">Faculty of Computer Science, Universitas Indonesia (2025 – Present)</div>
                 </div>
                 <div class="space-y-1">
                   <div class="text-neutral-500 text-[10px] uppercase tracking-wider">Kernel Environment:</div>
@@ -833,7 +776,7 @@
                 </div>
                 <div class="space-y-1">
                   <div class="text-neutral-500 text-[10px] uppercase tracking-wider">Toolchain &amp; Runtimes:</div>
-                  <div class="text-foreground font-mono">Python 3.12, TypeScript, PyTorch (CPU), FastAPI, Django, Astro</div>
+                  <div class="text-foreground font-mono">Python, Rust, TypeScript, JavaScript, PyTorch (CPU), FastAPI, Django, Tauri, React</div>
                 </div>
               </div>
 
@@ -882,7 +825,7 @@
               <div class="space-y-1 text-amber-400 font-bold">
                 <div>cat: missing project manifest operand.</div>
                 <div class="text-neutral-400 font-normal text-[11px]">
-                  Usage: <span class="text-accent font-bold">cat [modelarena | finance-tracker | savebite]</span>
+                  Usage: <span class="text-accent font-bold">cat [${projectNames}]</span>
                 </div>
               </div>
             `;
@@ -896,13 +839,12 @@
           if (normalized === "finance" || normalized === "financetracker") specKey = "finance-tracker";
           if (normalized === "model-arena") specKey = "modelarena";
           if (normalized === "save-bite") specKey = "savebite";
-          // leakguard removed from terminal catalog
-
-          const spec = PROJECT_CAT_DATA[specKey];
+          if (normalized === "leakguard") specKey = "leakguard-ml";
+          const spec = projects.find(p => p.id === specKey);
           if (!spec) {
             playViolation();
             const tookMs = Math.round(performance.now() - startTime) || 6;
-            const available = Object.keys(PROJECT_CAT_DATA).join(" | ");
+            const available = projectNames;
             const html = `
               <div class="space-y-1 text-amber-400 font-bold">
                 <div>cat: ${escapeHtml(target)}: No such project manifest in kernel space.</div>
@@ -922,18 +864,18 @@
               <div class="flex items-center justify-between text-[10px] text-neutral-500 border-b border-[#222a32] pb-1.5 font-mono">
                 <div class="flex items-center gap-2">
                   <span class="text-accent font-bold">MANIFEST:</span>
-                  <span class="text-foreground">${spec.name.toUpperCase()} // SPEC_v1.0.json</span>
+                  <span class="text-foreground">${escapeHtml(spec.title.toUpperCase())} // SPEC_v1.0.json</span>
                 </div>
                 <div class="flex items-center gap-2">
                   <span class="text-emerald-400 font-bold">[SPEC MANIFEST]</span>
                   <span>•</span>
-                  <span class="text-accent">${spec.status}</span>
+                  <span class="text-accent">${escapeHtml(spec.status)}</span>
                 </div>
               </div>
               <pre class="bg-[#0b0e11] p-3 rounded-xs border border-[#1b2228] overflow-x-auto text-[11px] leading-relaxed select-text">${highlighted}</pre>
               <div class="flex items-center justify-between text-[10px] text-neutral-500 pt-0.5">
-                <span>Repository: <a href="${spec.source_repo}" target="_blank" rel="noopener noreferrer" class="text-[#38bdf8] underline hover:text-accent">${spec.source_repo} ↗</a></span>
-                <span>Architecture manifest from audited specifications</span>
+                ${spec.githubUrl ? `<span>Repository: <a href="${spec.githubUrl}" target="_blank" rel="noopener noreferrer" class="text-[#38bdf8] underline hover:text-accent">${spec.githubUrl} ↗</a></span>` : ""}
+                <a href="/projects/${spec.id}">View ${spec.type} ↗</a>
               </div>
             </div>
           `;
@@ -949,7 +891,7 @@
             <div class="space-y-1 text-amber-400 font-bold">
               <div>run: interactive execution runner disabled in audited kernel.</div>
               <div class="text-neutral-400 font-normal text-[11px]">
-                Use <span class="text-accent font-bold">cat [project]</span> to inspect verified architecture specifications.
+                Use <span class="text-accent font-bold">cat [project]</span> to inspect project descriptions.
               </div>
             </div>
           `;
@@ -964,10 +906,10 @@
           const tookMs = Math.round(performance.now() - startTime) || 10;
           const contactObj = {
             candidate: "Reshandy Taftazani Aulya",
-            role: "Machine Learning & Systems Engineer",
+            status: "Computer Science Undergraduate",
+            focus: "Machine Learning & Systems",
             institution: "Universitas Indonesia (Faculty of Computer Science)",
             email: "reshandy.taftazani@ui.ac.id",
-            pgp_public_key_fingerprint: "9F4B 2C81 D07E 583A 16E4  88C2 B739 491F E140 A89D",
             endpoints: {
               github: "https://github.com/reshandytaftazani",
               linkedin: "https://linkedin.com/in/reshandy-taftazani-aulya",
@@ -1152,27 +1094,45 @@
         return;
       }
 
-      if (e.key === "Tab") {
-        e.preventDefault();
+      if (e.key === "Tab" && !e.shiftKey) {
         const val = input.value.trim().toLowerCase();
+        if (!val) return;
         const candidates = [
           "help", 
           "whoami", 
-          "cat modelarena", 
-          "cat finance-tracker", 
-          "cat savebite", 
+          ...projects.map(p => "cat " + p.id),
           "roofline",
           "curl /contact", 
           "clear", 
           "exit"
         ];
         const match = candidates.find((c) => c.startsWith(val));
-        if (match) {
+        if (match && match !== val) {
+          e.preventDefault();
           input.value = match;
           updateCursorDisplay();
         }
       }
     });
+
+    // Keep both ends of the tab order inside the dialog, including dynamic log links.
+    modal.addEventListener("keydown", (event) => {
+      if (event.key !== "Tab" || event.defaultPrevented) return;
+      const controls = Array.from(drawer.querySelectorAll<HTMLElement>(
+        "button:enabled, input:enabled, a[href], [tabindex]"
+      )).filter(el => el.tabIndex >= 0 && el.getClientRects().length > 0);
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (document.activeElement === (event.shiftKey ? first : last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    });
+    modal.addEventListener("cancel", event => {
+      event.preventDefault();
+      closeTerminal();
+    });
+    window.addEventListener("pagehide", closeTerminal);
 
     // Window global shortcut dispatch (prevent conflict when typing in inputs/modals)
     window.addEventListener("keydown", (e: KeyboardEvent) => {
@@ -1189,11 +1149,11 @@
       const isCmdPaletteOpen = Boolean(cmdDialog && !cmdDialog.classList.contains("hidden"));
 
       // Check if Spec modal is open
-      const specModal = document.getElementById("spec-sheet-modal");
+      const specModal = document.getElementById("project-spec-dialog");
       const isSpecModalOpen = Boolean(specModal && !specModal.classList.contains("hidden"));
 
       // If other interactive inputs/modals are active, do NOT intercept backtick or Ctrl+J
-      if (isCmdPaletteOpen || isSpecModalOpen || isOtherInput) {
+      if (!isOpen && (document.querySelector('dialog[open]') || isCmdPaletteOpen || isSpecModalOpen || isOtherInput)) {
         return;
       }
 
@@ -1266,10 +1226,13 @@
     });
 
     // Global trigger badges with [data-open-terminal]
-    document.querySelectorAll("[data-open-terminal]").forEach((btn) => {
+    document.querySelectorAll<HTMLElement>("[data-open-terminal]").forEach((btn) => {
+      btn.setAttribute("aria-haspopup", "dialog");
+      btn.setAttribute("aria-controls", modal.id);
       btn.addEventListener("click", (e) => {
         e.preventDefault();
-        toggleTerminal();
+        // The mobile menu closes in capture phase and restores its visible trigger.
+        openTerminal(btn.closest("dialog:not([open])") ? undefined : btn);
       });
     });
 

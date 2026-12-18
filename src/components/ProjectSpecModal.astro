@@ -1,497 +1,122 @@
----
-// ProjectSpecModal.astro (Daniele Buser & Matthieu Givelet Swiss Engineering Spec Drawer / Modal with grounded copy)
-interface ProjectSpec {
-  id: string;
-  title: string;
-  subtitle: string;
-  status: string;
-  problem: string;
-  architectureDiagram: string;
-  benchmarks: { label: string; value: string; detail: string }[];
-  invariants: string[];
-  cliCommand: string;
-  githubUrl: string;
-  techStack: string[];
-}
-
-const projectSpecs: ProjectSpec[] = [
-  {
-    id: "modelarena",
-    title: "ModelArena",
-    subtitle: "Local-First ML Experimentation Platform with Leakage-Safe Evaluation",
-    status: "IN DEVELOPMENT // DAY 20 OF 28 // GATES G1–G2 PASSED",
-    problem:
-      "A local-first, CPU-only ML experimentation platform that eliminates evaluation leakage through fold-local preprocessing, isolated validation splits and single-use holdout tokens.",
-    architectureDiagram: `┌─────────────────────────────────────────────────────────────┐
-│                 EXPERIMENT ORCHESTRATOR                     │
-│    [Fold-Local Preprocessing] ──> [Isolated Validation]     │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-        ┌──────────────────────┼──────────────────────┐
-        ▼                      ▼                      ▼
-┌──────────────┐       ┌──────────────┐       ┌──────────────┐
-│  WORKER 01   │       │  WORKER 02   │       │  WORKER 03   │
-│ Child Process│       │ Child Process│       │ Child Process│
-│ (SQLite Job) │       │ (SQLite Job) │       │ (SQLite Job) │
-└──────────────┘       └──────────────┘       └──────────────┘
-        │                      │                      │
-        └──────────────────────┼──────────────────────┘
-                               ▼
-               [Single-Use Holdout Token Guard]`,
-    benchmarks: [
-      { label: "Milestones", value: "20 / 28", detail: "Day 20 of 28 // Gates G1–G2 passed locally" },
-      { label: "Reproducibility", value: "max dev 0.0", detail: "Repeated 5-fold CV matched within abs 1e-6 / rel 1e-5" },
-      { label: "Evaluation", value: "Leakage-Safe", detail: "Fold-local preprocessing & isolated validation splits" },
-      { label: "Worker Host", value: "Supervised", detail: "Spawned CPU child processes with SQLite job queue" },
-    ],
-    invariants: [
-      "Fold-local preprocessing and isolated early-stopping validation prevent lookahead contamination.",
-      "One-time holdout evaluation is strictly guarded by single-use capability tokens.",
-      "Worker architecture uses durable SQLite job queue with orphan blocking and process reconciliation.",
-    ],
-    cliCommand: "uv run --locked python -m apps.api.server",
-    githubUrl: "https://github.com/reshandytaftazani/modelarena",
-    techStack: ["Python 3.12", "scikit-learn", "PyTorch (CPU)", "MLflow", "FastAPI", "SQLite", "pandas", "NumPy", "uv"],
-  },
-  {
-    id: "finance-tracker",
-    title: "Finance Tracker",
-    subtitle: "Single-Owner Personal Finance Application with Integer-Rupiah Accounting",
-    status: "v1.0.0 // SELF-HOSTED // CI-VERIFIED",
-    problem:
-      "A single-owner personal finance web application with integer-rupiah accounting, host-scoped cookies, automated pre-migration SQLite backups and spending forecasts evaluated against actuals.",
-    architectureDiagram: `┌─────────────────────────────────────────────────────────────┐
-│                   INGESTION & ROUTING                       │
-│    [FastAPI Router Gate] ──> [Pydantic Contract Validation] │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-                               ▼
-┌─────────────────────────────────────────────────────────────┐
-│                 INTEGER-RUPIAH SERVICE CORE                 │
-│    [CHECK typeof = 'integer'] ──> [Pre-Migration Backup]    │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-                               ▼
-                 [SQLite Database & Storage]`,
-    benchmarks: [
-      { label: "Currency Unit", value: "Integer IDR", detail: "Integer rupiah eliminating floating-point rounding" },
-      { label: "Data Safety", value: "Pre-Migration", detail: "Integrity-checked SQLite backup snapshot before upgrades" },
-      { label: "Authentication", value: "Argon2id", detail: "HttpOnly session cookies with hashed session tokens" },
-      { label: "Verification", value: "CI-Verified", detail: "Automated linting and test suite in GitHub Actions" },
-    ],
-    invariants: [
-      "Money modeled as integer rupiah enforced by database CHECK constraints.",
-      "Alembic migration workflow takes integrity-checked SQLite backup before upgrades.",
-      "Host and origin checks enforced on all mutating HTTP requests.",
-    ],
-    cliCommand: "cd backend && python -m scripts.migrate && python -m app",
-    githubUrl: "https://github.com/reshandytaftazani/finance-tracker",
-    techStack: ["Python", "FastAPI", "SQLModel", "SQLite", "Alembic", "React", "TypeScript", "TanStack Query", "Docker"],
-  },
-  {
-    id: "savebite",
-    title: "SaveBite",
-    subtitle: "Food Waste Reduction Platform — Team Project, Universitas Indonesia",
-    status: "COMPLETED // DEPLOYED // COURSEWORK",
-    problem:
-      "A collaborative web platform connecting food donors, beneficiaries and volunteers to reduce food waste through structured rescue requests and offers.",
-    architectureDiagram: `┌─────────────────────────────────────────────────────────────┐
-│                    CLIENT PRESENTATION LAYER                │
-│    [HTML / CSS / JavaScript] ──> [Web Management Portal]    │
-└──────────────────────────────┬──────────────────────────────┘
-                               │ (Django Sessions + CSRF)
-                               ▼
-┌─────────────────────────────────────────────────────────────┐
-│                     DJANGO APPLICATION CORE                 │
-│   [Auth & RBAC] ──> [Request Board Service Layer] ──> [PWS] │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-                               ▼
-             [PostgreSQL Database (Production Host)]`,
-    benchmarks: [
-      { label: "Coursework", value: "PBP UI", detail: "Pemrograman Berbasis Platform team project at Fasilkom UI" },
-      { label: "Module Contribution", value: "88 / 212", detail: "Owned Food Rescue Request Board (88 commits)" },
-      { label: "Deployment", value: "Faculty PWS", detail: "Deployed on faculty PWS platform with PostgreSQL" },
-      { label: "Integrity", value: "Idempotent", detail: "Per-owner UUID keys and payload digests for request creation" },
-    ],
-    invariants: [
-      "Idempotent request creation using per-owner UUID keys and payload digests.",
-      "Database CHECK constraints on quantity > 0 and valid status and unit values.",
-      "Django session authentication with CSRF defense on all mutating requests.",
-    ],
-    cliCommand: "python manage.py runserver",
-    githubUrl: "https://github.com/PBP-D-Kelompok-8/SaveBite",
-    techStack: ["Django", "Python", "PostgreSQL", "SQLite", "HTML/CSS/JavaScript", "GitHub Actions"],
-  },
-  {
-    id: "leakguard-ml",
-    title: "LeakGuard ML",
-    subtitle: "Point-in-Time Feature Store & Lookahead Leakage Prevention Harness",
-    status: "CONCEPT / PLANNED",
-    problem:
-      "Conceptual point-in-time cross-validation and feature evaluation architecture designed to prevent lookahead data leakage in predictive ML pipelines.",
-    architectureDiagram: `┌─────────────────────────────────────────────────────────────┐
-│                 EVENT STREAM INGESTION & AUDIT              │
-│    [Timestamp Ingestion] ──> [Point-in-Time Boundary Check] │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-                               ▼
-┌─────────────────────────────────────────────────────────────┐
-│                 TEMPORAL EVALUATION ENGINE                  │
-│    [Temporal Isolation] ──> [Timestamp Validation Gate]     │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-                               ▼
-              [Columnar Storage Specification]`,
-    benchmarks: [
-      { label: "Status", value: "CONCEPT", detail: "Planned architectural design and specification" },
-      { label: "Target", value: "Zero Leakage", detail: "Temporal isolation in training and feature evaluation" },
-    ],
-    invariants: [
-      "No feature row may reference a timestamp greater than the assigned evaluation cutoff.",
-      "Target encoders and standardizers evaluate strictly within the past-sliding partition.",
-      "Validation suites verify temporal boundary separation across splits.",
-    ],
-    cliCommand: "N/A (concept, no public implementation)",
-    githubUrl: "https://github.com/reshandytaftazani",
-    techStack: ["Python 3.12", "Pytest", "Temporal Splits", "Data Integrity"],
-  },
-];
----
-
-<!-- Technical Spec Sheet Dialog Modal -->
-<div 
-  id="project-spec-dialog" 
-  class="fixed inset-0 z-40 hidden size-full overflow-y-auto overflow-x-hidden bg-black/85 backdrop-blur-md text-foreground overscroll-contain transition-opacity duration-300 no-print print:hidden"
-  role="dialog"
-  aria-labelledby="spec-modal-title"
-  aria-modal="true"
->
-  <div 
-    id="spec-modal-backdrop-wrapper" 
-    class="min-h-full w-full flex items-start justify-center p-4 sm:p-6 lg:p-8 py-8 sm:py-12 lg:py-16"
-  >
-    
-    <!-- Modal Card Container -->
-    <div 
-      id="spec-modal-container"
-      class="relative w-full max-w-5xl bg-[#121212] border border-[#2b2b2b] rounded-none shadow-[0_25px_60px_rgba(0,0,0,0.85)] p-6 sm:p-8 lg:p-10 transition-all duration-300 scale-95 opacity-0"
-    >
-      
-      <!-- Top Telemetry Bar (Sticky at top of card with backdrop blur) -->
-      <div class="sticky -top-6 sm:-top-8 lg:-top-10 -mt-6 sm:-mt-8 lg:-mt-10 -mx-6 sm:-mx-8 lg:-mx-10 px-6 sm:px-8 lg:px-10 py-4 bg-[#121212]/95 backdrop-blur-md z-20 border-b border-grid-line-dark flex flex-wrap items-center justify-between gap-4 font-mono text-caption text-neutral-dark">
-        <div class="flex items-center gap-3">
-          <span class="w-2.5 h-2.5 rounded-full bg-accent animate-pulse"></span>
-          <span class="text-foreground font-bold tracking-wider" id="spec-modal-header-tag">[SPEC_SHEET // MLE_SYSTEMS]</span>
-          <span class="text-neutral-dark">•</span>
-          <span class="text-accent font-semibold" id="spec-modal-status">ACTIVE</span>
-          <span class="text-neutral-dark hidden sm:inline">•</span>
-          <a 
-            href="/projects" 
-            class="hidden sm:inline-flex items-center gap-1.5 text-[11px] text-neutral-400 hover:text-accent font-mono transition-colors tracking-wide underline underline-offset-4 decoration-neutral-700 hover:decoration-accent"
-            title="Browse complete engineering projects directory"
-          >
-            <span>[ALL PROJECTS DIRECTORY ↗]</span>
-          </a>
-        </div>
-
-        <!-- Tactile Close Button -->
-        <button 
-          type="button"
-          id="close-spec-modal-btn"
-          class="group inline-flex items-center gap-2 px-3 py-1.5 rounded-sm bg-card-dark hover:bg-accent text-neutral hover:text-black border border-neutral-dark/40 hover:border-accent font-mono font-bold text-caption transition-all duration-200 cursor-pointer select-none"
-          aria-label="Close project specifications modal"
-        >
-          <span class="text-neutral-dark group-hover:text-black">[</span>
-          <span class="text-foreground group-hover:text-black tracking-wider">ESC / CLOSE</span>
-          <span class="text-accent group-hover:text-black font-bold">✕</span>
-          <span class="text-neutral-dark group-hover:text-black">]</span>
-        </button>
-      </div>
-
-      <!-- Main Spec Body -->
-      <div class="mt-6 space-y-8">
-        
-        <!-- Header Info -->
-        <div>
-          <div class="flex flex-wrap items-center gap-2 font-mono text-[11px] text-accent mb-1" id="spec-modal-tech-list">
-            <!-- Tech badges injected via JS -->
-          </div>
-          <h2 id="spec-modal-title" class="text-display-sm text-foreground font-bold tracking-tight">
-            <!-- Project Title -->
-          </h2>
-          <p id="spec-modal-subtitle" class="text-body-lg text-neutral font-medium mt-1">
-            <!-- Subtitle -->
-          </p>
-        </div>
-
-        <!-- Problem Statement Box -->
-        <div class="p-4 sm:p-5 bg-black border border-grid-line-dark rounded-none space-y-2">
-          <div class="font-mono text-caption text-accent uppercase font-semibold tracking-wider flex items-center gap-2">
-            <span>●</span>
-            <span>ENGINEERING CONTEXT &amp; PROBLEM SOLVED</span>
-          </div>
-          <p id="spec-modal-problem" class="text-body text-neutral-200/90 leading-relaxed font-normal">
-            <!-- Problem text -->
-          </p>
-        </div>
-
-        <!-- System Architecture Monospace Blueprint -->
-        <div class="space-y-2">
-          <div class="font-mono text-caption text-neutral-dark uppercase font-semibold tracking-wider flex items-center justify-between">
-            <span>HEXAGONAL ARCHITECTURE &amp; BOUNDARY BLUEPRINT</span>
-            <span class="text-[11px] text-accent">[ASCII_PRECISION]</span>
-          </div>
-          <div class="bg-black border border-grid-line-dark p-4 overflow-x-auto">
-            <pre class="font-mono text-[11px] sm:text-xs text-neutral leading-tight select-all"><code id="spec-modal-diagram"></code></pre>
-          </div>
-        </div>
-
-        <!-- Verification & Benchmark Matrix -->
-        <div class="space-y-3">
-          <div class="font-mono text-caption text-neutral-dark uppercase font-semibold tracking-wider">
-            TECHNICAL ATTRIBUTES &amp; BENCHMARKS
-          </div>
-          <div id="spec-modal-benchmarks" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <!-- Benchmark cards injected via JS -->
-          </div>
-        </div>
-
-        <!-- Invariants Guaranteed -->
-        <div class="space-y-2">
-          <div class="font-mono text-caption text-neutral-dark uppercase font-semibold tracking-wider">
-            CORE INVARIANTS &amp; ARCHITECTURAL GUARANTEES
-          </div>
-          <ul id="spec-modal-invariants" class="space-y-2 font-mono text-caption text-neutral-200/90 bg-card-dark p-4 border border-grid-line-dark">
-            <!-- Invariants injected via JS -->
-          </ul>
-        </div>
-
-        <!-- Verification CLI Shell -->
-        <div class="space-y-2">
-          <div class="font-mono text-caption text-neutral-dark uppercase font-semibold tracking-wider flex items-center justify-between">
-            <span>LOCAL VERIFICATION REPRODUCTION</span>
-            <span class="text-[11px] text-neutral-dark">TERMINAL COMMAND</span>
-          </div>
-          <div class="bg-black border border-grid-line-dark p-3.5 flex items-center justify-between gap-4 font-mono text-xs">
-            <div class="flex items-center gap-2 overflow-x-auto min-w-0">
-              <span class="text-accent font-bold select-none">$</span>
-              <code id="spec-modal-cli" class="text-foreground tracking-wide whitespace-nowrap"></code>
-            </div>
-            <button 
-              type="button" 
-              id="copy-spec-cli-btn" 
-              class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-sm bg-neutral-200/10 hover:bg-accent text-neutral hover:text-black font-mono text-[11px] font-bold transition-all duration-200 cursor-pointer"
-            >
-              <span>COPY</span>
-            </button>
-          </div>
-        </div>
-
-      </div>
-
-      <!-- Modal Bottom Actions -->
-      <div class="mt-8 pt-6 border-t border-grid-line-dark flex flex-wrap items-center justify-between gap-4 font-mono text-caption">
-        <div class="text-neutral-dark text-[11px]">
-          PRESS <kbd class="px-1.5 py-0.5 bg-black border border-neutral-dark/40 text-foreground rounded-xs">ESC</kbd> TO CLOSE
-        </div>
-        
-        <div class="flex flex-wrap items-center gap-3">
-          <a 
-            href="/projects"
-            class="group inline-flex items-center gap-2 px-4 py-2.5 rounded-sm bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-white font-bold tracking-wider transition-all duration-200 border border-neutral-700/60 hover:border-neutral-500"
-            title="Browse complete engineering projects directory and archive"
-          >
-            <span class="text-accent group-hover:scale-110 transition-transform duration-200">⊞</span>
-            <span>ALL PROJECTS</span>
-            <span class="text-neutral-500 group-hover:text-accent transition-colors duration-200 font-bold">→</span>
-          </a>
-
-          <a 
-            id="spec-modal-blueprint-link"
-            href="#"
-            class="group inline-flex items-center gap-2 px-4 py-2.5 rounded-sm bg-white/10 hover:bg-white hover:text-black text-white font-bold tracking-wider transition-all duration-200 border border-white/20"
-          >
-            <span>FULL BLUEPRINT</span>
-            <span class="text-accent group-hover:text-black font-bold">→</span>
-          </a>
-
-          <a 
-            id="spec-modal-repo-link"
-            href="https://github.com/reshandytaftazani" 
-            target="_blank" 
-            rel="noopener noreferrer"
-            class="group inline-flex items-center gap-2 px-5 py-2.5 rounded-sm bg-accent text-black hover:bg-white hover:text-black font-bold tracking-wider transition-all duration-200 shadow-sm"
-          >
-            <span>VIEW REPOSITORY</span>
-            <span class="text-black font-bold transition-transform duration-200 group-hover:translate-x-1 group-hover:-translate-y-1">↗</span>
-          </a>
-        </div>
-      </div>
-
+<dialog id="project-spec-dialog" class="hidden" aria-labelledby="spec-modal-title">
+  <div id="spec-modal-container">
+    <header id="spec-modal-backdrop-wrapper">
+      <span id="spec-modal-header-tag">Quick spec</span>
+      <button type="button" id="close-spec-modal-btn" aria-label="Close quick spec" autofocus>×</button>
+    </header>
+    <h2 id="spec-modal-title"></h2>
+    <p id="spec-modal-subtitle"></p>
+    <p id="spec-modal-status"></p>
+    <p id="spec-modal-invariants"></p>
+    <dl>
+      <dt>Problem</dt><dd id="spec-modal-problem"></dd>
+      <dt>Flow</dt><dd id="spec-modal-diagram"></dd>
+      <dt>Technology</dt><dd id="spec-modal-tech-list"></dd>
+    </dl>
+    <dl id="spec-modal-benchmarks"></dl>
+    <div id="spec-cli-section">
+      <code id="spec-modal-cli"></code>
+      <button id="copy-spec-cli-btn" type="button" aria-live="polite">Copy run command</button>
     </div>
-
+    <footer>
+      <a id="spec-modal-blueprint-link">Full case study →</a>
+      <a id="spec-modal-repo-link" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      <a href="/projects">Project archive</a>
+    </footer>
   </div>
-</div>
+</dialog>
+<script>
+  import { projectCatalog } from '../utils/projectCatalog';
+  import { enableCopy } from '../utils/copyCommand';
 
-<!-- Client-side Spec Sheet Controller -->
-<script define:vars={{ projectSpecs }}>
-  function setupProjectSpecModal() {
-    const dialog = document.getElementById("project-spec-dialog");
-    const container = document.getElementById("spec-modal-container");
-    const closeBtn = document.getElementById("close-spec-modal-btn");
-    const copyCliBtn = document.getElementById("copy-spec-cli-btn");
+  const dialog = document.querySelector<HTMLDialogElement>('#project-spec-dialog');
+  if (dialog) setup(dialog);
 
-    if (!dialog || !container || !closeBtn) return;
+  function setup(dialog: HTMLDialogElement) {
+    const catalog = projectCatalog();
+    const element = (id: string) => document.getElementById('spec-modal-' + id)!;
+    const close = document.getElementById('close-spec-modal-btn')!;
+    const repo = element('repo-link') as HTMLAnchorElement;
+    const study = element('blueprint-link') as HTMLAnchorElement;
+    let trigger: HTMLElement | undefined;
+    const resetCopy = enableCopy(dialog.querySelector<HTMLButtonElement>('#copy-spec-cli-btn')!, () => element('cli').textContent ?? '');
 
-    let currentSpec = null;
-
-    function openModal(specId) {
-      const spec = projectSpecs.find((s) => s.id === specId);
-      if (!spec) return;
-
-      currentSpec = spec;
-
-      // Populate elements
-      const titleEl = document.getElementById("spec-modal-title");
-      const subtitleEl = document.getElementById("spec-modal-subtitle");
-      const statusEl = document.getElementById("spec-modal-status");
-      const problemEl = document.getElementById("spec-modal-problem");
-      const diagramEl = document.getElementById("spec-modal-diagram");
-      const cliEl = document.getElementById("spec-modal-cli");
-      const repoLinkEl = document.getElementById("spec-modal-repo-link");
-      const blueprintLinkEl = document.getElementById("spec-modal-blueprint-link");
-      const techListEl = document.getElementById("spec-modal-tech-list");
-      const benchmarksEl = document.getElementById("spec-modal-benchmarks");
-      const invariantsEl = document.getElementById("spec-modal-invariants");
-
-      if (titleEl) titleEl.textContent = spec.title;
-      if (subtitleEl) subtitleEl.textContent = spec.subtitle;
-      if (statusEl) statusEl.textContent = spec.status;
-      if (problemEl) problemEl.textContent = spec.problem;
-      if (diagramEl) diagramEl.textContent = spec.architectureDiagram;
-      if (cliEl) cliEl.textContent = spec.cliCommand;
-      if (repoLinkEl) repoLinkEl.href = spec.githubUrl;
-      if (blueprintLinkEl) blueprintLinkEl.href = `/projects/${spec.id}`;
-
-      // Tech list
-      if (techListEl) {
-        techListEl.innerHTML = spec.techStack
-          .map(
-            (t) =>
-              `<span class="px-2 py-0.5 rounded-xs bg-black border border-grid-line-dark text-foreground font-mono font-semibold">[${t}]</span>`
-          )
-          .join("");
-      }
-
-      // Benchmarks
-      if (benchmarksEl) {
-        benchmarksEl.innerHTML = spec.benchmarks
-          .map((b) => {
-            const isLong = b.value.length > 10;
-            const valueSizeClass = isLong ? "text-base sm:text-lg" : "text-xl sm:text-2xl";
-            return `
-          <div class="bg-black border border-grid-line-dark p-3.5 space-y-1.5 flex flex-col justify-between overflow-hidden">
-            <div class="text-[10px] uppercase text-neutral-dark font-mono font-semibold tracking-wider truncate" title="${b.label}">${b.label}</div>
-            <div class="${valueSizeClass} font-bold text-accent font-mono tracking-tight leading-tight my-0.5 truncate" title="${b.value}">${b.value}</div>
-            <div class="text-[11px] text-neutral font-mono leading-tight">${b.detail}</div>
-          </div>
-        `;
-          })
-          .join("");
-      }
-
-      // Invariants
-      if (invariantsEl) {
-        invariantsEl.innerHTML = spec.invariants
-          .map(
-            (inv) => `
-          <li class="flex items-start gap-2">
-            <span class="text-accent font-bold select-none">•</span>
-            <span>${inv}</span>
-          </li>
-        `
-          )
-          .join("");
-      }
-
-      // Show modal without flex centering defect (starts at top, fully scrollable)
-      dialog.classList.remove("hidden");
-      dialog.scrollTop = 0;
-      document.body.style.overflow = "hidden";
-      requestAnimationFrame(() => {
-        container.classList.remove("scale-95", "opacity-0");
-        container.classList.add("scale-100", "opacity-100");
-      });
-    }
-
-    function closeModal() {
-      container.classList.remove("scale-100", "opacity-100");
-      container.classList.add("scale-95", "opacity-0");
-      setTimeout(() => {
-        dialog.classList.add("hidden");
-        document.body.style.overflow = "";
-      }, 200);
-    }
-
-    closeBtn.addEventListener("click", closeModal);
-
-    const backdropWrapper = document.getElementById("spec-modal-backdrop-wrapper");
-
-    // Click outside container to dismiss
-    dialog.addEventListener("click", (e) => {
-      if (e.target === dialog || e.target === backdropWrapper) {
-        closeModal();
-      }
-    });
-
-    // Cancel on ESC
-    window.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !dialog.classList.contains("hidden")) {
-        e.preventDefault();
-        e.stopPropagation();
-        e.stopImmediatePropagation();
-        closeModal();
-      }
-    });
-
-    // Copy CLI command
-    if (copyCliBtn) {
-      copyCliBtn.addEventListener("click", () => {
-        if (!currentSpec) return;
-        navigator.clipboard.writeText(currentSpec.cliCommand).then(() => {
-          copyCliBtn.textContent = "COPIED ✓";
-          copyCliBtn.classList.add("bg-accent", "text-black");
-          setTimeout(() => {
-            copyCliBtn.textContent = "COPY";
-            copyCliBtn.classList.remove("bg-accent", "text-black");
-          }, 2000);
-        });
-      });
-    }
-
-    // Attach trigger listeners to all [data-open-spec] elements
-    document.querySelectorAll("[data-open-spec]").forEach((el) => {
-      el.addEventListener("click", (e) => {
-        e.preventDefault();
-        const specId = el.getAttribute("data-open-spec");
-        if (specId) openModal(specId);
+    document.querySelectorAll<HTMLElement>('[data-open-spec]').forEach(button => {
+      button.addEventListener('click', () => {
+        if ((window as any).isAnyOverlayOpen?.()) return;
+        const spec = catalog.find(p => p.id === button.dataset.openSpec);
+        if (!spec) return;
+        trigger = button;
+        resetCopy();
+        element('title').textContent = spec.title;
+        element('subtitle').textContent = spec.subtitle;
+        element('status').textContent = spec.status;
+        element('invariants').textContent = [spec.role,spec.timeline,'Reviewed ' + spec.checkedAt].join(' · ');
+        element('problem').textContent = spec.problem;
+        element('diagram').textContent = spec.flow;
+        element('tech-list').textContent = spec.techStack.join(', ');
+        element('benchmarks').replaceChildren(...spec.metrics.flatMap(metric => {
+          const term = document.createElement('dt');
+          const description = document.createElement('dd');
+          term.textContent = metric.label;
+          description.textContent = metric.value + ' — ' + metric.detail;
+          return [term, description];
+        }));
+        element('cli').textContent = spec.runCommand ?? '';
+        document.getElementById('spec-cli-section')!.hidden = !spec.runCommand;
+        repo.hidden = !spec.githubUrl;
+        if (spec.githubUrl) repo.href = spec.githubUrl;
+        else repo.removeAttribute('href');
+        study.href = '/projects/' + spec.id;
+        study.textContent = spec.type === 'concept' ? 'Read proposal →' : 'Full case study →';
+        dialog.classList.remove('hidden');
+        dialog.showModal();
+        dialog.scrollTop = 0;
       });
     });
-
-    document.addEventListener(
-      "astro:before-swap",
-      () => {
-        document.body.style.overflow = "";
-      },
-      { once: true }
-    );
+    close.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', e => {
+      if (e.target === dialog || (e.target instanceof HTMLAnchorElement && !e.target.target)) dialog.close();
+    });
+    dialog.addEventListener('close', () => {
+      dialog.classList.add('hidden');
+      trigger?.focus({preventScroll:true});
+    });
+    dialog.addEventListener('keydown', event => {
+      if (event.key !== 'Tab') return;
+      const last = dialog.querySelector('footer a:last-child') as HTMLAnchorElement;
+      if (event.shiftKey && document.activeElement === close) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        close.focus();
+      }
+    });
   }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", setupProjectSpecModal);
-  } else {
-    setupProjectSpecModal();
-  }
-  document.addEventListener("astro:page-load", setupProjectSpecModal);
 </script>
+<style>
+  dialog {margin:auto;width:min(92vw,46rem);max-height:90dvh;overflow:auto;overscroll-behavior:contain;
+    background:var(--paper);color:var(--ink);padding:0;border:0;overflow-wrap:anywhere}
+  dialog::backdrop {background:rgb(25 25 21 / .56)}
+  #spec-modal-container {padding:0 clamp(1.125rem,4vw,2.5rem) 1rem}
+  header,footer {display:flex;align-items:center;gap:0 1.5rem}
+  header {position:sticky;top:0;justify-content:space-between;background:var(--paper);padding:.55rem 0;border-bottom:1px solid var(--ink)}
+  header span,dt,#spec-modal-status {font:.75rem/1.45 var(--font-mono);text-transform:uppercase}
+  header span::before {content:'';display:inline-block;width:9px;height:9px;background:var(--color-accent);margin-right:.65rem}
+  h2 {font-size:clamp(2rem,7vw,4.25rem);letter-spacing:-.065em;line-height:1.1;margin:1.25rem 0 .75rem}
+  p,dd {line-height:1.5;color:var(--muted)}
+  #spec-modal-subtitle {font-size:1.125rem;color:var(--ink)}
+  #spec-modal-status {color:var(--accent-ink);margin-top:1rem}
+  #spec-modal-invariants {margin:.4rem 0 1rem;font-size:.9rem}
+  dl {display:grid;grid-template-columns:25% 1fr;border-top:1px solid var(--rule);gap:.7rem;padding-block:1rem}
+  dt {padding-top:.2rem}
+  #spec-cli-section,footer {border-top:1px solid var(--rule);padding-top:.85rem}
+  code {display:block;user-select:all;font:.85rem/1.55 var(--font-mono)}
+  footer {flex-wrap:wrap}
+  button,a:not([hidden]) {cursor:pointer;display:inline-flex;align-items:center;min-height:44px;scroll-margin-top:5rem}
+  button:hover,a:hover {color:var(--accent-ink)}
+  #close-spec-modal-btn {width:44px;justify-content:center;font-size:1.8rem}
+  #copy-spec-cli-btn,footer a:first-child {text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--color-accent)}
+  @media(max-width:34rem){dl {display:block}dt:not(:first-child) {margin-top:1rem}}
+</style>

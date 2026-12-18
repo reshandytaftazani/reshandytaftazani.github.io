@@ -1,0 +1,16 @@
+---
+import type { ProjectSpec } from '../utils/projects';
+const { shot } = Astro.props as { shot: ProjectSpec['screenshot'] };
+---
+{shot && <figure>
+  <a href={'/projects/images/' + shot.file} target="_blank" rel="noopener">
+    <img src={'/projects/images/' + shot.file} width={shot.width} height={shot.height}
+      alt={shot.caption} loading="lazy" decoding="async" />
+  </a>
+  <figcaption>{shot.caption} ↗</figcaption>
+</figure>}
+<style>
+  figure {max-width:38rem;margin-top:1.5rem}
+  img {max-height:28rem;width:auto;max-width:100%;object-fit:contain}
+  figcaption {font-size:.875rem;color:var(--muted);margin-top:.65rem}
+</style>

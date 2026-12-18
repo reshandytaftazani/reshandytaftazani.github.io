@@ -143,7 +143,7 @@
         <!-- Batch Size Slider -->
         <div>
           <div class="flex items-center justify-between text-xs mb-1.5">
-            <span class="text-neutral-300 font-bold">BATCH SIZE (<span class="text-accent font-mono">B</span>):</span>
+            <label for="slider-batch" class="text-neutral-300 font-bold">BATCH SIZE (<span class="text-accent font-mono">B</span>):</label>
             <span class="font-bold text-white font-mono bg-[#181e24] px-2 py-0.5 rounded-xs border border-[#2a343d]">
               <span id="slider-batch-val" class="text-accent font-bold">16</span> sequences
             </span>
@@ -158,19 +158,19 @@
             class="w-full accent-accent bg-[#1c242b] h-1.5 rounded-sm cursor-pointer"
           />
           <!-- Quick Clickable Presets for Batch Size -->
-          <div class="flex items-center justify-between text-[10px] text-neutral-500 mt-1.5 gap-1 overflow-x-auto">
-            <button type="button" class="preset-batch-btn hover:text-accent cursor-pointer transition-colors" data-val="1">[B=1 Decode]</button>
-            <button type="button" class="preset-batch-btn hover:text-accent cursor-pointer transition-colors" data-val="8">[B=8]</button>
-            <button type="button" class="preset-batch-btn hover:text-accent cursor-pointer transition-colors" data-val="32">[B=32]</button>
-            <button type="button" class="preset-batch-btn hover:text-accent cursor-pointer transition-colors" data-val="64">[B=64]</button>
-            <button type="button" class="preset-batch-btn hover:text-accent cursor-pointer transition-colors" data-val="128">[B=128 Tournament]</button>
+          <div class="flex flex-wrap items-center justify-between text-[10px] text-neutral-500 mt-1.5 gap-1">
+            <button type="button" class="preset-batch-btn min-h-6 inline-flex items-center hover:text-accent cursor-pointer transition-colors" data-val="1">[B=1 Decode]</button>
+            <button type="button" class="preset-batch-btn min-h-6 inline-flex items-center hover:text-accent cursor-pointer transition-colors" data-val="8">[B=8]</button>
+            <button type="button" class="preset-batch-btn min-h-6 inline-flex items-center hover:text-accent cursor-pointer transition-colors" data-val="32">[B=32]</button>
+            <button type="button" class="preset-batch-btn min-h-6 inline-flex items-center hover:text-accent cursor-pointer transition-colors" data-val="64">[B=64]</button>
+            <button type="button" class="preset-batch-btn min-h-6 inline-flex items-center hover:text-accent cursor-pointer transition-colors" data-val="128">[B=128 Tournament]</button>
           </div>
         </div>
 
         <!-- Context Length Slider -->
         <div>
           <div class="flex items-center justify-between text-xs mb-1.5">
-            <span class="text-neutral-300 font-bold">CONTEXT / SEQUENCE LENGTH (<span class="text-[#38bdf8] font-mono">L</span>):</span>
+            <label for="slider-seq" class="text-neutral-300 font-bold">CONTEXT / SEQUENCE LENGTH (<span class="text-[#38bdf8] font-mono">L</span>):</label>
             <span class="font-bold text-white font-mono bg-[#181e24] px-2 py-0.5 rounded-xs border border-[#2a343d]">
               <span id="slider-seq-val" class="text-[#38bdf8] font-bold">1024</span> tokens
             </span>
@@ -185,12 +185,12 @@
             class="w-full accent-[#38bdf8] bg-[#1c242b] h-1.5 rounded-sm cursor-pointer"
           />
           <!-- Quick Clickable Presets for Sequence Length -->
-          <div class="flex items-center justify-between text-[10px] text-neutral-500 mt-1.5 gap-1 overflow-x-auto">
-            <button type="button" class="preset-seq-btn hover:text-[#38bdf8] cursor-pointer transition-colors" data-val="128">[L=128]</button>
-            <button type="button" class="preset-seq-btn hover:text-[#38bdf8] cursor-pointer transition-colors" data-val="512">[L=512]</button>
-            <button type="button" class="preset-seq-btn hover:text-[#38bdf8] cursor-pointer transition-colors" data-val="1024">[L=1024]</button>
-            <button type="button" class="preset-seq-btn hover:text-[#38bdf8] cursor-pointer transition-colors" data-val="2048">[L=2048]</button>
-            <button type="button" class="preset-seq-btn hover:text-[#38bdf8] cursor-pointer transition-colors" data-val="4096">[L=4096 Deep]</button>
+          <div class="flex flex-wrap items-center justify-between text-[10px] text-neutral-500 mt-1.5 gap-1">
+            <button type="button" class="preset-seq-btn min-h-6 inline-flex items-center hover:text-[#38bdf8] cursor-pointer transition-colors" data-val="128">[L=128]</button>
+            <button type="button" class="preset-seq-btn min-h-6 inline-flex items-center hover:text-[#38bdf8] cursor-pointer transition-colors" data-val="512">[L=512]</button>
+            <button type="button" class="preset-seq-btn min-h-6 inline-flex items-center hover:text-[#38bdf8] cursor-pointer transition-colors" data-val="1024">[L=1024]</button>
+            <button type="button" class="preset-seq-btn min-h-6 inline-flex items-center hover:text-[#38bdf8] cursor-pointer transition-colors" data-val="2048">[L=2048]</button>
+            <button type="button" class="preset-seq-btn min-h-6 inline-flex items-center hover:text-[#38bdf8] cursor-pointer transition-colors" data-val="4096">[L=4096 Deep]</button>
           </div>
         </div>
 
@@ -393,8 +393,8 @@
   </div>
 
   <!-- Deep Technical Architecture Justification Box (Zero-Copy Ring Buffer & ModelArena Rationale) -->
-  <div class="mt-6 p-4 sm:p-5 bg-[#0e1215] border-l-2 border-accent border-y border-r border-[#1e262d] rounded-xs space-y-3 font-mono text-[11px] sm:text-xs">
-    <div class="flex items-center justify-between border-b border-[#1c242b] pb-2">
+  <div class="mt-6 p-4 sm:p-5 bg-[#0e1215] border border-[#1e262d] rounded-xs space-y-3 font-mono text-[11px] sm:text-xs">
+    <div class="flex flex-wrap gap-2 items-center justify-between border-b border-[#1c242b] pb-2">
       <span class="text-accent font-bold tracking-wider text-xs flex items-center gap-1.5">
         <span>⚡</span>
         <span>CONCEPTUAL JUSTIFICATION: ZERO-COPY SHARED MEMORY RING-BUFFER (ILLUSTRATIVE, NOT IMPLEMENTED IN MODELARENA)</span>
@@ -410,6 +410,11 @@
   </div>
 
 </div>
+
+<style>
+  .hw-indicator { white-space:nowrap }
+  .hw-select-btn { gap:.5rem }
+</style>
 
 <script>
   import { playClick } from "../utils/audio";
@@ -633,19 +638,19 @@
         if (isComputeBound) {
           explanationText.innerHTML = `
             <p>
-              Dengan Batch Size <strong>B=${B}</strong> dan Context Length <strong>L=${L}</strong> pada presisi <strong>${prec.label}</strong>, intensitas komputasi ModelArena mencapai <span class="text-emerald-400 font-bold">${operationalIntensity.toFixed(2)} FLOPs/Byte</span>, melampaui knee point (<span class="text-[#38bdf8] font-bold">${kneeIntensity.toFixed(1)} FLOPs/Byte</span>). Beban kerja saat ini berada di rezim <strong>COMPUTE_BOUND</strong>.
+              At batch size <strong>${B}</strong>, context length ${L} and ${prec.label}, the simulated intensity of ${operationalIntensity.toFixed(2)} FLOPs/Byte exceeds the knee at ${kneeIntensity.toFixed(1)} FLOPs/Byte. <strong>COMPUTE_BOUND</strong>.
             </p>
             <p>
-              <strong>Justifikasi ModelArena:</strong> Pada rezim ini, bobot model di-reuse berkali-kali untuk setiap urutan dalam batch, sehingga transfer data ke memory bus teramortisasi penuh. Tensor Cores ${hw.name} beroperasi mendekati utilisasi puncak (<span class="text-white font-bold">${(realisticAttainable / 1000).toFixed(1)} TFLOP/s</span>, ${((realisticAttainable / effectivePeakGFlops) * 100).toFixed(1)}% dari kapasitas silikon). Fokus arbiter ModelArena beralih ke <em>stream interleaving</em> dan <em>gradient accumulation</em> tanpa terjadi memory bandwidth stalls.
+              This model estimates a compute ceiling for ${hw.name}. The figures are illustrative.
             </p>
           `;
         } else {
           explanationText.innerHTML = `
             <p>
-              Dengan Batch Size <strong>B=${B}</strong> dan Context Length <strong>L=${L}</strong> pada presisi <strong>${prec.label}</strong>, intensitas komputasi ModelArena berada pada <span class="text-amber-400 font-bold">${operationalIntensity.toFixed(2)} FLOPs/Byte</span>, berada di bawah batas knee point (<span class="text-[#38bdf8] font-bold">${kneeIntensity.toFixed(1)} FLOPs/Byte</span>). Beban kerja saat ini tertahan di rezim <strong>MEMORY_BOUND</strong>.
+              At batch size <strong>${B}</strong>, context length ${L} and ${prec.label}, the simulated intensity of ${operationalIntensity.toFixed(2)} FLOPs/Byte falls below the knee at ${kneeIntensity.toFixed(1)} FLOPs/Byte. <strong>MEMORY_BOUND</strong>.
             </p>
             <p>
-              <strong>Justifikasi konseptual:</strong> Pada inferensi agen interaktif atau eksplorasi kebijakan ber-batch kecil (<em>B &le; 8</em>), throughput dibatasi secara fisik oleh bandwidth memori (${bandwidthGBs} GB/s), bukan oleh kecepatan Tensor Core. Jika sistem menggunakan arsitektur konvensional yang menyalin bobot antar-proses (IPC socket / PyTorch DDP copies), performa akan anjlok drastis. Arsitektur zero-copy POSIX shared memory ring-buffer secara konsep menghilangkan duplikasi memory roundtrip. Ini ilustrasi konseptual dan bukan bagian dari implementasi ModelArena saat ini (CPU-only).
+              The simulation uses ${bandwidthGBs} GB/s for memory bandwidth. No hardware benchmark runs here.
             </p>
           `;
         }

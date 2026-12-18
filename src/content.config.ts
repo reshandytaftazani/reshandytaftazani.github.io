@@ -6,6 +6,10 @@ const projects = defineCollection({
   schema: z.object({
     title: z.string(),
     subtitle: z.string(),
+    summary: z.string().optional(),
+    screenshot: z.object({
+      file: z.string(), caption: z.string(), width: z.number(), height: z.number()
+    }).optional(),
     category: z.string(),
     status: z.string(),
     timeline: z.string(),
@@ -17,11 +21,22 @@ const projects = defineCollection({
         value: z.string(),
         detail: z.string(),
       })
-    ),
-    githubUrl: z.string(),
-    runCommand: z.string(),
-    featured: z.boolean().default(false),
-  }),
+    ).min(1),
+    type: z.enum(['project', 'concept']),
+    order: z.number().int().positive(),
+    skills: z.array(z.string()).default([]),
+    checkedAt: z.iso.date(),
+    problem: z.string(),
+    flow: z.string(),
+    cv: z.string().optional(),
+    githubUrl: z.string().regex(/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/).optional(),
+    runCommand: z.string().trim().min(1).optional(),
+    revision: z.string().regex(/^[a-f0-9]{40}$/).optional(),
+    evidence: z.array(z.string()),
+  }).refine(p => p.type === 'concept'
+    ? !p.githubUrl && !p.runCommand && !p.revision && !p.evidence.length
+    : p.githubUrl && p.revision && p.evidence.length && p.cv,
+    'Provide repository evidence and CV copy for projects only'),
 });
 
 const notes = defineCollection({

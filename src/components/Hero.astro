@@ -1,129 +1,81 @@
 ---
-// Hero.astro (Daniele Buser exact Section 1 typography with refined grounded copy & tactile micro-interactions)
+import SurfaceGraph from './SurfaceGraph.astro';
+import { countLabel, getProjects, projectCounts } from '../utils/projects';
+
+const { systems, concepts } = projectCounts(await getProjects());
 ---
 
-<section id="about" class="flex min-h-[max(65vh,24rem)] w-full flex-col justify-center pt-24 sm:pt-32 md:pt-40">
-  
-  <!-- Top Index Telemetry Header Stamp (Swiss Precision Grid) -->
-  <div class="reveal-hero flex items-center justify-between border-b border-grid-line-light pb-2.5 mb-4 sm:mb-6 font-mono text-[11px] text-neutral-dark uppercase tracking-wider select-none">
-    <div class="flex items-center gap-2">
-      <span class="w-1.5 h-1.5 rounded-full bg-accent animate-pulse"></span>
-      <span class="text-background font-bold tracking-widest">[01] ARCHIVE // SELECTED WORKS</span>
-      <span class="text-neutral-dark/30 hidden sm:inline">•</span>
-      <span class="text-neutral-dark hidden sm:inline">MACHINE LEARNING &amp; SYSTEMS</span>
-    </div>
-    <div class="flex items-center gap-2.5 text-neutral-dark text-[10.5px]">
-      <span class="hidden md:inline">INDEX 2025—2026</span>
-      <span class="hidden md:inline text-neutral-dark/30">•</span>
-      <span class="px-2 py-0.5 rounded-xs bg-neutral-200/60 border border-neutral-300 text-background font-bold font-mono">
-        3 SYSTEMS + 1 CONCEPT
-      </span>
+<section id="about" aria-labelledby="projects-title">
+  <div>
+    <p class="eyebrow">Machine Learning &amp; Systems</p>
+    <h1 id="projects-title">Reshandy<br /> Taftazani<span aria-hidden="true">.</span></h1>
+    <p class="bio">
+      I study computer science at <a href="https://cs.ui.ac.id/" target="_blank" rel="noopener noreferrer">Universitas Indonesia</a>.
+      I build tools to compare ML models and keep data reliable.
+    </p>
+    <div class="actions">
+      <a href="#projects" aria-describedby="work-count">View Projects <span aria-hidden="true">↓</span></a>
+      <span id="work-count" class="sr-only">{countLabel(systems, 'SYSTEM')} + {countLabel(concepts, 'CONCEPT')}</span>
+      <a href="/resume">Résumé <span aria-hidden="true">↗</span></a>
     </div>
   </div>
-
-  <!-- Giant Display Title (Daniele Buser exact text-display-xl - stable without letter-spacing shift) -->
-  <h1 id="projects-title" class="text-display-xl text-background relative z-10 flex w-full flex-col leading-[0.92] tracking-tight md:flex-row md:items-baseline md:justify-between md:leading-[0.85]" aria-label="Works 26">
-    <!-- Left: "Works." with Safety Orange Accent Period -->
-    <a 
-      href="#projects" 
-      class="reveal-hero group/works -ml-1 inline-flex items-baseline text-left sm:-ml-2 md:-ml-3.5 select-none transition-colors duration-300 cursor-pointer"
-      aria-label="Works - Explore Selected Engineering Works"
-    >
-      <span class="group-hover/works:text-neutral-600 transition-colors duration-200">Works</span>
-      <span class="text-accent inline-block transition-transform duration-300 group-hover/works:scale-125">.</span>
-    </a>
-
-    <!-- Right: "'26" with Safety Orange Accent Apostrophe -->
-    <a 
-      href="#projects" 
-      class="reveal-hero group/year inline-flex items-baseline select-none cursor-pointer text-left md:text-right mt-2 md:mt-0" 
-      style="transition-delay: 120ms;"
-      aria-label="Year 2026"
-    >
-      <span class="relative">
-        <span class="text-accent font-normal inline-block transition-transform duration-200 group-hover/year:-translate-y-1 group-hover/year:scale-110">&#x27;</span>
-        <span class="text-background group-hover/year:text-accent transition-colors duration-200">26</span>
-      </span>
-    </a>
-  </h1>
-
-  <!-- Context & Bio Sub-grid (Daniele Buser 12-column alignment) -->
-  <div class="mt-8 grid grid-cols-1 md:grid-cols-12 gap-6 relative z-10 text-body md:text-body-lg">
-    <div class="md:col-span-7 space-y-5">
-      <p class="reveal-init leading-relaxed text-neutral-dark font-normal" style="transition-delay: 200ms;">
-        Computer Science undergraduate at <a href="https://cs.ui.ac.id/" target="_blank" rel="noopener noreferrer" class="text-background font-bold underline underline-offset-4 decoration-accent decoration-2 hover:text-accent transition-colors duration-200">Universitas Indonesia</a> (Class of 2025). 
-        Focused on machine learning engineering, reproducible data pipelines, and reliable backend systems using Python, C++, and clean architecture principles.
-      </p>
-      
-      <!-- Quick Action Badges (Tactile hover micro-interactions) -->
-      <div class="reveal-init flex flex-wrap items-center gap-3 pt-2 font-mono text-caption uppercase" style="transition-delay: 280ms;">
-        
-        <!-- Primary Action: Explore Work -->
-        <a 
-          href="#projects" 
-          class="group relative inline-flex items-center gap-2 px-4 py-2 rounded-sm bg-background text-foreground hover:bg-accent hover:text-black border border-transparent transition-all duration-200 font-bold tracking-wider shadow-sm active:scale-95"
-        >
-          <span class="group-hover:text-black transition-colors duration-200">EXPLORE WORK</span>
-          <span class="text-accent group-hover:text-black transition-all duration-200 ease-out group-hover:translate-y-1 font-bold">↓</span>
-        </a>
-
-        <!-- Secondary: Technical Field Notes -->
-        <a 
-          href="/notes" 
-          class="group relative inline-flex items-center gap-2 px-4 py-2 rounded-sm border border-neutral-dark/30 bg-white hover:bg-accent hover:border-accent text-background hover:text-white transition-all duration-200 font-bold tracking-wider shadow-xs active:scale-95"
-          title="Technical Field Notes & Engineering Journal"
-        >
-          <span>NOTES</span>
-          <span class="text-accent group-hover:text-white font-bold transition-all duration-200 ease-out group-hover:translate-x-1 group-hover:-translate-y-1">↗</span>
-        </a>
-
-        <!-- Secondary: Printable Technical CV -->
-        <a 
-          href="/resume" 
-          class="group relative inline-flex items-center gap-2 px-4 py-2 rounded-sm border border-neutral-dark/30 bg-white hover:bg-accent hover:border-accent text-background hover:text-white transition-all duration-200 font-bold tracking-wider shadow-xs active:scale-95"
-          title="Printable Swiss Technical CV"
-        >
-          <span>CV</span>
-          <span class="text-accent group-hover:text-white font-bold transition-all duration-200 ease-out group-hover:translate-x-1 group-hover:-translate-y-1">↗</span>
-        </a>
-
-        <!-- Secondary: GitHub -->
-        <a 
-          href="https://github.com/reshandytaftazani" 
-          target="_blank" 
-          rel="noopener noreferrer" 
-          class="group relative inline-flex items-center gap-2 px-4 py-2 rounded-sm border border-neutral-dark/30 bg-white hover:bg-accent hover:border-accent text-background hover:text-white transition-all duration-200 font-bold tracking-wider shadow-xs active:scale-95"
-        >
-          <span>GITHUB</span>
-          <span class="text-accent group-hover:text-white font-bold transition-all duration-200 ease-out group-hover:translate-x-1 group-hover:-translate-y-1">↗</span>
-        </a>
-
-        <!-- Secondary: LinkedIn -->
-        <a 
-          href="https://linkedin.com/in/reshandy-taftazani-aulya" 
-          target="_blank" 
-          rel="noopener noreferrer" 
-          class="group relative inline-flex items-center gap-2 px-4 py-2 rounded-sm border border-neutral-dark/30 bg-white hover:bg-accent hover:border-accent text-background hover:text-white transition-all duration-200 font-bold tracking-wider shadow-xs active:scale-95"
-        >
-          <span>LINKEDIN</span>
-          <span class="text-accent group-hover:text-white font-bold transition-all duration-200 ease-out group-hover:translate-x-1 group-hover:-translate-y-1">↗</span>
-        </a>
-      </div>
-    </div>
-
-    <!-- Status & Coordinates badge with interactive hover pulse -->
-    <div class="reveal-init md:col-span-5 flex flex-col md:items-end justify-between font-mono text-caption text-neutral-dark space-y-3" style="transition-delay: 340ms;">
-      <div 
-        class="group flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-neutral-200/60 border border-neutral-300/80 transition-all duration-200 hover:border-accent hover:bg-white shadow-xs cursor-default"
-        title="Student status at Universitas Indonesia"
-      >
-        <span class="w-2 h-2 rounded-full bg-accent animate-pulse group-hover:scale-125 transition-transform duration-200"></span>
-        <span class="text-background group-hover:text-accent font-bold text-[11px] tracking-wider transition-colors duration-200">UNDERGRADUATE // CS @ UI</span>
-      </div>
-      <div class="text-neutral-dark tracking-wider font-semibold hover:text-background transition-colors duration-200 cursor-default">
-        <span>DEPOK, INDONESIA • WIB (UTC+7)</span>
-      </div>
-    </div>
-  </div>
-
+  <SurfaceGraph />
 </section>
+
+<style>
+  #about {
+    --space: clamp(3.125rem, 5vw, 5rem);
+    position: relative;
+    display: grid;
+    grid-template-columns: 51% 49%;
+    align-items: center;
+    padding-block: calc(var(--header-height) + var(--space)) var(--space);
+    background: var(--paper);
+    color: var(--ink);
+    border-bottom: 1px solid var(--ink);
+  }
+  #about + :global(#projects) { padding-top: clamp(1rem, 2vw, 2rem) }
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    font: .75rem/1.4 var(--font-mono);
+    text-transform: uppercase;
+  }
+  .eyebrow::before { content: ""; width: 9px; height: 9px; background: var(--color-accent) }
+  h1 {
+    font: 400 clamp(4.375rem, 8vw, 7.375rem)/.93 var(--font-sans);
+    letter-spacing: -.078em;
+    margin: 1.625rem 0 1.625rem -.045em;
+  }
+  h1 span { color: var(--color-accent) }
+  .bio {
+    font-size: clamp(1.0625rem, 1.36vw, 1.3125rem);
+    max-width: min(39ch, 94%);
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  a { transition: color var(--motion-fast), background-color var(--motion-fast) }
+  a:hover { color: var(--accent-ink) }
+  .bio a:hover { text-decoration: underline }
+  .actions { display: flex; align-items: center; gap: 1.5rem; margin-top: 2rem }
+  .actions a { display: inline-flex; align-items: center; gap: .25rem; min-height: 44px }
+  .actions a:first-child {
+    min-height: 3.25rem;
+    padding-inline: 1.375rem;
+    gap: 1.25rem;
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: 5px;
+    font-weight: 500;
+  }
+  .actions a:first-child:hover { background: var(--color-accent); color: var(--ink) }
+  @media (max-width: 46.25rem) {
+    #about { display: block; --space: 1.5rem; padding-bottom: .5rem }
+    .eyebrow { font-size: .6875rem }
+    h1 { font-size: min(17vw, 5.3125rem); margin-block: .875rem }
+    .bio { max-width: 40ch; line-height: 1.4 }
+    .actions { margin-top: 1rem }
+    .actions a:first-child { min-height: 46px; padding-inline: 1rem; gap: .875rem }
+  }
+</style>

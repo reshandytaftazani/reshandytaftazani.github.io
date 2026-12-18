@@ -45,8 +45,8 @@
 
   <!-- Global Shared Memory (Shm) Ring-Buffer Pool Bar -->
   <div class="mt-6 p-4 sm:p-5 bg-[#0f0f0f] border border-[#1a1a1a] rounded-xs">
-    <div class="flex items-center justify-between text-[11px] text-neutral-400 mb-2">
-      <div class="flex items-center gap-2">
+    <div class="flex flex-wrap gap-2 items-center justify-between text-[11px] text-neutral-400 mb-2">
+      <div class="flex flex-wrap items-center gap-2">
         <span class="text-white font-bold">SHARED GPU VRAM POOL:</span>
         <span class="text-[#ff4500] font-bold">16.0 GB TOTAL</span>
         <span class="text-neutral-600">//</span>
@@ -180,9 +180,9 @@
         <span class="w-1.5 h-1.5 rounded-full bg-[#ff4500]"></span>
         <span>IPC TELEMETRY STREAM (DEV_SHM)</span>
       </span>
-      <span>REALTIME EVAL</span>
+      <span>SIMULATED EVAL</span>
     </div>
-    <div id="arena-terminal-log" class="space-y-1 text-neutral-400 h-24 overflow-y-auto leading-relaxed select-text font-mono text-[10.5px]">
+    <div id="arena-terminal-log" tabindex="0" role="log" aria-label="VRAM simulator telemetry log" class="space-y-1 text-neutral-400 h-24 overflow-y-auto leading-relaxed select-text font-mono text-[10.5px]">
       <div>[RUNTIME] Initialized 4 heterogeneous workers over shared IPC ring-buffer.</div>
       <div>[ARBITER] Quota allocator listening on /dev/shm/arena_vram_sock.</div>
       <div class="text-white">[READY] Press "STEP ROUND →" or "AUTO-RUN [►]" to observe dynamic reallocation.</div>
@@ -349,6 +349,9 @@
       renderState();
       appendLog("[RESET] Tournament reset to round 01 baseline (4.0GB per worker).");
     });
+
+    window.addEventListener("pagehide", stopAutoplay);
+    document.addEventListener("astro:before-swap", stopAutoplay, { once: true });
 
     renderState();
   }

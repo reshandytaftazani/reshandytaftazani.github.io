@@ -1,78 +1,34 @@
----
-// Footer.astro (Daniele Buser exact minimalist Swiss footer format with tactile [TOP ↑] micro-interaction)
-const currentYear = 2026;
----
-
-<footer class="relative z-10 w-full py-12 border-t border-grid-line-dark flex flex-col sm:flex-row items-center justify-between gap-6 text-caption text-neutral-dark font-mono bg-background">
-  
-  <!-- Left: Copyright & Identity -->
-  <div class="flex items-center gap-3">
-    <span class="text-foreground font-bold tracking-tight hover:text-accent transition-colors duration-200">RESHANDY TAFTAZANI</span>
-    <span class="text-neutral-dark">•</span>
-    <span>© {currentYear} ALL RIGHTS RESERVED</span>
+<footer class="site-frame">
+  <div>
+    <a href="mailto:reshandy.taftazani@ui.ac.id">reshandy.taftazani@ui.ac.id</a>
+    <nav aria-label="Footer">
+      <a href="https://github.com/reshandytaftazani" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      <a href="https://linkedin.com/in/reshandy-taftazani-aulya" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+      <a href="/notes">Notes</a>
+      <a href="/rss.xml">RSS ↗</a>
+      <button type="button" data-open-terminal>Terminal</button>
+    </nav>
   </div>
-
-  <!-- Right: Swiss Coordinates, Field Notes, RSS & Tactile [TOP ↑] Control -->
-  <div class="flex items-center gap-3 sm:gap-4 font-mono">
-    <span class="hidden md:inline text-neutral-dark hover:text-neutral transition-colors">LAT -06.3627° | LON 106.8271°</span>
-    <span class="hidden md:inline text-neutral-dark">•</span>
-    <a href="/notes" class="text-neutral-dark hover:text-foreground transition-colors font-semibold" title="Technical Field Notes">NOTES</a>
-    <span class="text-neutral-dark">•</span>
-    <a href="/rss.xml" class="text-neutral-dark hover:text-accent transition-colors flex items-center gap-0.5" title="RSS Syndication Feed">
-      <span>RSS</span>
-      <span class="text-xs">↗</span>
-    </a>
-    <span class="text-neutral-dark">•</span>
-    
-    <!-- Interactive UNIX Terminal Drawer Trigger Badge -->
-    <button 
-      type="button" 
-      data-open-terminal
-      class="group relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-neutral-dark/40 hover:border-accent bg-card-dark hover:bg-accent text-neutral hover:text-black font-mono font-bold text-caption transition-all duration-300 shadow-sm cursor-pointer select-none"
-      title="Open UNIX Kernel Terminal (~ or Ctrl+J)"
-      aria-label="Open UNIX kernel terminal drawer"
-    >
-      <span class="text-neutral-dark group-hover:text-black transition-transform duration-200 group-hover:-translate-x-0.5">[</span>
-      <span class="text-foreground group-hover:text-black tracking-wider transition-colors duration-200">TERM</span>
-      <span class="text-accent group-hover:text-black font-bold">$</span>
-      <span class="text-neutral-dark group-hover:text-black transition-transform duration-200 group-hover:translate-x-0.5">]</span>
-    </button>
-    <span class="text-neutral-dark">•</span>
-    
-    <!-- Tactile Swiss Top Button with Expanding Brackets & Rocket Leap -->
-    <a 
-      href="#about" 
-      id="back-to-top"
-      class="group relative inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm border border-neutral-dark/40 hover:border-accent bg-card-dark hover:bg-accent text-neutral hover:text-black font-mono font-bold text-caption transition-all duration-300 shadow-sm cursor-pointer select-none"
-      aria-label="Return to top of page"
-    >
-      <span class="text-neutral-dark group-hover:text-black transition-transform duration-200 group-hover:-translate-x-0.5">[</span>
-      <span class="text-foreground group-hover:text-black tracking-wider transition-colors duration-200">TOP</span>
-      <span class="inline-block text-accent group-hover:text-black font-bold text-sm transition-transform duration-300 ease-out group-hover:-translate-y-1.5 group-hover:scale-125">↑</span>
-      <span class="text-neutral-dark group-hover:text-black transition-transform duration-200 group-hover:translate-x-0.5">]</span>
-    </a>
+  <div class="credits">
+    <span>© {new Date().getFullYear()} Reshandy Taftazani</span>
+    <span>Depok, ID &nbsp; 06.3627° S &nbsp; 106.8271° E</span>
+    <a href="#about" id="back-to-top">Back to top ↑</a>
   </div>
-
 </footer>
-
+<style>
+  footer { color:var(--paper); padding-bottom:var(--space-5) }
+  div, nav { display:flex; align-items:center; flex-wrap:wrap; gap:0 var(--space-5) }
+  div { border-top:1px solid var(--rule-dark); justify-content:space-between; padding-block:var(--space-4) }
+  a,button { display:inline-flex; align-items:center; min-height:44px; cursor:pointer; transition:color var(--motion-fast) }
+  a:hover,button:hover {color:var(--color-accent)}
+  .credits {font: .8125rem var(--font-mono); color:#cbc9c1}
+  @media(max-width:45rem) {
+    nav {column-gap:1rem; font-size:.875rem}
+    .credits {align-items:flex-start; flex-direction:column; gap:.75rem}
+  }
+</style>
 <script>
-  function setupBackToTop() {
-    const btn = document.getElementById("back-to-top");
-    if (!btn) return;
-
-    btn.addEventListener("click", (e) => {
-      e.preventDefault();
-      window.scrollTo({
-        top: 0,
-        behavior: "smooth",
-      });
-    });
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", setupBackToTop);
-  } else {
-    setupBackToTop();
-  }
-  document.addEventListener("astro:page-load", setupBackToTop);
+  document.getElementById('back-to-top')?.addEventListener('click', () => {
+    document.getElementById('brand-home-link')?.focus({preventScroll:true});
+  });
 </script>

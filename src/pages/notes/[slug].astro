@@ -1,1132 +1,139 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import { getCollection, render } from 'astro:content';
+import { render, type CollectionEntry } from 'astro:content';
 import TemporalSplitterSimulator from '../../components/TemporalSplitterSimulator.astro';
+import { getNotes, readingTime } from '../../utils/notes';
+import '../../styles/editorial.css';
 
 export async function getStaticPaths() {
-  const notes = await getCollection('notes');
-  
-  // Sort chronologically (newest first)
-  const sortedNotes = [...notes].sort((a, b) => {
-    return new Date(b.data.publishedAt).getTime() - new Date(a.data.publishedAt).getTime();
-  });
-
-  return sortedNotes.map((note, index) => {
-    // prevNote = older dispatch; nextNote = newer dispatch
-    const prevNote = index < sortedNotes.length - 1 ? sortedNotes[index + 1] : null;
-    const nextNote = index > 0 ? sortedNotes[index - 1] : null;
-    
-    return {
-      params: { slug: note.id },
-      props: { 
-        note, 
-        prevNote, 
-        nextNote,
-        dispatchNumber: String(sortedNotes.length - index).padStart(2, '0'),
-      },
-    };
-  });
+  const notes = await getNotes();
+  return notes.map((note,i)=>({
+    params:{slug:note.id},
+    props:{note,older:notes[i+1],newer:notes[i-1],number:notes.length-i}
+  }));
 }
 
-const { note, prevNote, nextNote, dispatchNumber } = Astro.props;
-const { Content, headings } = await render(note);
-
-// Filter table of contents for h2 and h3
-const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
-
-// Dynamic reading time calculation
-function calculateReadingTime(body?: string, fallback: string = '6 MIN READ'): string {
-  if (!body) return fallback;
-  const wordCount = body.trim().split(/\s+/).length;
-  const minutes = Math.max(1, Math.ceil(wordCount / 200));
-  return `${minutes} MIN READ`;
-}
-
-const readingTime = calculateReadingTime(note.body, note.data.readingTime);
+interface Props {note:CollectionEntry<'notes'>;older?:CollectionEntry<'notes'>;newer?:CollectionEntry<'notes'>;number:number}
+const {note,older,newer,number} = Astro.props;
+const {Content,headings} = await render(note);
+const {title,subtitle,publishedAt,category,abstract,invariants} = note.data;
+const simulator = note.id==='eliminating-lookahead-bias';
+const toc = headings.filter(h=>h.depth===2||h.depth===3);
+if (simulator) toc.push({slug:'interactive-simulator',text:'Temporal Splitter',depth:2});
+const equations = Array.from(note.body?.matchAll(/^\$\$(.+)\$\$$/gm) ?? [],match=>match[1]);
 ---
-
-<Layout 
-  title={`${note.data.title} — Technical Field Note | Reshandy Taftazani`}
-  description={note.data.abstract}
-  ogImage={`/api/og/notes/${note.id}.png`}
-  ogType="article"
-  publishedTime={note.data.publishedAt}
->
-  <!-- Thin Swiss Reading Progress Bar -->
-  <div 
-    id="reading-progress-bar" 
-    class="fixed top-0 left-0 h-[2px] bg-[#ff4500] z-50 transition-all duration-75 w-0 origin-left"
-    aria-hidden="true"
-  ></div>
-
-  <main class="min-h-screen bg-[#0a0a0a] text-neutral-200 selection:bg-[#ff4500] selection:text-white font-sans relative">
-    
-    <!-- Topbar Navigation -->
-    <header class="sticky top-0 z-40 w-full border-b border-[#1f1f1f] bg-[#0a0a0a]/90 backdrop-blur-md">
-      <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-        
-        <!-- Left: Back Navigation -->
-        <div class="flex items-center gap-3 font-mono text-xs font-semibold">
-          <a 
-            href="/notes" 
-            id="back-notes-link"
-            class="group inline-flex items-center gap-1.5 text-neutral-400 hover:text-white transition-colors"
-            title="Return to Technical Field Notes (or press ESC)"
-          >
-            <span class="text-[#ff4500] group-hover:-translate-x-1 transition-transform duration-200">←</span>
-            <span>NOTES</span>
-            <span class="hidden sm:inline-block text-[10px] text-neutral-600 group-hover:text-neutral-400 font-mono border border-[#262626] px-1 py-0.2 rounded-xs">ESC</span>
-          </a>
-          <span class="text-neutral-700">/</span>
-          <span class="text-neutral-400 font-mono text-[11px] truncate max-w-[140px] sm:max-w-[220px]">
-            {note.data.title}
-          </span>
-        </div>
-
-        <!-- Center: Telemetry Breadcrumb -->
-        <div class="hidden md:flex items-center gap-2 font-mono text-[11px] text-neutral-500 uppercase tracking-wider select-none">
-          <span>DISPATCH</span>
-          <span class="text-[#333]">#{dispatchNumber}</span>
-          <span class="text-[#333]">//</span>
-          <span class="text-[#ff4500] font-semibold">{note.data.category}</span>
-        </div>
-
-        <!-- Right: Actions & Share -->
-        <div class="flex items-center gap-2.5 font-mono text-xs">
-          {note.id === 'eliminating-lookahead-bias' && (
-            <a 
-              href="#interactive-simulator" 
-              class="group inline-flex items-center gap-1 px-2.5 py-1 rounded-xs border border-[#ff4500]/50 hover:border-[#ff4500] bg-[#ff4500]/15 hover:bg-[#ff4500] text-[#ff4500] hover:text-black font-bold transition-all duration-200"
-              title="Jump to Live In-Browser Simulator"
-            >
-              <span class="text-[9px]">►</span>
-              <span>SIMULATE</span>
-            </a>
-          )}
-
-          <div class="hidden sm:flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#141414] border border-[#222]">
-            <span class="h-1.5 w-1.5 rounded-full bg-[#ff4500] animate-pulse"></span>
-            <span class="text-[10px] text-neutral-400 font-semibold">{readingTime}</span>
-          </div>
-
-          <button 
-            type="button" 
-            id="share-note-btn"
-            class="group inline-flex items-center gap-1 px-2.5 py-1 rounded-xs border border-[#333] hover:border-[#ff4500] bg-[#141414] hover:bg-[#ff4500] text-neutral-300 hover:text-black font-bold transition-all duration-200 cursor-pointer select-none"
-            title="Copy URL to Clipboard"
-          >
-            <svg class="w-3 h-3 text-[#ff4500] group-hover:text-black transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
-            <span id="share-btn-text">SHARE</span>
-          </button>
-
-          <a 
-            href="/rss.xml" 
-            class="hidden md:inline-flex items-center gap-1 px-2 py-1 rounded-xs border border-[#262626] text-neutral-400 hover:text-white hover:border-white transition-colors"
-            title="RSS Feed"
-          >
-            <span>RSS</span>
-            <span class="text-[10px]">↗</span>
-          </a>
-        </div>
-
-      </div>
+<Layout title={title+' | Reshandy Taftazani'} description={subtitle} ogImage={'/api/og/notes/'+note.id+'.png'} ogType="article" publishedTime={publishedAt}>
+  <main id="main-content" tabindex="-1" class="publication site-frame">
+    <nav class="paper-nav">
+      <a id="back-notes-link" href="/notes/">← Notes</a>
+      {simulator && <a href="#interactive-simulator">Simulator</a>}
+      <a href="/rss.xml">RSS</a>
+      <button id="share-note-btn" title="Copy article link"><span id="share-btn-text" role="status">Share ↗</span></button>
+      <div id="reading-progress-bar"></div>
+    </nav>
+    <header>
+      <div class="byline">Note {String(number).padStart(2,'0')} · {category} <time datetime={publishedAt}>{publishedAt}</time> {readingTime(note)}</div>
+      <h1>{title}<span>.</span></h1>
+      <p>{subtitle}</p>
     </header>
-
-    <!-- Main Container -->
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
-      
-      <!-- HERO EDITORIAL HEADER -->
-      <section class="border-b border-[#1f1f1f] pb-12 sm:pb-16">
-        
-        <!-- Meta Telemetry Badges -->
-        <div class="flex flex-wrap items-center gap-2 sm:gap-3 font-mono text-xs mb-6">
-          <span class="px-2.5 py-1 rounded-xs bg-[#ff4500]/15 text-[#ff4500] font-bold uppercase tracking-wider border border-[#ff4500]/30">
-            {note.data.category}
-          </span>
-          <span class="px-2.5 py-1 rounded-xs bg-[#171717] text-neutral-400 border border-[#262626]">
-            DISPATCH #{dispatchNumber}
-          </span>
-          <span class="px-2.5 py-1 rounded-xs bg-[#171717] text-neutral-400 border border-[#262626]">
-            DATE: {note.data.publishedAt}
-          </span>
-          <span class="px-2.5 py-1 rounded-xs bg-[#171717] text-neutral-400 border border-[#262626]">
-            EST. {readingTime}
-          </span>
-        </div>
-
-        <!-- Big Display Title -->
-        <h1 class="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight leading-[1.1]">
-          {note.data.title}<span class="text-[#ff4500]">.</span>
-        </h1>
-        
-        <!-- Subtitle -->
-        <p class="mt-4 text-lg sm:text-2xl text-neutral-300 font-normal max-w-4xl leading-relaxed">
-          {note.data.subtitle}
-        </p>
-
-        <!-- Abstract Callout Box -->
-        <div class="mt-8 p-5 sm:p-6 rounded-xs bg-[#0f0f0f] border-l-2 border-[#ff4500] border-y border-r border-[#1f1f1f]">
-          <div class="flex items-center gap-2 font-mono text-[11px] text-[#ff4500] uppercase tracking-wider font-bold mb-2">
-            <span>●</span>
-            <span>EXECUTIVE ABSTRACT &amp; PROBLEM CONTEXT</span>
-          </div>
-          <p class="text-sm sm:text-base text-neutral-300 leading-relaxed font-sans">
-            {note.data.abstract}
-          </p>
-        </div>
-
-        <!-- Architectural Invariants Bar -->
-        {note.data.invariants && note.data.invariants.length > 0 && (
-          <div class="mt-6 pt-6 border-t border-[#1a1a1a]">
-            <div class="flex items-center gap-2 font-mono text-[11px] text-neutral-500 uppercase tracking-wider mb-3">
-              <span class="text-[#ff4500] font-bold">✓</span>
-              <span>VERIFIED ARCHITECTURAL INVARIANTS:</span>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-              {note.data.invariants.map((inv, idx) => (
-                <div class="flex items-start gap-2 p-3 rounded-xs bg-[#121212] border border-[#222]">
-                  <span class="text-[#ff4500] font-mono font-bold text-xs shrink-0">
-                    [0{idx + 1}]
-                  </span>
-                  <span class="font-mono text-xs text-neutral-300 leading-snug">
-                    {inv}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-      </section>
-
-      <!-- TWO-COLUMN LAYOUT: STICKY TOC + ARTICLE BODY -->
-      <div class="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-        
-        <!-- SIDEBAR: TABLE OF CONTENTS (Desktop Sticky) -->
-        <aside class="hidden lg:block lg:col-span-3 sticky top-20 self-start">
-          <div class="p-5 rounded-xs bg-[#0d0d0d] border border-[#1f1f1f] font-mono text-xs space-y-4">
-            
-            <div class="flex items-center justify-between border-b border-[#1a1a1a] pb-3">
-              <span class="text-[#ff4500] font-bold tracking-wider text-[11px] uppercase">
-                TABLE OF CONTENTS
-              </span>
-              <span class="text-[10px] text-neutral-500 tabular-nums">
-                {tocHeadings.length} SECTIONS
-              </span>
-            </div>
-
-            <nav aria-label="Article Table of Contents" class="space-y-1 max-h-[calc(100vh-16rem)] overflow-y-auto pr-1">
-              {tocHeadings.map((heading) => (
-                <a
-                  href={`#${heading.slug}`}
-                  data-toc-link={heading.slug}
-                  class={`toc-link block py-1.5 px-2 rounded-xs transition-colors duration-150 text-neutral-400 hover:text-white hover:bg-[#161616] ${
-                    heading.depth === 3 ? "pl-5 text-[11px] text-neutral-500" : "font-semibold text-xs"
-                  }`}
-                >
-                  <span class="truncate block">
-                    {heading.text}
-                  </span>
-                </a>
-              ))}
-              {note.id === 'eliminating-lookahead-bias' && (
-                <a
-                  href="#interactive-simulator"
-                  data-toc-link="interactive-simulator"
-                  class="toc-link block py-1.5 px-2 rounded-xs transition-colors duration-150 text-[#ff4500] hover:bg-[#161616] font-bold text-xs"
-                >
-                  <span class="flex items-center gap-1.5 truncate">
-                    <span class="text-[9px] text-[#ff4500]">►</span>
-                    <span>LIVE SIMULATOR</span>
-                  </span>
-                </a>
-              )}
-            </nav>
-
-            <div class="pt-3 border-t border-[#1a1a1a] flex items-center justify-between text-[10px] text-neutral-500">
-              <button 
-                type="button" 
-                id="back-to-top-note"
-                class="hover:text-[#ff4500] transition-colors cursor-pointer select-none flex items-center gap-1"
-              >
-                <span>↑</span>
-                <span>BACK TO TOP</span>
-              </button>
-              <a href="/notes" class="hover:text-white transition-colors">
-                <span>ALL NOTES →</span>
-              </a>
-            </div>
-
-          </div>
-        </aside>
-
-        <!-- MAIN ARTICLE BODY (Editorial Prose) -->
-        <div class="lg:col-span-9">
-          
-          <!-- Mobile TOC Collapsible Dropdown -->
-          <div class="lg:hidden mb-8 p-4 rounded-xs bg-[#0e0e0e] border border-[#1f1f1f]">
-            <details class="group">
-              <summary class="flex items-center justify-between cursor-pointer list-none font-mono text-xs text-neutral-300 font-bold select-none">
-                <span class="flex items-center gap-2">
-                  <span class="text-[#ff4500]">≡</span>
-                  <span>TABLE OF CONTENTS ({tocHeadings.length} SECTIONS)</span>
-                </span>
-                <span class="text-neutral-500 group-open:rotate-180 transition-transform duration-200">▼</span>
-              </summary>
-              <nav class="mt-4 pt-3 border-t border-[#1a1a1a] space-y-1.5 font-mono text-xs">
-                {tocHeadings.map((heading) => (
-                  <a
-                    href={`#${heading.slug}`}
-                    class={`block py-1 text-neutral-400 hover:text-[#ff4500] transition-colors ${
-                      heading.depth === 3 ? "pl-4 text-[11px]" : "font-semibold"
-                    }`}
-                  >
-                    {heading.text}
-                  </a>
-                ))}
-              </nav>
-            </details>
-          </div>
-
-          <!-- Interactive Annotations System Status Banner -->
-          <div class="mb-6 p-3 rounded-xs bg-[#111111] border border-[#222222] flex items-center justify-between flex-wrap gap-2 font-mono text-[11px]">
-            <div class="flex items-center gap-2">
-              <span class="w-1.5 h-1.5 rounded-full bg-[#ff4500] animate-pulse"></span>
-              <span class="text-neutral-300 font-bold uppercase tracking-wider">INTERACTIVE DEEP ANNOTATIONS ACTIVE</span>
-            </div>
-            <span class="text-neutral-500">
-              CLICK HIGHLIGHTED <span class="text-[#ff4500] font-bold">MATH SYMBOLS [ⓘ]</span> OR <span class="text-[#ff4500] font-bold">CODE LINES [WHY? ⓘ]</span> FOR ARCHITECTURAL JUSTIFICATIONS
-            </span>
-          </div>
-
-          <!-- Editorial Markdown Prose -->
-          <article class="prose-editorial max-w-none">
-            <Content />
-          </article>
-
-          <!-- EMBEDDED INTERACTIVE LAB SIMULATOR -->
-          {note.id === 'eliminating-lookahead-bias' && (
-            <section id="interactive-simulator" class="mt-16 pt-10 border-t border-[#1f1f1f] scroll-mt-20">
-              <div class="flex items-center gap-2 font-mono text-xs text-[#ff4500] tracking-widest uppercase mb-4">
-                <span class="w-1.5 h-1.5 rounded-full bg-[#ff4500] animate-pulse"></span>
-                <span>INTERACTIVE LAB // TEMPORAL PARTITION SIMULATOR</span>
-              </div>
-              <TemporalSplitterSimulator />
-            </section>
-          )}
-
-          <!-- POST-ARTICLE: AUTHOR ATTRIBUTION CARD -->
-          <div class="mt-16 p-6 sm:p-8 rounded-xs bg-[#0d0d0d] border border-[#1f1f1f] font-mono text-xs">
-            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-[#1a1a1a] pb-6">
-              <div>
-                <span class="text-[10px] text-[#ff4500] uppercase font-bold tracking-wider block mb-1">
-                  AUTHOR &amp; RESEARCH INQUIRIES
-                </span>
-                <h3 class="text-lg font-bold text-white tracking-tight">
-                  Reshandy Taftazani Aulya
-                </h3>
-                <p class="text-xs text-neutral-400 font-sans mt-0.5">
-                  Computer Science @ Universitas Indonesia • Machine Learning Engineering &amp; Software Systems
-                </p>
-              </div>
-
-              <div class="flex items-center gap-2">
-                <a 
-                  href="/resume" 
-                  class="px-3 py-1.5 rounded-xs bg-[#161616] border border-[#2a2a2a] hover:border-[#ff4500] text-neutral-300 hover:text-white transition-colors"
-                >
-                  CV ↗
-                </a>
-                <a 
-                  href="https://github.com/reshandytaftazani" 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  class="px-3 py-1.5 rounded-xs bg-[#161616] border border-[#2a2a2a] hover:border-[#ff4500] text-neutral-300 hover:text-white transition-colors"
-                >
-                  GITHUB ↗
-                </a>
-              </div>
-            </div>
-
-            <div class="pt-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-[11px] text-neutral-500">
-              <span>CITATION: Taftazani, R. (2026). "{note.data.title}". Technical Field Notes.</span>
-              <a href="/rss.xml" class="text-neutral-400 hover:text-[#ff4500] transition-colors flex items-center gap-1">
-                <svg class="w-3 h-3 text-[#ff4500]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"></path><path d="M4 4a16 16 0 0 1 16 16"></path><circle cx="5" cy="19" r="1"></circle></svg>
-                <span>SUBSCRIBE VIA RSS</span>
-              </a>
-            </div>
-          </div>
-
-          <!-- INTER-NOTE PAGINATION FOOTER -->
-          <nav class="mt-10 border-t border-[#1f1f1f] pt-10 pb-16 grid grid-cols-1 sm:grid-cols-12 gap-4 items-stretch" aria-label="Notes pagination">
-            
-            <!-- Previous Note (Older Dispatch) -->
-            {prevNote ? (
-              <a 
-                href={`/notes/${prevNote.id}`}
-                class="group sm:col-span-5 flex flex-col items-start justify-between gap-3 p-5 rounded-xs border border-[#1f1f1f] hover:border-[#ff4500]/50 bg-[#0e0e0e] transition-all duration-200"
-              >
-                <span class="font-mono text-[11px] text-neutral-500 uppercase tracking-wider group-hover:text-[#ff4500] transition-colors flex items-center gap-1.5">
-                  <span class="group-hover:-translate-x-1 transition-transform duration-200">←</span>
-                  <span>PREVIOUS DISPATCH</span>
-                </span>
-                <div>
-                  <div class="text-base font-bold text-white group-hover:text-[#ff4500] transition-colors line-clamp-1">
-                    {prevNote.data.title}
-                  </div>
-                  <span class="text-xs text-neutral-400 font-mono">
-                    [{prevNote.data.category}] • {prevNote.data.publishedAt}
-                  </span>
-                </div>
-              </a>
-            ) : (
-              <div class="hidden sm:block sm:col-span-5"></div>
-            )}
-
-            <!-- Center: All Field Notes Hub -->
-            <a 
-              href="/notes" 
-              class="group sm:col-span-2 flex flex-col items-center justify-center gap-1.5 p-4 rounded-xs border border-[#222] hover:border-[#ff4500] bg-[#0d0d0d] hover:bg-[#141414] transition-all duration-200 text-center select-none cursor-pointer"
-              title="Browse all technical field notes"
-            >
-              <span class="text-[#ff4500] group-hover:scale-110 transition-transform duration-200 text-lg">⊞</span>
-              <span class="font-mono text-[10px] text-neutral-300 uppercase tracking-wider group-hover:text-white transition-colors font-bold">
-                ALL NOTES
-              </span>
-              <span class="font-mono text-[9px] text-neutral-500 group-hover:text-[#ff4500] transition-colors">
-                ARCHIVE →
-              </span>
-            </a>
-
-            <!-- Next Note (Newer Dispatch) -->
-            {nextNote ? (
-              <a 
-                href={`/notes/${nextNote.id}`}
-                class="group sm:col-span-5 flex flex-col items-end justify-between gap-3 p-5 rounded-xs border border-[#1f1f1f] hover:border-[#ff4500]/50 bg-[#0e0e0e] transition-all duration-200 text-right"
-              >
-                <span class="font-mono text-[11px] text-neutral-500 uppercase tracking-wider group-hover:text-[#ff4500] transition-colors flex items-center gap-1.5">
-                  <span>NEXT DISPATCH</span>
-                  <span class="group-hover:translate-x-1 transition-transform duration-200">→</span>
-                </span>
-                <div>
-                  <div class="text-base font-bold text-white group-hover:text-[#ff4500] transition-colors line-clamp-1">
-                    {nextNote.data.title}
-                  </div>
-                  <span class="text-xs text-neutral-400 font-mono">
-                    [{nextNote.data.category}] • {nextNote.data.publishedAt}
-                  </span>
-                </div>
-              </a>
-            ) : (
-              <div class="hidden sm:block sm:col-span-5"></div>
-            )}
-
-          </nav>
-
-        </div>
-
+    <div class="reader">
+      <aside>
+        <nav aria-label="Table of contents">
+          <strong>Contents</strong>
+          {toc.map(h=><a class="toc-link" href={'#'+h.slug} data-depth={h.depth} data-toc-link={h.slug}>{h.text}</a>)}
+        </nav>
+        <a id="back-to-top-note" href="#main-content">Back to top ↑</a>
+      </aside>
+      <div class="column">
+        <section class="abstract">
+          <h2>Abstract</h2><p>{abstract}</p>
+          <details><summary>Key invariants</summary><ul>{invariants.map(inv=><li>{inv}</li>)}</ul></details>
+          <small>Choose a WHY? button{equations.length > 0 && " or a highlighted symbol"} to inspect the reasoning.</small>
+        </section>
+        <article class="prose-editorial" data-equations={JSON.stringify(equations)}><Content /></article>
+        {simulator && <section id="interactive-simulator"><h2>Temporal Splitter</h2><TemporalSplitterSimulator /></section>}
+        <footer>
+          <h2>Reshandy Taftazani Aulya</h2>
+          <p>Computer Science undergraduate at Universitas Indonesia.</p>
+          <div><a href="/resume/">Résumé ↗</a> · <a href="https://github.com/reshandytaftazani">GitHub ↗</a> · <a href="/rss.xml">RSS ↗</a></div>
+          <small>Taftazani, R. ({publishedAt.slice(0,4)}). “{title}”. Technical Field Notes.</small>
+        </footer>
       </div>
-
     </div>
+    <nav class="adjacent" aria-label="More articles">
+      {older && <a rel="prev" href={'/notes/'+older.id+'/'}><small>← Older · {older.data.category} · {older.data.publishedAt}</small>{older.data.title}</a>}
+      <a href="/notes/">All notes</a>
+      {newer && <a rel="next" href={'/notes/'+newer.id+'/'}><small>Newer → · {newer.data.category} · {newer.data.publishedAt}</small>{newer.data.title}</a>}
+      <a class="mobile" href="#main-content">Back to top ↑</a>
+    </nav>
+    <dialog id="annotation-drawer" aria-labelledby="ann-title">
+      <form method="dialog"><span id="ann-category"></span><button id="ann-close-btn">Close ×</button></form>
+      <h2 id="ann-title"></h2>
+      <code id="ann-formula-box"></code>
+      <p id="ann-desc" lang="id"></p>
+      <p id="ann-invariant"></p>
+    </dialog>
   </main>
-
-  <!-- INTERACTIVE ANNOTATION DRAWER / POPOVER -->
-  <aside 
-    id="annotation-drawer" 
-    class="fixed bottom-6 right-6 z-50 max-w-lg w-[calc(100vw-3rem)] sm:w-[480px] rounded-xs border border-[#ff4500]/50 bg-[#0c0c0c]/98 backdrop-blur-xl p-5 sm:p-6 shadow-2xl shadow-black/90 font-mono text-xs transition-all duration-200 translate-y-8 opacity-0 pointer-events-none"
-    role="dialog"
-    aria-labelledby="ann-title"
-    aria-modal="true"
-  >
-    <!-- Drawer Header -->
-    <div class="flex items-center justify-between border-b border-[#222] pb-3 mb-4">
-      <div class="flex items-center gap-2">
-        <span id="ann-category" class="px-2 py-0.5 rounded-xs bg-[#ff4500]/15 text-[#ff4500] font-bold text-[10px] uppercase tracking-wider border border-[#ff4500]/30">
-          MATHEMATICAL PARAMETER
-        </span>
-        <span class="text-neutral-500 text-[10px] uppercase tracking-wider hidden sm:inline-block">
-          // INVARIANT CONTRACT
-        </span>
-      </div>
-      <button 
-        type="button" 
-        id="ann-close-btn"
-        class="text-neutral-400 hover:text-white hover:bg-[#222] px-2 py-0.5 rounded-xs border border-[#333] transition-colors cursor-pointer text-[10px] font-bold"
-        title="Close Annotation (or press ESC)"
-      >
-        [ESC / CLOSE]
-      </button>
-    </div>
-
-    <!-- Parameter / Line Title -->
-    <div class="mb-3">
-      <h4 id="ann-title" class="text-base sm:text-lg font-black text-white tracking-tight">
-        Prediction Horizon (τ)
-      </h4>
-      <div class="mt-2 p-2.5 rounded-xs bg-[#141414] border border-[#262626] text-neutral-200 font-mono text-[11px] overflow-x-auto leading-relaxed">
-        <code id="ann-formula-box">y_i = (P_{'{'}t_0 + \tau{'}'} - P_{'{'}t_0{'}'}) / P_{'{'}t_0{'}'}</code>
-      </div>
-    </div>
-
-    <!-- Architectural Justification Description -->
-    <p id="ann-desc" class="text-xs text-neutral-300 font-sans leading-relaxed mb-4">
-      Batas waktu pelabelan masa depan; jika data fitur ditarik dalam rentang ini tanpa purging, lookahead bias terjadi secara matematis.
-    </p>
-
-    <!-- Invariant Guarantee Box -->
-    <div class="rounded-xs border border-[#00ff66]/30 bg-[#00ff66]/10 p-3 flex items-start gap-2.5">
-      <span class="text-[#00ff66] font-bold text-sm leading-none mt-0.5">✓</span>
-      <div>
-        <span class="text-[9px] text-[#00ff66] uppercase font-bold tracking-wider block mb-0.5">
-          INVARIANT &amp; DEFENSIVE GUARANTEE
-        </span>
-        <span id="ann-invariant" class="text-[11px] text-neutral-200 font-mono font-semibold">
-          Strict Zero Future Contamination: t_train_max &lt; t_test_min - τ
-        </span>
-      </div>
-    </div>
-  </aside>
-
-  <!-- Interactive Scripts: Reading Progress Bar, Scrollspy, ESC navigation, Share Button, Deep Annotations -->
-  <script>
-    import { playClick } from '../../utils/audio';
-
-    interface AnnotationItem {
-      id: string;
-      category: string;
-      title: string;
-      codeOrFormula: string;
-      desc: string;
-      invariant: string;
-    }
-
-    const ANNOTATIONS: Record<string, AnnotationItem> = {
-      // Mathematical parameter annotations
-      "param-tau": {
-        id: "param-tau",
-        category: "MATHEMATICAL PARAMETER",
-        title: "Prediction Horizon (τ)",
-        codeOrFormula: "y_i = (P_{t_0 + τ} - P_{t_0}) / P_{t_0}",
-        desc: "Batas waktu pelabelan masa depan (Forward Return Window). Jika observasi fitur dalam partisi latih ditarik dalam rentang [t_0, t_0 + τ] tanpa purging, model akan terkontaminasi aksi harga masa depan (Lookahead Bias).",
-        invariant: "Purge Boundary: t_train_max < t_test_start - τ",
-      },
-      "param-h": {
-        id: "param-h",
-        category: "MATHEMATICAL PARAMETER",
-        title: "Embargo Buffer Duration (h)",
-        codeOrFormula: "T_embargo = (max(t_test), max(t_test) + h)",
-        desc: "Asymmetric post-test buffer untuk menguras memori serial correlation dan autoregressive features (misal rolling 20-day volatility). Mencegah kebocoran informasi pasca-partisi uji ke partisi latih berikutnya.",
-        invariant: "Embargo Horizon: t_train_min > max(t_test) + h",
-      },
-      "param-t0": {
-        id: "param-t0",
-        category: "POINT-IN-TIME WATERMARK",
-        title: "Feature Observation Timestamp (t_{i,0})",
-        codeOrFormula: "as_of_watermark = t_{i,0}  # Strictly monotonic",
-        desc: "Waktu eksak ketika vektor fitur diobservasi. Semua atribut model wajib di-join secara Point-in-Time (As-Of) pada atau sebelum t_{i,0}.",
-        invariant: "∀ feature f: timestamp(f) ≤ t_{i,0}",
-      },
-      "param-t1": {
-        id: "param-t1",
-        category: "LABEL RESOLUTION WATERMARK",
-        title: "Label Resolution Watermark (t_{i,1})",
-        codeOrFormula: "t_{i,1} = t_{i,0} + τ  # Realization point",
-        desc: "Waktu penyelesaian akhir di mana nilai ground-truth y_i terealisasi di pasar. Informasi harga antara t_{i,0} dan t_{i,1} dilarang keras masuk ke training fold manapun.",
-        invariant: "Leakage detected if any training sample t_j ∈ [t_{i,0}, t_{i,1}]",
-      },
-      "param-yi": {
-        id: "param-yi",
-        category: "GROUND TRUTH TARGET",
-        title: "Forward Return Prediction Target (y_i)",
-        codeOrFormula: "y_i = (P_{t_0 + τ} - P_{t_0}) / P_{t_0}",
-        desc: "Target klasifikasi atau regresi model kuantitatif. Karena bergantung pada lintasan harga masa depan, target ini membutuhkan partition isolation mutlak.",
-        invariant: "Zero backward leakage into prior folds",
-      },
-      "param-tdrain": {
-        id: "param-tdrain",
-        category: "SYSTEMS SLA INVARIANT",
-        title: "Maximum Drain Deadline (T_drain)",
-        codeOrFormula: "T_drain = Δt_ingress_sync + max(t_inference) + δ_serialize",
-        desc: "Batas waktu pengurasan seluruh batch in-flight yang sedang berjalan di worker saat sinyal SIGTERM diterima, sebelum proses diterminasi.",
-        invariant: "T_drain < T_k8s_grace_period - ε (Guarantees P(drop) = 0.00)",
-      },
-      "param-epsilon": {
-        id: "param-epsilon",
-        category: "SYSTEMS SLA INVARIANT",
-        title: "Container Safety Margin (ε)",
-        codeOrFormula: "ε ≥ 3.0 seconds (OS buffer unmount & CUDA cleanup)",
-        desc: "Margin waktu cadangan yang dialokasikan khusus untuk sinkronisasi kernel CUDA, unmounting file descriptor, dan deallokasi memori sebelum hard SIGKILL dikirimkan oleh orchestrator.",
-        invariant: "Worker exits cleanly with code 0 before SIGKILL",
-      },
-      "param-ingress-sync": {
-        id: "param-ingress-sync",
-        category: "NETWORKING INVARIANT",
-        title: "Ingress Route Deprecation Window (Δt_ingress)",
-        codeOrFormula: "Δt_ingress_sync ≈ 2.5 seconds (Envoy/Cilium TTL)",
-        desc: "Waktu propagasi bagi service mesh atau ingress controller untuk menghapus worker pod dari routing table upstream setelah /live mengembalikan HTTP 503.",
-        invariant: "Zero new client requests routed to draining pod",
-      },
-
-      // Code line justification annotations
-      "code-assert-intersect": {
-        id: "code-assert-intersect",
-        category: "ARCHITECTURAL CODE JUSTIFICATION",
-        title: "Defensive Set Intersection Assertion",
-        codeOrFormula: "assert len(np.intersect1d(train_indices, test_indices)) == 0",
-        desc: "Formal mathematical proof guarding against silent indexing bugs. Secara eksplisit memverifikasi bahwa irisan himpunan indeks training dan testing bernilai himpunan kosong ∅ sebelum partition iterator di-yield ke cross-validation trainer.",
-        invariant: "Set(Train) ∩ Set(Test) = ∅ (Mathematically Zero Leakage)",
-      },
-      "code-purge-cutoff": {
-        id: "code-purge-cutoff",
-        category: "ARCHITECTURAL CODE JUSTIFICATION",
-        title: "Purge Horizon Boundary Calculation",
-        codeOrFormula: "t_purge_cutoff = t_test_start - np.timedelta64(self.label_horizon)",
-        desc: "Mengeliminasi seluruh observasi data latih di sebelah kiri test window yang forward return window-nya melompat atau bertumpuk ke dalam periode evaluasi.",
-        invariant: "Purge Window = [t_test_start - label_horizon, t_test_start]",
-      },
-      "code-embargo-cutoff": {
-        id: "code-embargo-cutoff",
-        category: "ARCHITECTURAL CODE JUSTIFICATION",
-        title: "Post-Test Embargo Quarantine Horizon",
-        codeOrFormula: "t_embargo_cutoff = t_test_label_end + np.timedelta64(self.embargo_duration)",
-        desc: "Menambahkan zona karantina asimetris setelah test set berakhir untuk mencegah kebocoran autoregressive memory dan serial correlation pada model time-series kuantitatif.",
-        invariant: "Embargo Window = (t_test_label_end, t_test_label_end + embargo_duration)",
-      },
-      "code-signal-handler": {
-        id: "code-signal-handler",
-        category: "ARCHITECTURAL CODE JUSTIFICATION",
-        title: "Asynchronous POSIX Signal Trap",
-        codeOrFormula: "loop.add_signal_handler(signal.SIGTERM, self._initiate_graceful_drain)",
-        desc: "Mengaitkan handler langsung ke low-level asyncio event loop daripada modul threading standar Python. Mencegah signal handler terblokir oleh Python GIL saat kalkulasi tensor intensif.",
-        invariant: "Signal delivery non-blocking across all worker threads",
-      },
-      "code-cuda-sync": {
-        id: "code-cuda-sync",
-        category: "ARCHITECTURAL CODE JUSTIFICATION",
-        title: "CUDA Stream Barrier Synchronization",
-        codeOrFormula: "torch.cuda.synchronize()  # Force GPU stream flush",
-        desc: "Memblokir proses Python sampai semua operasi asynchronous pada CUDA streams GPU yang sedang berjalan selesai dieksekusi secara tuntas, mencegah segmentasi memori /dev/shm menjadi zombie.",
-        invariant: "Zero zombie GPU workers; all IPC memory buffers cleanly released",
-      },
-      "code-sys-exit": {
-        id: "code-sys-exit",
-        category: "ARCHITECTURAL CODE JUSTIFICATION",
-        title: "Deterministic Clean Process Exit",
-        codeOrFormula: "sys.exit(0)  # Clean exit before SIGKILL",
-        desc: "Mengembalikan exit code 0 yang menandakan penghentian graceful sukses kepada Kubernetes/Docker daemon, mencegah kontainer ditandai sebagai crashed (OOMKilled/CrashLoopBackOff).",
-        invariant: "Process terminates gracefully with exit code 0",
-      },
-      "code-protocol": {
-        id: "code-protocol",
-        category: "ARCHITECTURAL CODE JUSTIFICATION",
-        title: "Hexagonal Outbound Port Contract",
-        codeOrFormula: "class IFeatureStorageAdapter(Protocol):",
-        desc: "Mendefinisikan outbound port menggunakan Python 3.12 Protocol (structural subtyping). Mengisolasi business logic dari Redis, DuckDB, atau Parquet tanpa membebani overhead inheritance runtime.",
-        invariant: "Dependency Inversion: High-level feature domain decouples from driver",
-      },
-      "code-frozen-dataclass": {
-        id: "code-frozen-dataclass",
-        category: "ARCHITECTURAL CODE JUSTIFICATION",
-        title: "Immutable Value Object Guarantee",
-        codeOrFormula: "@dataclass(frozen=True)",
-        desc: "Menjamin bahwa instance EntityKey atau FeatureValue tidak dapat dimutasi setelah dibuat, memastikan thread-safety saat diakses serentak oleh ribuan worker thread.",
-        invariant: "Hashable & strictly immutable across all concurrent threads",
-      },
-    };
-
-    function setupNoteReader() {
-      // 1. Reading Progress Bar & TOC Scrollspy
-      const progressBar = document.getElementById("reading-progress-bar");
-      const tocLinks = document.querySelectorAll<HTMLAnchorElement>(".toc-link");
-      const headings = Array.from(document.querySelectorAll<HTMLElement>("article.prose-editorial h2, article.prose-editorial h3"));
-
-      function onScroll() {
-        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-        const scrolled = (window.scrollY / Math.max(1, docHeight)) * 100;
-        
-        if (progressBar) {
-          progressBar.style.width = `${Math.min(100, Math.max(0, scrolled))}%`;
-        }
-
-        // Scrollspy for TOC
-        const scrollPos = window.scrollY + 120;
-        let activeSlug = "";
-
-        for (let i = headings.length - 1; i >= 0; i--) {
-          const heading = headings[i];
-          if (heading.offsetTop <= scrollPos) {
-            activeSlug = heading.id;
-            break;
-          }
-        }
-
-        tocLinks.forEach((link) => {
-          const targetSlug = link.getAttribute("data-toc-link");
-          if (targetSlug === activeSlug) {
-            link.classList.add("text-[#ff4500]", "bg-[#141414]", "font-bold");
-            link.classList.remove("text-neutral-400", "text-neutral-500");
-          } else {
-            link.classList.remove("text-[#ff4500]", "bg-[#141414]", "font-bold");
-            if (link.classList.contains("pl-5")) {
-              link.classList.add("text-neutral-500");
-            } else {
-              link.classList.add("text-neutral-400");
-            }
-          }
-        });
-      }
-
-      window.addEventListener("scroll", onScroll, { passive: true });
-      onScroll();
-
-      // 2. Interactive Annotation Drawer Controller
-      const drawer = document.getElementById("annotation-drawer");
-      const closeBtn = document.getElementById("ann-close-btn");
-      const annCategory = document.getElementById("ann-category");
-      const annTitle = document.getElementById("ann-title");
-      const annFormulaBox = document.getElementById("ann-formula-box");
-      const annDesc = document.getElementById("ann-desc");
-      const annInvariant = document.getElementById("ann-invariant");
-
-      let isDrawerOpen = false;
-
-      function closeDrawer() {
-        if (!drawer) return;
-        drawer.classList.add("translate-y-8", "opacity-0", "pointer-events-none");
-        drawer.classList.remove("translate-y-0", "opacity-100", "pointer-events-auto");
-        isDrawerOpen = false;
-      }
-
-      function openDrawer(item: AnnotationItem) {
-        if (!drawer) return;
-        playClick(1400, 0.015, 0.035);
-
-        if (annCategory) annCategory.textContent = item.category;
-        if (annTitle) annTitle.textContent = item.title;
-        if (annFormulaBox) annFormulaBox.textContent = item.codeOrFormula;
-        if (annDesc) annDesc.textContent = item.desc;
-        if (annInvariant) annInvariant.textContent = item.invariant;
-
-        drawer.classList.remove("translate-y-8", "opacity-0", "pointer-events-none");
-        drawer.classList.add("translate-y-0", "opacity-100", "pointer-events-auto");
-        isDrawerOpen = true;
-      }
-
-      closeBtn?.addEventListener("click", () => {
-        closeDrawer();
-      });
-
-      // Dismiss on click outside
-      document.addEventListener("click", (e) => {
-        if (!isDrawerOpen || !drawer) return;
-        const target = e.target as HTMLElement;
-        if (
-          !drawer.contains(target) &&
-          !target.closest(".math-annotation-btn") &&
-          !target.closest(".code-annotation-line")
-        ) {
-          closeDrawer();
-        }
-      });
-
-      // 3. ESC Key Navigation (Closes Drawer if open, else navigates back to /notes)
-      window.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") {
-          // If any modal/drawer overlay is active, let the overlay close itself and DO NOT navigate away
-          if ((window as any).isAnyOverlayOpen && (window as any).isAnyOverlayOpen()) {
-            return;
-          }
-
-          if (isDrawerOpen) {
-            closeDrawer();
-            e.stopPropagation();
-            e.preventDefault();
-            return;
-          }
-
-          if ((window as any).navigateWithCurtain) {
-            (window as any).navigateWithCurtain("/notes");
-          } else {
-            window.location.href = "/notes";
-          }
-        }
-      });
-
-      // 4. Back to top button in TOC
-      const backToTopBtn = document.getElementById("back-to-top-note");
-      if (backToTopBtn) {
-        backToTopBtn.addEventListener("click", () => {
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        });
-      }
-
-      // 5. Share button (Copies URL with visual feedback)
-      const shareBtn = document.getElementById("share-note-btn");
-      const shareText = document.getElementById("share-btn-text");
-      if (shareBtn && shareText) {
-        shareBtn.addEventListener("click", () => {
-          navigator.clipboard.writeText(window.location.href).then(() => {
-            shareText.textContent = "COPIED ✓";
-            shareBtn.classList.add("bg-[#ff4500]", "text-black");
-            setTimeout(() => {
-              shareText.textContent = "SHARE";
-              shareBtn.classList.remove("bg-[#ff4500]", "text-black");
-            }, 2000);
-          });
-        });
-      }
-
-      // 6. Article Scanner: Enhance Math Symbols & Code Lines
-      const article = document.querySelector<HTMLElement>("article.prose-editorial");
-      if (!article) return;
-
-      // Enhance Math Symbols in Paragraphs and Headings
-      const mathReplacements: Array<{ pattern: RegExp; id: string; symbol: string; label: string; fullTitle: string }> = [
-        { pattern: /\$?\\tau\$?/g, id: "param-tau", symbol: "τ", label: "horizon", fullTitle: "Prediction Horizon (τ)" },
-        { pattern: /\$h\$/g, id: "param-h", symbol: "h", label: "embargo", fullTitle: "Embargo Buffer Duration (h)" },
-        { pattern: /\$t_\{i,0\}\$/g, id: "param-t0", symbol: "t_{i,0}", label: "as-of time", fullTitle: "Feature Watermark (t_{i,0})" },
-        { pattern: /\$t_\{i,1\}\$/g, id: "param-t1", symbol: "t_{i,1}", label: "resolution", fullTitle: "Label Resolution (t_{i,1})" },
-        { pattern: /\$y_i\$/g, id: "param-yi", symbol: "y_i", label: "target return", fullTitle: "Target Return (y_i)" },
-        { pattern: /\$T_\\text\{drain\}\$/g, id: "param-tdrain", symbol: "T_drain", label: "max drain", fullTitle: "Max Drain Window (T_drain)" },
-        { pattern: /\$\\epsilon\$/g, id: "param-epsilon", symbol: "ε", label: "safety margin", fullTitle: "Container Safety Margin (ε)" },
-        { pattern: /\$\\Delta t_\\text\{ingress\\_sync\}\$/g, id: "param-ingress-sync", symbol: "Δt_ingress", label: "route sync", fullTitle: "Route Deprecation Window (Δt_ingress)" },
-      ];
-
-      const textContainers = article.querySelectorAll<HTMLElement>("p, li, blockquote");
-      textContainers.forEach((container) => {
-        let html = container.innerHTML;
-        let modified = false;
-
-        for (const { pattern, id, symbol, label, fullTitle } of mathReplacements) {
-          if (pattern.test(html)) {
-            html = html.replace(pattern, () => {
-              modified = true;
-              return `<button type="button" class="math-annotation-btn font-mono" data-ann-id="${id}" title="Click to inspect: ${fullTitle} — Invariant & Math Definition"><span class="sym-symbol font-bold text-[#ff4500]">${symbol}</span><span class="sym-sep text-neutral-500 font-normal">·</span><span class="sym-label text-neutral-300 text-[10px] uppercase font-semibold tracking-wider">${label}</span><span class="ann-icon text-[9px] text-[#ff4500] font-bold">ⓘ</span></button>`;
-            });
-          }
-        }
-
-        if (modified) {
-          container.innerHTML = html;
-        }
-      });
-
-      // Enhance Code Blocks with Line-Level Justification Callouts
-      const codeBlocks = article.querySelectorAll<HTMLElement>("pre code");
-      codeBlocks.forEach((codeEl) => {
-        const rawHtml = codeEl.innerHTML;
-        const lines = rawHtml.split("\n");
-        let modified = false;
-
-        const enhancedLines = lines.map((line) => {
-          if (line.includes("assert len(np.intersect1d")) {
-            modified = true;
-            return `<div class="code-annotation-line" data-ann-id="code-assert-intersect"><span class="code-line-content">${line}</span><span class="ann-badge">WHY? ⓘ</span></div>`;
-          }
-          if (line.includes("t_purge_cutoff = ")) {
-            modified = true;
-            return `<div class="code-annotation-line" data-ann-id="code-purge-cutoff"><span class="code-line-content">${line}</span><span class="ann-badge">WHY? ⓘ</span></div>`;
-          }
-          if (line.includes("t_embargo_cutoff = ")) {
-            modified = true;
-            return `<div class="code-annotation-line" data-ann-id="code-embargo-cutoff"><span class="code-line-content">${line}</span><span class="ann-badge">WHY? ⓘ</span></div>`;
-          }
-          if (line.includes("loop.add_signal_handler") || line.includes("signal.signal(signal.SIGTERM")) {
-            modified = true;
-            return `<div class="code-annotation-line" data-ann-id="code-signal-handler"><span class="code-line-content">${line}</span><span class="ann-badge">WHY? ⓘ</span></div>`;
-          }
-          if (line.includes("torch.cuda.synchronize()")) {
-            modified = true;
-            return `<div class="code-annotation-line" data-ann-id="code-cuda-sync"><span class="code-line-content">${line}</span><span class="ann-badge">WHY? ⓘ</span></div>`;
-          }
-          if (line.includes("sys.exit(0)")) {
-            modified = true;
-            return `<div class="code-annotation-line" data-ann-id="code-sys-exit"><span class="code-line-content">${line}</span><span class="ann-badge">WHY? ⓘ</span></div>`;
-          }
-          if (line.includes("class IFeatureStorageAdapter(Protocol)")) {
-            modified = true;
-            return `<div class="code-annotation-line" data-ann-id="code-protocol"><span class="code-line-content">${line}</span><span class="ann-badge">WHY? ⓘ</span></div>`;
-          }
-          if (line.includes("@dataclass(frozen=True)")) {
-            modified = true;
-            return `<div class="code-annotation-line" data-ann-id="code-frozen-dataclass"><span class="code-line-content">${line}</span><span class="ann-badge">WHY? ⓘ</span></div>`;
-          }
-          return line;
-        });
-
-        if (modified) {
-          codeEl.innerHTML = enhancedLines.join("\n");
-        }
-      });
-
-      // Bind Click Events to Math Annotation Buttons
-      article.querySelectorAll<HTMLButtonElement>(".math-annotation-btn").forEach((btn) => {
-        btn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          const annId = btn.getAttribute("data-ann-id");
-          if (annId && ANNOTATIONS[annId]) {
-            openDrawer(ANNOTATIONS[annId]);
-          }
-        });
-      });
-
-      // Bind Click Events to Code Annotation Lines
-      article.querySelectorAll<HTMLElement>(".code-annotation-line").forEach((lineEl) => {
-        lineEl.addEventListener("click", (e) => {
-          e.stopPropagation();
-          const annId = lineEl.getAttribute("data-ann-id");
-          if (annId && ANNOTATIONS[annId]) {
-            openDrawer(ANNOTATIONS[annId]);
-          }
-        });
-      });
-    }
-
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", setupNoteReader);
-    } else {
-      setupNoteReader();
-    }
-    document.addEventListener("astro:page-load", setupNoteReader);
-  </script>
-
-  <style is:global>
-    /* Swiss Editorial Typography for Article Prose */
-    .prose-editorial {
-      color: #d4d4d4;
-      font-size: 1.0625rem;
-      line-height: 1.75;
-      font-family: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
-
-    .prose-editorial h2 {
-      font-family: 'Hanken Grotesk', sans-serif;
-      font-size: 1.875rem;
-      font-weight: 800;
-      color: #ffffff;
-      margin-top: 3.5rem;
-      margin-bottom: 1.25rem;
-      padding-bottom: 0.75rem;
-      border-bottom: 1px solid #1f1f1f;
-      letter-spacing: -0.025em;
-      scroll-margin-top: 5rem;
-    }
-
-    .prose-editorial h3 {
-      font-family: 'Hanken Grotesk', sans-serif;
-      font-size: 1.35rem;
-      font-weight: 700;
-      color: #ffffff;
-      margin-top: 2.25rem;
-      margin-bottom: 0.875rem;
-      letter-spacing: -0.015em;
-      scroll-margin-top: 5rem;
-    }
-
-    .prose-editorial p {
-      margin-bottom: 1.5rem;
-      color: #b8b8b8;
-    }
-
-    .prose-editorial strong {
-      color: #ffffff;
-      font-weight: 600;
-    }
-
-    .prose-editorial hr {
-      border: 0;
-      border-top: 1px solid #222222;
-      margin-top: 3rem;
-      margin-bottom: 3rem;
-    }
-
-    .prose-editorial ul, .prose-editorial ol {
-      margin-top: 1rem;
-      margin-bottom: 1.5rem;
-      padding-left: 1.5rem;
-      color: #b8b8b8;
-    }
-
-    .prose-editorial ul {
-      list-style-type: square;
-    }
-
-    .prose-editorial ol {
-      list-style-type: decimal;
-    }
-
-    .prose-editorial li {
-      margin-bottom: 0.5rem;
-      line-height: 1.65;
-    }
-
-    .prose-editorial li::marker {
-      color: #ff4500;
-    }
-
-    .prose-editorial blockquote {
-      border-left: 3px solid #ff4500;
-      background-color: #111111;
-      padding: 1rem 1.25rem;
-      margin-top: 1.5rem;
-      margin-bottom: 1.75rem;
-      border-radius: 2px;
-      font-style: normal;
-      color: #e5e5e5;
-    }
-
-    /* Monospace Diagrams & Code Snippets */
-    .prose-editorial pre {
-      background-color: #0c0c0c !important;
-      border: 1px solid #222222;
-      border-radius: 2px;
-      padding: 1.25rem;
-      margin-top: 1.5rem;
-      margin-bottom: 1.75rem;
-      overflow-x: auto;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.8125rem;
-      line-height: 1.6;
-      color: #d4d4d4;
-    }
-
-    .prose-editorial code {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.875em;
-      background-color: #171717;
-      color: #f5f5f5;
-      padding: 0.15rem 0.35rem;
-      border-radius: 2px;
-      border: 1px solid #262626;
-    }
-
-    .prose-editorial pre code {
-      background-color: transparent;
-      padding: 0;
-      border: none;
-      color: inherit;
-      font-size: inherit;
-    }
-
-    /* Tables */
-    .prose-editorial table {
-      width: 100%;
-      margin-top: 1.5rem;
-      margin-bottom: 2rem;
-      border-collapse: collapse;
-      font-size: 0.875rem;
-      border: 1px solid #222222;
-    }
-
-    .prose-editorial th {
-      background-color: #141414;
-      color: #ffffff;
-      font-family: 'JetBrains Mono', monospace;
-      text-transform: uppercase;
-      font-size: 0.75rem;
-      letter-spacing: 0.05em;
-      text-align: left;
-      padding: 0.75rem 1rem;
-      border-bottom: 1px solid #262626;
-      border-right: 1px solid #1f1f1f;
-    }
-
-    .prose-editorial td {
-      padding: 0.75rem 1rem;
-      border-bottom: 1px solid #1a1a1a;
-      border-right: 1px solid #1f1f1f;
-      color: #a3a3a3;
-    }
-
-    .prose-editorial tr:last-child td {
-      border-bottom: none;
-    }
-
-    .prose-editorial tr:nth-child(even) td {
-      background-color: #0f0f0f;
-    }
-
-    .prose-editorial tr:hover td {
-      background-color: #141414;
-      color: #f5f5f5;
-    }
-
-    /* Math Parameter Annotation Interactive Badges */
-    .math-annotation-btn {
-      color: #ff4500;
-      background-color: rgba(255, 69, 0, 0.12);
-      border: 1px solid rgba(255, 69, 0, 0.4);
-      padding: 0.12rem 0.45rem;
-      border-radius: 3px;
-      font-family: 'JetBrains Mono', monospace;
-      font-weight: 700;
-      font-size: 0.85em;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.3rem;
-      margin: 0 0.2rem;
-      cursor: pointer;
-      transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
-      vertical-align: baseline;
-      line-height: 1.25;
-      text-decoration: none;
-    }
-
-    .math-annotation-btn:hover {
-      background-color: #ff4500 !important;
-      color: #000000 !important;
-      border-color: #ff4500 !important;
-      box-shadow: 0 0 12px rgba(255, 69, 0, 0.45);
-    }
-
-    .math-annotation-btn:hover .sym-symbol,
-    .math-annotation-btn:hover .sym-sep,
-    .math-annotation-btn:hover .sym-label,
-    .math-annotation-btn:hover .ann-icon {
-      color: #000000 !important;
-    }
-
-    /* Code Line Level Justification Highlights */
-    .code-annotation-line {
-      border-left: 2px solid #ff4500;
-      padding-left: 0.65rem;
-      margin-left: -0.65rem;
-      margin-top: 0.2rem;
-      margin-bottom: 0.2rem;
-      background-color: rgba(255, 69, 0, 0.08);
-      border-radius: 0 2px 2px 0;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      transition: background-color 0.15s ease;
-    }
-
-    .code-annotation-line:hover {
-      background-color: rgba(255, 69, 0, 0.2);
-    }
-
-    .code-annotation-line .ann-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.25rem;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.65rem;
-      font-weight: 700;
-      color: #ff4500;
-      background-color: rgba(255, 69, 0, 0.15);
-      border: 1px solid rgba(255, 69, 0, 0.4);
-      padding: 0.1rem 0.4rem;
-      border-radius: 2px;
-      margin-left: 1rem;
-      flex-shrink: 0;
-      user-select: none;
-      transition: all 0.15s ease;
-    }
-
-    .code-annotation-line:hover .ann-badge {
-      background-color: #ff4500;
-      color: #000000;
-    }
-  </style>
 </Layout>
+<script>
+  import '../../utils/noteReader';
+</script>
+<style>
+  #reading-progress-bar {position:absolute;height:3px;background:var(--color-accent);bottom:-1px;left:0}
+  header {padding:clamp(2.5rem,5vw,5rem) 0;border-bottom:1px solid}
+  h1 {margin:1.5rem 0;max-width:23ch}
+  header p {font-size:clamp(1.2rem,2vw,1.625rem);line-height:1.4;letter-spacing:-.02em;max-width:60ch;color:var(--muted)}
+  .reader {display:grid;grid-template-columns:minmax(13rem,23%) minmax(0,48rem);gap:7%;padding-block:3rem}
+  aside {position:sticky;top:calc(var(--header-height) + 1rem);align-self:start;max-height:calc(100dvh - var(--header-height) - 2rem);overflow:auto;font-size:.93rem;line-height:1.35}
+  aside strong,small,form,#ann-invariant {font:var(--text-code)/1.6 var(--font-mono)}
+  aside strong,small {display:block;margin-bottom:.65rem;text-transform:uppercase}
+  aside a {display:block;padding:.38rem 0}
+  [data-depth="3"] {padding-left:1rem;color:var(--muted)}
+  [aria-current],footer a {color:var(--accent-ink);text-decoration:underline;text-underline-offset:.23em}
+  #back-to-top-note {margin-top:1rem;border-top:1px solid var(--rule);padding-top:.85rem}
+  .column {min-width:0;font-size:clamp(1.0625rem,1.45vw,1.225rem);line-height:1.7;overflow-wrap:anywhere}
+  .abstract,footer {border-bottom:1px solid var(--rule);padding-bottom:1rem}
+  summary {padding-block:.8rem;font-weight:500}
+  small {color:var(--muted);margin-top:.8rem;text-transform:none}
+  .column :global(h2),dialog h2 {font-size:clamp(1.6rem,2.5vw,2.25rem);letter-spacing:-.04em;line-height:1.17;margin:2.75rem 0 1rem}
+  .abstract h2 {margin-top:0}
+  .column :global(h3) {font-size:1.3em;letter-spacing:-.025em;line-height:1.28;margin-top:2rem}
+  .column :global([id]) {scroll-margin-top:calc(var(--header-height) + 1rem)}
+  .prose-editorial :global(p),.prose-editorial :global(blockquote) {margin-block:1.15em}
+  .column :global(ul),.column :global(ol) {list-style:revert;padding-left:1.4em}
+  .column :global(li) {margin-bottom:.6em}
+  .prose-editorial :global(a) {text-decoration:underline}
+  .prose-editorial :global(code) {font-size:.87em}
+  .prose-editorial :global(pre),.prose-editorial :global(table),.prose-editorial :global(.formula) {display:block;max-width:100%;overflow:auto;margin-block:1.5rem;font-size:1rem}
+  .prose-editorial :global(pre) {padding:1.2rem;background:var(--ink)!important;color:var(--paper);line-height:1.55}
+  .prose-editorial :global(.formula) {font-family:var(--font-mono);white-space:pre;padding:1rem 0;border-block:1px solid var(--rule)}
+  .prose-editorial :global(:is(td,th)) {padding:.65rem;min-width:10rem;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+  .prose-editorial :global(.math-annotation-btn) {font:500 .9em var(--font-mono);color:var(--accent-ink);text-decoration:underline dotted;text-underline-offset:.2em}
+  .prose-editorial :global(.line span[style*="#6A737D" i]) {color:#bcbcb4!important}
+  #interactive-simulator :global(:is(.text-neutral-500,.text-neutral-600)) {color:var(--color-neutral)}
+  .prose-editorial :global(pre:has(.ann-badge)) {padding-left:4.5rem}
+  .prose-editorial :global(.code-annotation-line) {background:#ff521b23}
+  .prose-editorial :global(.ann-badge) {display:inline-block;width:3.25rem;margin-left:-3.75rem;margin-right:.5rem;background:var(--color-accent);color:var(--ink)!important;min-height:28px;font-weight:500}
+  .prose-editorial :global(.ann-badge:hover) {background:var(--paper)}
+  #interactive-simulator {color:var(--paper)}
+  #interactive-simulator h2 {color:var(--ink)}
+  footer {border:0}
+  .adjacent,form {display:flex;justify-content:space-between;align-items:baseline;gap:1.5rem}
+  .adjacent {border-top:1px solid;font-size:1.25rem;letter-spacing:-.02em;padding-top:1rem}
+  .adjacent a {max-width:38%}
+  .mobile {display:none}
+  dialog {width:min(92%,32rem);max-height:85dvh;margin:auto;background:var(--paper);color:var(--ink);padding:1.5rem;overflow-wrap:anywhere}
+  dialog::backdrop {background:#19191599}
+  dialog button {min-height:44px}
+  dialog h2 {margin-top:.75rem}
+  dialog code {display:block;background:var(--ink);color:var(--paper);padding:1rem;font-size:.9rem}
+  dialog p {margin-top:1.25rem}
+  @media(max-width:60rem){
+    .reader {display:block;padding-block:1.5rem}
+    aside {position:static;max-height:none;margin-bottom:2.5rem}
+    .adjacent {flex-direction:column}
+    .adjacent a {max-width:100%}
+    .mobile {display:block}
+    #back-to-top-note {display:none}
+  }
+</style>
