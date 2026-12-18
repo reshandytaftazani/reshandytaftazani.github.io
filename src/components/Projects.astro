@@ -1,6 +1,7 @@
 ---
 import { getProjects, twoDigits } from '../utils/projects';
 import ProjectActions from './ProjectActions.astro';
+import ProjectHoverWindow from './ProjectHoverWindow.astro';
 import ProjectImage from './ProjectImage.astro';
 const { archive = false } = Astro.props;
 const entries = (await getProjects()).filter(p => archive || p.data.type === 'project');
@@ -31,7 +32,8 @@ const groups = archive ? ['project', 'concept'] : ['project'];
       {type === 'concept' && <h2 class="concept">Research concept</h2>}
       {entries.filter(p => p.data.type === type).map(({id,data:p}) => {
         const project = {id,...p};
-        return <article data-project-card data-category={p.category}
+        const previewTags = [p.category, ...p.techStack.slice(0, 3)].join('\n');
+        return <article data-project-card data-project-id={id} data-project-title={p.title} data-project-tags={previewTags} data-category={p.category}
           data-search-terms={archive ? [p.title,p.subtitle,p.summary,p.category,p.role,p.status,p.timeline,...p.techStack].join(' ').toLowerCase() : undefined}>
           {archive ? <div class="record">
             <span class="num">{twoDigits(p.order)}</span>
@@ -72,6 +74,7 @@ const groups = archive ? ['project', 'concept'] : ['project'];
   </div>
   {archive ? <p id="no-results-state" hidden>No matching projects. Try a different search or reset the filters.</p>
     : <a class="directory" href="/projects">Project archive &amp; search <span aria-hidden="true">↗</span></a>}
+  <ProjectHoverWindow projects={entries} />
 </section>
 
 <script>
@@ -106,6 +109,137 @@ const groups = archive ? ['project', 'concept'] : ['project'];
   });
   window.addEventListener('pageshow', update);
   update();
+
+  // Floating Swiss Project Hover Preview Window (Daniele Buser-inspired showcase)
+  const preview = document.getElementById('project-hover-window');
+  const titleEl = preview?.querySelector<HTMLElement>('[data-phw-title]');
+  const tagsEl = preview?.querySelector<HTMLElement>('[data-phw-tags]');
+  const slides = preview ? Array.from(preview.querySelectorAll<HTMLElement>('[data-phw-slide]')) : [];
+  const canHoverPreview = matchMedia('(pointer:fine) and (hover:hover) and (min-width:60.01rem) and (prefers-reduced-motion:no-preference)');
+
+  if (preview && titleEl && tagsEl) {
+    let activeId = '';
+    let visible = false;
+    let targetX = 0;
+    let targetY = 0;
+    let currentX = 0;
+    let currentY = 0;
+    let lastX = 0;
+    let rafId = 0;
+
+    const clampPosition = (clientX: number, clientY: number) => {
+      const w = preview.offsetWidth || 460;
+      const h = preview.offsetHeight || 375;
+      const pad = 24;
+      const offsetX = 56;
+      const listRect = list.getBoundingClientRect();
+      // Keep the left project number + title column (~34% of list width) clear while gliding beside the cursor
+      const titleSafeX = listRect.left + listRect.width * 0.35;
+      let x = clientX < titleSafeX ? Math.max(titleSafeX, clientX + offsetX) : clientX + offsetX;
+      if (x + w + pad > window.innerWidth) {
+        x = Math.max(titleSafeX, window.innerWidth - w - pad);
+      }
+      x = Math.max(pad, Math.min(window.innerWidth - w - pad, x));
+      let y = clientY - h * 0.48;
+      y = Math.max(pad + 64, Math.min(window.innerHeight - h - pad, y));
+      return { x, y };
+    };
+
+    const tick = () => {
+      const dx = targetX - currentX;
+      const dy = targetY - currentY;
+      currentX += dx * 0.15;
+      currentY += dy * 0.15;
+      const vx = currentX - lastX;
+      lastX = currentX;
+      const tilt = Math.max(-1.8, Math.min(1.8, vx * 0.08));
+      preview.style.transform = `translate3d(${currentX.toFixed(1)}px, ${currentY.toFixed(1)}px, 0) rotate(${tilt.toFixed(2)}deg)`;
+
+      if (visible || Math.abs(dx) > 0.35 || Math.abs(dy) > 0.35) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        rafId = 0;
+      }
+    };
+
+    const ensureLoop = () => {
+      if (!rafId) rafId = requestAnimationFrame(tick);
+    };
+
+    const showFor = (card: HTMLElement, clientX: number, clientY: number) => {
+      const overlayOpen = typeof (window as unknown as { isAnyOverlayOpen?: () => boolean }).isAnyOverlayOpen === 'function'
+        && (window as unknown as { isAnyOverlayOpen: () => boolean }).isAnyOverlayOpen();
+      if (!canHoverPreview.matches || overlayOpen) {
+        hide();
+        return;
+      }
+
+      const id = card.dataset.projectId ?? '';
+      if (!id) return;
+
+      const pos = clampPosition(clientX, clientY);
+      if (!visible) {
+        currentX = pos.x;
+        currentY = pos.y + 10;
+        lastX = currentX;
+      }
+      targetX = pos.x;
+      targetY = pos.y;
+
+      if (activeId !== id) {
+        activeId = id;
+        titleEl.textContent = card.dataset.projectTitle ?? '';
+        tagsEl.textContent = card.dataset.projectTags ?? '';
+        slides.forEach((s) => {
+          s.dataset.active = s.dataset.phwSlide === id ? 'true' : 'false';
+        });
+      }
+
+      if (!visible) {
+        visible = true;
+        preview.dataset.visible = 'true';
+      }
+      ensureLoop();
+    };
+
+    const hide = () => {
+      if (!visible) return;
+      visible = false;
+      preview.dataset.visible = 'false';
+    };
+
+    rows.forEach((card) => {
+      const trigger = card.querySelector<HTMLElement>('summary, .record');
+      const details = card.querySelector<HTMLDetailsElement>('details');
+      if (!trigger) return;
+
+      trigger.addEventListener('pointerenter', (e) => {
+        if (e.pointerType !== 'mouse' || details?.open) return;
+        showFor(card, e.clientX, e.clientY);
+      });
+
+      trigger.addEventListener('pointermove', (e) => {
+        if (e.pointerType !== 'mouse' || details?.open) {
+          hide();
+          return;
+        }
+        showFor(card, e.clientX, e.clientY);
+      }, { passive: true });
+
+      trigger.addEventListener('pointerleave', () => hide());
+      details?.addEventListener('toggle', () => {
+        if (details.open) hide();
+      });
+    });
+
+    list.addEventListener('pointerleave', hide);
+    window.addEventListener('scroll', hide, { passive: true });
+    window.addEventListener('blur', hide);
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') hide();
+    });
+    canHoverPreview.addEventListener('change', hide);
+  }
 </script>
 
 <style>
@@ -125,8 +259,10 @@ const groups = archive ? ['project', 'concept'] : ['project'];
   input {min-width:0;flex:1;font-size:clamp(1rem,1.6vw,1.5rem);height:44px}
   button {cursor:pointer;min-height:44px}
   article,.directory,#no-results-state {border-top:1px solid var(--rule)}
-  summary,.record {display:grid;grid-template-columns:6% 28% 1fr 16% 44px;align-items:center;padding:1.75rem 0;list-style:none}
+  summary,.record {display:grid;grid-template-columns:6% 28% 1fr 16% 44px;align-items:center;padding:1.75rem 0;list-style:none;transition:background-color var(--motion-fast)}
   summary {cursor:pointer}
+  summary:hover,.record:hover {background-color:rgba(25,25,21,.025)}
+  summary:hover .num,.record:hover .num {color:var(--accent-ink)}
   summary::-webkit-details-marker {display:none}
   .title,h3 {font-size:clamp(1.625rem,2.25vw,2.3125rem);letter-spacing:-.05em;line-height:1.15;transition:color var(--motion-fast)}
   p,.intro,.num,.status,.meta {color:var(--muted)}

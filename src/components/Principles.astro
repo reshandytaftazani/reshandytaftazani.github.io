@@ -5,100 +5,214 @@ const evaluationStart = 55;
 const bufferSize = 5;
 const principles = [
   {
-    tab: 'Data leakage', title: 'Keep future data out of training',
+    tab: 'Data leakage',
+    tag: 'Temporal isolation',
+    simTitle: 'SIMULATION 01 // TEMPORAL CUTOFF',
+    title: 'Keep future data out of training',
     why: 'A model can look accurate if it learns from information that would only arrive after the prediction.',
     example: 'I fit preprocessing on each training fold in ModelArena. That keeps evaluation rows out of the averages used to scale the data.',
     note: 'eliminating-lookahead-bias', label: 'Lookahead bias',
     task: `Move the training cutoff. Evaluation starts at ${evaluationStart}%. Leave a gap of at least ${bufferSize} percentage points.`,
   },
   {
-    tab: 'Supervision', title: 'Check what happens when a worker stops',
+    tab: 'Supervision',
+    tag: 'POSIX lifecycle',
+    simTitle: 'SIMULATION 02 // POSIX SIGNALS',
+    title: 'Check what happens when a worker stops',
     why: 'If a training job stops midway, the supervisor needs to know whether the old process is still running before it retries.',
     example: 'ModelArena tests cancellation and checks whether a child process is still alive after its supervisor exits.',
-    note: 'posix-signals-async-python', label: 'POSIX signals', task: 'Send a signal to compare a clean shutdown, a saved checkpoint and a forced restart.',
+    note: 'posix-signals-async-python', label: 'POSIX signals',
+    task: 'Send a signal to compare a clean shutdown, a saved checkpoint and a forced restart.',
   },
   {
-    tab: 'Boundaries', title: 'Validate input at the boundary',
+    tab: 'Boundaries',
+    tag: 'Schema contracts',
+    simTitle: 'SIMULATION 03 // PYDANTIC CONTRACT',
+    title: 'Validate input at the boundary',
     why: 'A malformed request should fail before the model starts work. A clear error tells the caller what to fix.',
     example: 'I keep API routes and ML code in separate packages in ModelArena. The example here uses a request that expects exactly 128 values.',
-    note: 'hexagonal-architecture-feature-stores', label: 'Feature stores', task: 'Change the request and inspect the response. Reset restores the valid input.',
+    note: 'hexagonal-architecture-feature-stores', label: 'Feature stores',
+    task: 'Change the request and inspect the response. Reset restores the valid input.',
   },
 ];
 ---
-<section id="principles" aria-labelledby="principles-heading">
-  <div id="principles-stage-card">
-    <header id="curtain-edge-top">
-      <h2 id="principles-heading">Engineering principles</h2>
-      <span id="principles-active-tag"><span id="principles-step-counter">01 / 03</span></span>
-    </header>
-    <div id="principles-curtain-shutter" role="tablist" aria-label="Engineering principles">
-      {principles.map((p,i) => (
-        <button id={'principle-step-btn-'+(i+1)} role="tab" tabindex={i===0?0:-1}
-          aria-controls={'principle-panel-'+(i+1)} aria-selected={i===0}>
-          <span aria-hidden="true">0{i+1}</span>{p.tab}
-        </button>
-      ))}
-    </div>
-    <div id="curtain-edge-bottom" aria-hidden="true"><div id="principles-progress-bar"></div></div>
-    <div id="principles-panels-container">
-      {principles.map((p,i) => (
-        <div role="tabpanel" id={'principle-panel-'+(i+1)} aria-labelledby={'principle-step-btn-'+(i+1)} hidden={i!==0}>
-          <div class="text">
-            <h3>{p.title}</h3>
-            <p>{p.why}</p>
-            <p>{p.example}</p>
-            <div class="links">
-              <a href={'/notes/'+p.note+'/'}>{p.label} ↗</a>
-              <a href={'/projects/'+arena.id+'/'}>{arena.data.title} ↗</a>
-            </div>
-          </div>
-          <div class="demo">
-            <div class="readout">
-              <span>Simulation</span>
-              <output id={`p${i+1}-status-badge`}><i id={`p${i+1}-badge-dot`}></i><span id={`p${i+1}-badge-text`}>{['Pass','PID 40921 · Running','200 OK'][i]}</span></output>
-            </div>
-            <p>{p.task}</p>
-            {i===0 && <>
-              <div class="readout"><label for="p1-time-slider" id="p1-slider-val-label">Cutoff</label><span id="p1-timeline-split-label"></span></div>
-              <input type="range" min="20" max="80" value="45" step="1" id="p1-time-slider"/>
-              <div class="controls">
-                <button id="p1-btn-preset-purge">Strict purge</button>
-                <button id="p1-btn-preset-leak">Naive overlap</button>
-              </div>
-              <div>
-                <div class="readout"><span id="p1-train-label"></span><span id="p1-eval-label"></span></div>
-                <div id="stage-scanline-laser" data-start={evaluationStart} data-buffer={bufferSize} aria-hidden="true">
-                  <div id="p1-train-bar"></div>
-                  <div id="p1-embargo-bar"><span id="p1-embargo-label" class="sr-only">Gap</span></div>
-                  <div id="p1-eval-bar"></div>
-                  <div id="p1-overlap-bar"></div>
-                </div>
-              </div>
-              <div id="p1-callout"><span id="p1-callout-icon"></span> <span id="p1-callout-text"></span></div>
-              <div class="result"><strong id="p1-assert-status"></strong> <code id="p1-assert-code"></code></div>
-            </>}
-            {i===1 && <>
-              <div class="controls">
-                {['SIGTERM','SIGINT','SIGKILL'].map(signal => <button id={'p2-btn-'+signal.toLowerCase()}>{signal}</button>)}
-              </div>
-              <div id="p2-terminal-lines" role="log" tabindex="0" aria-label="Worker log">$ spawn_worker(pid=40921)<br/>Processing batch 12 of 12</div>
-              <div class="readout"><span id="p2-terminal-status">Listening</span><span id="p2-zombie-count">Zombies 0</span></div>
-              <div class="result" id="p2-exit-code" role="status">Exit code pending</div>
-            </>}
-            {i===2 && <>
-              <div class="controls">
-                <button id="p3-btn-extra">Extra field</button>
-                <button id="p3-btn-dim">Short vector</button>
-                <button id="p3-btn-null">Null</button>
-                <button id="p3-btn-reset">Reset</button>
-              </div>
-              <div class="readout"><span id="p3-payload-type">Valid input</span><span id="p3-eval-latency">Example latency 0.04 ms</span></div>
-              <pre id="p3-payload-display">&#123; <span id="p3-embeddings-line">"embeddings": [0.182, -0.429, … 128 items]</span><span id="p3-extra-line" hidden>, "extra_param": "unexpected"</span> &#125;</pre>
-              <code class="result" id="p3-response-code">200 OK · Schema check passed</code>
-            </>}
-          </div>
+<section id="principles" class="principles-pin" aria-labelledby="principles-heading">
+  <div id="principles-stage-card" class="principles-pin-in">
+    <div class="principles-frame">
+      <header id="curtain-edge-top">
+        <div class="head-title">
+          <span class="eyebrow">Engineering principles</span>
+          <h2 id="principles-heading">Engineering principles</h2>
         </div>
-      ))}
+        <div class="head-meta">
+          <span id="principles-scroll-hint" class="scroll-hint" aria-hidden="true">Keep scrolling <span>↓</span></span>
+          <span id="principles-active-tag" class="step-pill"><span id="principles-step-counter">01 / 03</span></span>
+        </div>
+      </header>
+
+      <div id="principles-curtain-shutter" role="tablist" aria-label="Engineering principles">
+        {principles.map((p, i) => (
+          <button
+            id={'principle-step-btn-' + (i + 1)}
+            role="tab"
+            tabindex={i === 0 ? 0 : -1}
+            aria-controls={'principle-panel-' + (i + 1)}
+            aria-selected={i === 0}
+          >
+            <span class="tab-num" aria-hidden="true">0{i + 1}</span>
+            <span class="tab-copy">
+              <strong class="tab-name">{p.tab}</strong>
+              <span class="tab-tag">{p.tag}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <div id="curtain-edge-bottom" class="progress-track" aria-hidden="true">
+        <div id="principles-progress-bar"></div>
+      </div>
+
+      <div id="principles-panels-container">
+        {principles.map((p, i) => (
+          <div
+            role="tabpanel"
+            id={'principle-panel-' + (i + 1)}
+            class="principle-panel"
+            aria-labelledby={'principle-step-btn-' + (i + 1)}
+            hidden={i !== 0}
+          >
+            <div class="editorial-col">
+              <div class="index-row">
+                <span class="big-index" aria-hidden="true">0{i + 1}</span>
+                <span class="principle-kicker">Principle 0{i + 1} · {p.tag}</span>
+              </div>
+              <h3>{p.title}</h3>
+              <p class="why">{p.why}</p>
+              <div class="evidence-callout">
+                <span class="callout-label">In {arena.data.title}</span>
+                <p>{p.example}</p>
+              </div>
+              <div class="links">
+                <a href={'/notes/' + p.note + '/'}>{p.label} <span aria-hidden="true">↗</span></a>
+                <a href={'/projects/' + arena.id + '/'} class="accent-link">{arena.data.title} <span aria-hidden="true">↗</span></a>
+              </div>
+            </div>
+
+            <div class="demo">
+              <div class="demo-header">
+                <span class="sim-id">{p.simTitle}</span>
+                <output id={`p${i + 1}-status-badge`} class="status-pill">
+                  <i id={`p${i + 1}-badge-dot`}></i>
+                  <span id={`p${i + 1}-badge-text`}>{['Pass · No leakage', 'PID 40921 · Running', '200 OK'][i]}</span>
+                </output>
+              </div>
+
+              <p class="task-desc">{p.task}</p>
+
+              {i === 0 && (
+                <>
+                  <div class="slider-block">
+                    <div class="readout">
+                      <label for="p1-time-slider" id="p1-slider-val-label">Cutoff 45%</label>
+                      <span id="p1-timeline-split-label" class="accent-status"></span>
+                    </div>
+                    <input type="range" min="20" max="80" value="45" step="1" id="p1-time-slider" />
+                  </div>
+
+                  <div class="controls" role="group" aria-label="Cutoff presets">
+                    <button type="button" id="p1-btn-preset-purge" class="is-active">Strict purge (45%)</button>
+                    <button type="button" id="p1-btn-preset-leak">Naive overlap (64%)</button>
+                  </div>
+
+                  <div class="timeline-block">
+                    <div class="readout timeline-legend">
+                      <span id="p1-train-label" class="legend-train"></span>
+                      <span class="legend-buffer">Buffer ≥ {bufferSize} pp</span>
+                      <span id="p1-eval-label" class="legend-eval"></span>
+                    </div>
+                    <div id="stage-scanline-laser" data-start={evaluationStart} data-buffer={bufferSize} aria-hidden="true">
+                      <div id="p1-train-bar"></div>
+                      <div id="p1-embargo-bar"><span id="p1-embargo-label" class="sr-only">Gap</span></div>
+                      <div id="p1-eval-bar"></div>
+                      <div id="p1-overlap-bar"></div>
+                      <div class="cutoff-marker"></div>
+                      <div class="eval-marker"></div>
+                    </div>
+                    <div class="tick-scale" aria-hidden="true">
+                      <span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span>
+                    </div>
+                  </div>
+
+                  <div class="result-terminal">
+                    <div class="result">
+                      <span id="p1-callout-icon" aria-hidden="true">✓</span>
+                      <strong id="p1-assert-status"></strong>
+                      <code id="p1-assert-code"></code>
+                    </div>
+                    <div id="p1-callout"><span id="p1-callout-text"></span></div>
+                  </div>
+                </>
+              )}
+
+              {i === 1 && (
+                <>
+                  <div class="controls" role="group" aria-label="Send POSIX signal">
+                    {([
+                      ['SIGTERM', 'Graceful'],
+                      ['SIGINT', 'Checkpoint'],
+                      ['SIGKILL', 'Force kill'],
+                    ] as const).map(([signal, hint]) => (
+                      <button type="button" id={'p2-btn-' + signal.toLowerCase()}>
+                        <span>{signal}</span>
+                        <small>{hint}</small>
+                      </button>
+                    ))}
+                  </div>
+                  <div class="terminal-shell">
+                    <div class="terminal-bar">
+                      <span>SUPERVISOR LOG</span>
+                      <span id="p2-terminal-status">Listening</span>
+                    </div>
+                    <div id="p2-terminal-lines" role="log" tabindex="0" aria-label="Worker log">
+                      <div><span class="log-prompt">$</span> spawn_worker(pid=40921)</div>
+                      <div><span class="log-prompt">·</span> Processing batch 12 of 12</div>
+                    </div>
+                  </div>
+                  <div class="result-terminal">
+                    <div class="result" id="p2-exit-code" role="status">Exit code pending</div>
+                    <span id="p2-zombie-count" class="meta-pill">Zombies 0</span>
+                  </div>
+                </>
+              )}
+
+              {i === 2 && (
+                <>
+                  <div class="controls" role="group" aria-label="Test request payloads">
+                    <button type="button" id="p3-btn-extra">Extra field</button>
+                    <button type="button" id="p3-btn-dim">Short vector</button>
+                    <button type="button" id="p3-btn-null">Null</button>
+                    <button type="button" id="p3-btn-reset" class="is-active">Reset</button>
+                  </div>
+                  <div class="terminal-shell">
+                    <div class="terminal-bar">
+                      <span id="p3-payload-type">Valid input</span>
+                      <span id="p3-eval-latency">Example latency 0.04 ms</span>
+                    </div>
+                    <pre id="p3-payload-display"><code><span class="ln">01</span>&#123;
+<span class="ln">02</span>  <span id="p3-embeddings-line">"embeddings": [0.182, -0.429, … 128 items]</span><span id="p3-extra-line" hidden>,
+<span class="ln">03</span>  "extra_param": "unexpected"</span>
+<span class="ln">··</span>&#125;</code></pre>
+                  </div>
+                  <div class="result-terminal">
+                    <code class="result" id="p3-response-code">200 OK · Schema check passed</code>
+                    <span class="meta-pill">Pydantic v2</span>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   </div>
 </section>
@@ -106,115 +220,215 @@ const principles = [
 <script>
   import { sectionTabs } from '../utils/sectionTabs';
   import { playClick, playSuccess, playViolation } from '../utils/audio';
-  const el = (id:string) => document.getElementById(id)!;
+
+  const el = (id: string) => document.getElementById(id)!;
   const section = el('principles');
   const stage = el('principles-stage-card');
-  const track = matchMedia('(min-width:64rem) and (min-height:50rem) and (prefers-reduced-motion:no-preference)');
+  const progressBar = el('principles-progress-bar');
+  const scrollHint = el('principles-scroll-hint');
+  const track = matchMedia('(min-width: 64rem) and (min-height: 46rem) and (prefers-reduced-motion: no-preference)');
+
+  // FreeHand-style native sticky runway: 3 clean dwell bands over continuous scroll progress p ∈ [0, 1]
+  const STEP_CENTERS = [0.14, 0.5, 0.86];
   let current = 0;
-  function mark(index:number) {
-    current = index;
-    el('principles-step-counter').textContent = '0' + (index+1) + ' / 03';
-    el('principles-progress-bar').style.transform = 'translateX(' + index*100 + '%)';
+  let smoothTarget: number | null = null;
+  let smoothTimer = 0;
+  let rafScroll = 0;
+
+  function setProgress(ratio: number) {
+    const clamped = Math.max(0.03, Math.min(1, ratio));
+    progressBar.style.transform = `scaleX(${clamped.toFixed(4)})`;
   }
-  const select = sectionTabs(section, index => {
-    mark(index);
+
+  function animatePanelIn(index: number) {
+    const panel = document.getElementById('principle-panel-' + (index + 1));
+    if (!panel) return;
+    panel.classList.remove('is-entering');
+    void panel.offsetWidth;
+    panel.classList.add('is-entering');
+  }
+
+  function mark(index: number, fromScroll = false) {
+    const changed = index !== current;
+    current = index;
+    el('principles-step-counter').textContent = '0' + (index + 1) + ' / 03';
+    if (changed) animatePanelIn(index);
+    if (!track.matches && !fromScroll) {
+      setProgress((index + 1) / 3);
+    }
+  }
+
+  const select = sectionTabs(section, (index) => {
+    mark(index, false);
     playClick();
     if (track.matches) {
-      const start = section.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(stage).top);
-      window.scrollTo({top:start + index * (section.clientHeight-stage.offsetHeight)/2,behavior:'instant'});
+      const runway = section.offsetHeight - stage.offsetHeight;
+      if (runway > 0) {
+        const startTop = section.getBoundingClientRect().top + window.scrollY;
+        const dest = startTop + STEP_CENTERS[index] * runway;
+        smoothTarget = index;
+        window.clearTimeout(smoothTimer);
+        smoothTimer = window.setTimeout(() => {
+          smoothTarget = null;
+        }, 650);
+        window.scrollTo({ top: dest, behavior: 'smooth' });
+      }
     }
   });
-  function followScroll() {
-    if (!track.matches) return;
-    const bounds = section.getBoundingClientRect();
-    if (bounds.top > innerHeight || bounds.bottom < 0) return;
-    if (bounds.height <= stage.offsetHeight) return;
-    const distance = parseFloat(getComputedStyle(stage).top) - bounds.top;
-    const index = Math.max(0,Math.min(2,Math.round(2*distance/(bounds.height-stage.offsetHeight))));
-    if (index === current || (stage.contains(document.activeElement) && document.activeElement?.matches(':focus-visible'))) return;
-    select(index);
-    mark(index);
-  }
-  window.addEventListener('scroll',followScroll,{passive:true});
-  window.addEventListener('pageshow',followScroll);
 
+  function updateFromScroll() {
+    rafScroll = 0;
+    if (!track.matches) {
+      setProgress((current + 1) / 3);
+      scrollHint.style.opacity = '0';
+      return;
+    }
+
+    const bounds = section.getBoundingClientRect();
+    const runway = bounds.height - stage.offsetHeight;
+    if (runway <= 0) return;
+
+    // Continuous native scroll progress p ∈ [0, 1] — zero wheel hijacking
+    const rawP = -bounds.top / runway;
+    const p = Math.max(0, Math.min(1, rawP));
+
+    setProgress(p);
+
+    // Gently fade "Keep scrolling ↓" out near end of Step 3 (matching FreeHand #chint)
+    const hintOpacity = p > 0.84 ? Math.max(0, 1 - (p - 0.84) / 0.12) : 1;
+    scrollHint.style.opacity = hintOpacity.toFixed(2);
+
+    const index = p < 0.34 ? 0 : p < 0.67 ? 1 : 2;
+    if (smoothTarget !== null) {
+      if (index === smoothTarget) smoothTarget = null;
+      else return;
+    }
+
+    if (
+      index === current ||
+      (stage.contains(document.activeElement) && document.activeElement?.matches(':focus-visible'))
+    ) {
+      return;
+    }
+
+    select(index);
+    mark(index, true);
+  }
+
+  function scheduleScrollUpdate() {
+    if (!rafScroll) rafScroll = requestAnimationFrame(updateFromScroll);
+  }
+
+  window.addEventListener('scroll', scheduleScrollUpdate, { passive: true });
+  window.addEventListener('resize', scheduleScrollUpdate, { passive: true });
+  window.addEventListener('pageshow', scheduleScrollUpdate);
+  track.addEventListener('change', scheduleScrollUpdate);
+  updateFromScroll();
+
+  // === Panel 01: Temporal Cutoff Simulator ===
   const slider = el('p1-time-slider') as HTMLInputElement;
   const timeline = el('stage-scanline-laser');
   const evalStart = Number(timeline.dataset.start);
   const requiredBuffer = Number(timeline.dataset.buffer);
+  const btnPurge = el('p1-btn-preset-purge');
+  const btnLeak = el('p1-btn-preset-leak');
   timeline.style.setProperty('--eval-start', evalStart + '%');
+
   function split() {
     const cutoff = slider.valueAsNumber;
+    const pct = ((cutoff - 20) / (80 - 20)) * 100;
+    slider.style.setProperty('--slider-pct', pct.toFixed(1) + '%');
+
     const safe = cutoff + requiredBuffer <= evalStart;
     const gap = Math.max(0, evalStart - cutoff);
     const overlap = Math.max(0, cutoff - evalStart);
-    const points = (n:number) => n + ' percentage point' + (n === 1 ? '' : 's');
+    const points = (n: number) => n + ' percentage point' + (n === 1 ? '' : 's');
+
     el('p1-badge-text').textContent = safe ? 'Pass · No leakage' : overlap ? 'Fail · Overlap' : 'Fail · Short buffer';
-    el('principle-panel-1').classList.toggle('fault',!safe);
+    el('principle-panel-1').classList.toggle('fault', !safe);
     el('p1-slider-val-label').textContent = 'Cutoff ' + cutoff + '%';
     el('p1-timeline-split-label').textContent = overlap ? 'Overlap ' + points(overlap) : 'Gap ' + points(gap);
     slider.setAttribute('aria-valuetext', cutoff + '%');
+
     timeline.style.setProperty('--cutoff', cutoff + '%');
-    el('p1-embargo-bar').style.width = gap+'%';
-    el('p1-overlap-bar').style.width = overlap+'%';
+    el('p1-embargo-bar').style.width = gap + '%';
+    el('p1-overlap-bar').style.width = overlap + '%';
+
     el('p1-train-label').textContent = 'Train ' + cutoff + '%';
     el('p1-eval-label').textContent = 'Eval ' + (100 - evalStart) + '%';
     el('p1-callout-icon').textContent = safe ? '✓' : '×';
-    el('p1-callout-text').textContent = safe ? 'The gap meets the buffer requirement.' :
-      overlap ? 'The striped interval belongs to both sets.' :
-      'Increase the gap by ' + points(requiredBuffer - gap) + '.';
+    el('p1-callout-text').textContent = safe
+      ? 'Gap meets buffer requirement'
+      : overlap
+        ? 'Striped interval leaks into both sets'
+        : 'Increase gap by ' + points(requiredBuffer - gap);
     el('p1-assert-status').textContent = safe ? 'ASSERT_PASS' : 'ASSERTION_ERROR';
     el('p1-assert-code').textContent = 'assert ' + cutoff + ' + ' + requiredBuffer + ' <= ' + evalStart;
+
+    btnPurge.classList.toggle('is-active', cutoff === 45);
+    btnLeak.classList.toggle('is-active', cutoff === 64);
     return safe;
   }
+
   let lastTick = 0;
   slider.addEventListener('input', () => {
     split();
-    if (performance.now()-lastTick>40) {
-      playClick(1000+slider.valueAsNumber*8,.012,.025);
-      lastTick=performance.now();
+    if (performance.now() - lastTick > 40) {
+      playClick(1000 + slider.valueAsNumber * 8, 0.012, 0.025);
+      lastTick = performance.now();
     }
   });
-  function preset(value:number) {
+
+  function preset(value: number) {
     slider.valueAsNumber = value;
-    if (split()) playSuccess(); else playViolation();
+    if (split()) playSuccess();
+    else playViolation();
   }
-  el('p1-btn-preset-purge').onclick = () => preset(45);
-  el('p1-btn-preset-leak').onclick = () => preset(64);
+  btnPurge.onclick = () => preset(45);
+  btnLeak.onclick = () => preset(64);
   split();
 
+  // === Panel 02: POSIX Signals Supervisor ===
   const log = el('p2-terminal-lines');
-  function append(line:string) {
+  function append(line: string, prefix = '›') {
     const entry = document.createElement('div');
-    entry.textContent = line;
+    const sym = document.createElement('span');
+    sym.className = 'log-prompt';
+    sym.textContent = prefix;
+    entry.append(sym, ' ', line);
     log.append(entry);
     log.scrollTop = log.scrollHeight;
   }
-  const pause = () => new Promise(resolve=>setTimeout(resolve,280));
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 280));
   let pid = 40921;
   let busy = false;
   const signals = [
-    ['SIGTERM','Draining the current batch…','Batch drained',0],
-    ['SIGINT','Saving the checkpoint…','Checkpoint saved',130],
-    ['SIGKILL','Reaping the stopped process…','Worker restarted',137],
+    ['SIGTERM', 'Draining the current batch…', 'Batch drained', 0],
+    ['SIGINT', 'Saving the checkpoint…', 'Checkpoint saved', 130],
+    ['SIGKILL', 'Reaping the stopped process…', 'Worker restarted', 137],
   ] as const;
-  for (const [signal,action,outcome,code] of signals) {
-    el('p2-btn-'+signal.toLowerCase()).onclick = async () => {
+
+  const sigButtons = signals.map(([s]) => el('p2-btn-' + s.toLowerCase()));
+  for (const [signal, action, outcome, code] of signals) {
+    const btn = el('p2-btn-' + signal.toLowerCase());
+    btn.onclick = async () => {
       if (busy) return;
       busy = true;
-      const killed = signal==='SIGKILL';
-      if (killed) playViolation(); else playClick();
-      el('principle-panel-2').classList.toggle('fault',killed);
+      sigButtons.forEach((b) => b.classList.toggle('is-active', b === btn));
+      const killed = signal === 'SIGKILL';
+      if (killed) playViolation();
+      else playClick();
+      el('principle-panel-2').classList.toggle('fault', killed);
       el('p2-badge-text').textContent = 'PID ' + pid + ' · ' + signal;
       el('p2-terminal-status').textContent = 'Handling signal';
       el('p2-exit-code').textContent = 'Exit code pending';
-      append(signal + ' → PID ' + pid);
+      append(signal + ' → PID ' + pid, '$');
       await pause();
-      append(action);
+      append(action, '·');
       if (!killed) playViolation();
       await pause();
       if (killed) pid++;
-      append(killed ? 'New worker PID ' + pid : outcome);
+      append(killed ? 'New worker PID ' + pid : outcome, '✓');
       el('p2-badge-text').textContent = killed ? 'Restarted · PID ' + pid : outcome;
       el('p2-terminal-status').textContent = killed ? 'Running' : 'Stopped';
       el('p2-exit-code').textContent = 'Exit code ' + code;
@@ -223,79 +437,738 @@ const principles = [
     };
   }
 
+  // === Panel 03: Input Boundary Schema Validator ===
   const cases = [
-    ['extra','Extra field','extra_param is not permitted','0.02'],
-    ['dim','Wrong dimension','Expected 128 values, received 64','0.02'],
-    ['null','Null input','Expected a list, received null','0.01'],
-    ['reset','Valid input','','0.04'],
-  ];
-  for (const [variant,label,error,latency] of cases) {
-    el('p3-btn-'+variant).onclick = () => {
-      if (error) playViolation(); else playSuccess();
-      el('principle-panel-3').classList.toggle('fault',!!error);
+    ['extra', 'Extra field', 'extra_param is not permitted', '0.02'],
+    ['dim', 'Wrong dimension', 'Expected 128 values, received 64', '0.02'],
+    ['null', 'Null input', 'Expected a list, received null', '0.01'],
+    ['reset', 'Valid input', '', '0.04'],
+  ] as const;
+
+  const p3Buttons = cases.map(([v]) => el('p3-btn-' + v));
+  for (const [variant, label, error, latency] of cases) {
+    const btn = el('p3-btn-' + variant);
+    btn.onclick = () => {
+      p3Buttons.forEach((b) => b.classList.toggle('is-active', b === btn));
+      if (error) playViolation();
+      else playSuccess();
+      el('principle-panel-3').classList.toggle('fault', !!error);
       el('p3-badge-text').textContent = error ? 'Rejected · ' + label : '200 OK';
       el('p3-payload-type').textContent = label;
-      el('p3-embeddings-line').textContent = '"embeddings": ' + (variant==='null' ? 'null' : '[0.182, -0.429, … ' + (variant==='dim'?64:128) + ' items]');
-      el('p3-extra-line').hidden = variant!=='extra';
+      el('p3-embeddings-line').textContent =
+        '"embeddings": ' + (variant === 'null' ? 'null' : '[0.182, -0.429, … ' + (variant === 'dim' ? 64 : 128) + ' items]');
+      el('p3-extra-line').hidden = variant !== 'extra';
       el('p3-eval-latency').textContent = 'Example latency ' + latency + ' ms';
-      el('p3-response-code').textContent = error ? 'ValidationError · ' + error : '200 OK · Schema check passed';
+      el('p3-response-code').textContent = error ? '422 ValidationError · ' + error : '200 OK · Schema check passed';
     };
   }
 </script>
 
 <style>
-  #principles { position:relative; background:var(--paper); padding-bottom:clamp(4rem,8vw,8rem) }
-  #principles-stage-card { border-top:1px solid }
-  header,.readout,.links,.controls { display:flex; flex-wrap:wrap; gap:.6rem 1rem; align-items:center }
-  header,.readout { justify-content:space-between }
-  header { padding-block:clamp(1.25rem,2vw,2rem) }
-  h2 { font-size:clamp(2rem,3.4vw,3.375rem); letter-spacing:-.06em; line-height:1.15 }
-  header span,[role=tab] span,.readout,.result,#p1-callout,#stage-scanline-laser { font:var(--text-code)/1.5 var(--font-mono) }
-  [role=tablist] { display:grid; grid-template-columns:repeat(3,1fr); border-block:1px solid var(--rule) }
-  button,a { cursor:pointer; min-height:44px; transition:color var(--motion-fast) }
-  [role=tab] { display:flex; align-items:center; text-align:left; gap:1rem; min-height:64px; letter-spacing:-.025em; font-size:clamp(1.1rem,1.5vw,1.375rem) }
-  [role=tab] span { color:var(--muted) }
-  [role=tab]:hover,[aria-selected=true],a:hover { color:var(--accent-ink) }
-  #principles-progress-bar { height:2px; width:calc(100% / 3); margin-top:-2px; background:var(--color-accent); transition:transform var(--motion-fast) }
-  [role=tabpanel]:not([hidden]) { display:grid; grid-template-columns:40% minmax(0,1fr); gap:7%; padding-top:clamp(1.75rem,3vw,3rem); align-items:start }
-  h3 { max-width:20ch; font-size:clamp(2rem,3vw,2.875rem); letter-spacing:-.055em; line-height:1.08; text-wrap:balance }
-  .text p { font-size:clamp(1rem,1.23vw,1.125rem); color:var(--muted); line-height:1.5; margin-top:1.1rem; max-width:47ch }
-  .links { margin-top:1rem; column-gap:1.5rem }
-  a { display:inline-flex; align-items:center; font-weight:500 }
-  .demo { background:var(--ink); color:var(--paper); padding:clamp(1rem,2.25vw,2rem); display:grid; gap:1rem; grid-template-columns:minmax(0,1fr); --status:#bcdfba }
-  .fault .demo { --status:#ff9a76 }
-  .demo p { max-width:58ch; line-height:1.4 }
-  .readout { color:var(--color-neutral-200); text-transform:uppercase }
-  output,.result { color:var(--status) }
-  i { display:inline-block; width:.55rem; height:.55rem; background:currentColor; margin-right:.5rem }
-  .controls { gap:.5rem }
-  .controls button { padding:0 1rem; border:1px solid #88877f; font-size:.9375rem }
-  .controls button:is(:hover,:focus-visible) { background:var(--paper); color:var(--ink) }
-  input { width:100%; accent-color:var(--color-accent); cursor:pointer; height:2rem; margin-block:-.5rem }
-  #stage-scanline-laser { position:relative; height:2.75rem; margin-top:.4rem }
-  #stage-scanline-laser div { position:absolute; inset-block:0 }
-  #p1-train-bar { left:0; width:var(--cutoff); background:var(--color-accent) }
-  #p1-embargo-bar { left:var(--cutoff) }
-  #p1-eval-bar { left:var(--eval-start); right:0; background:var(--paper) }
-  #p1-overlap-bar { left:var(--eval-start); background:repeating-linear-gradient(135deg,var(--color-accent) 0 4px,var(--ink) 4px 7px) }
-  .result { border-top:1px solid #62615b; padding-top:1rem; white-space:pre-wrap; overflow-wrap:anywhere }
-  strong { margin-right:.6rem }
-  #p2-terminal-lines,pre { font:.8125rem/1.6 var(--font-mono); padding:1rem; background:#0d0d0b; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--color-neutral-200) }
-  #p2-terminal-lines { height:8rem; overflow:auto }
-  #p3-extra-line { color:var(--status) }
-  @media(min-width:64rem) and (min-height:50rem) and (prefers-reduced-motion:no-preference){
-    #principles { height:235vh }
-    #principles-stage-card { position:sticky; top:var(--header-height) }
+  #principles {
+    position: relative;
+    background: var(--paper);
+    color: var(--ink);
   }
-  @media(max-width:59rem){
-    [role=tabpanel]:not([hidden]) { grid-template-columns:1fr; gap:1rem }
-    .text p,h3 { max-width:60ch }
+
+  .principles-pin-in {
+    background: var(--paper);
+    padding-block: clamp(3rem, 6vw, 5.5rem);
   }
-  @media(max-width:45rem){
-    h2 { font-size:clamp(1.55rem,8vw,2rem) }
-    header span { display:none }
-    [role=tab] { flex-direction:column; align-items:start; justify-content:center; gap:.25rem; font-size:clamp(.78rem,3.6vw,1rem) }
-    h3 { font-size:1.8rem }
-    .controls button { padding:0 .6rem; font-size:.875rem }
+
+  .principles-frame {
+    border-top: 1px solid var(--ink);
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1rem;
+    padding-block: clamp(1.25rem, 2.2vw, 1.85rem);
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font: var(--text-code)/1.4 var(--font-mono);
+    text-transform: uppercase;
+    color: var(--accent-ink);
+    margin-bottom: 0.35rem;
+  }
+
+  .eyebrow::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    background: var(--color-accent);
+  }
+
+  h2 {
+    font-size: clamp(2rem, 3.25vw, 3.125rem);
+    letter-spacing: -0.06em;
+    line-height: 1.08;
+  }
+
+  .head-meta {
+    display: flex;
+    align-items: center;
+    gap: 1.15rem;
+  }
+
+  .scroll-hint {
+    display: none;
+    font: 0.6875rem/1.4 var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    transition: opacity 260ms ease;
+  }
+
+  .scroll-hint span {
+    color: var(--accent-ink);
+  }
+
+  .step-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.35rem 0.68rem;
+    background: var(--ink);
+    color: var(--paper);
+    font: 0.6875rem/1 var(--font-mono);
+    letter-spacing: 0.06em;
+  }
+
+  /* Top Architectural Step Rail */
+  [role='tablist'] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-block: 1px solid var(--rule);
+  }
+
+  button,
+  a {
+    cursor: pointer;
+    min-height: 44px;
+    transition: color var(--motion-fast), background-color var(--motion-fast), border-color var(--motion-fast);
+  }
+
+  [role='tab'] {
+    display: flex;
+    align-items: center;
+    text-align: left;
+    gap: 0.9rem;
+    padding: 0.95rem 1rem;
+    border-right: 1px solid var(--rule);
+    background: transparent;
+  }
+
+  [role='tab']:last-child {
+    border-right: 0;
+  }
+
+  [role='tab']:hover {
+    background: rgba(25, 25, 21, 0.025);
+  }
+
+  [role='tab'][aria-selected='true'] {
+    background: rgba(25, 25, 21, 0.04);
+  }
+
+  .tab-num {
+    font: 0.75rem/1 var(--font-mono);
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+
+  [aria-selected='true'] .tab-num {
+    color: var(--accent-ink);
+  }
+
+  .tab-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+
+  .tab-name {
+    font-size: clamp(0.95rem, 1.3vw, 1.15rem);
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    color: var(--muted);
+    line-height: 1.2;
+  }
+
+  [aria-selected='true'] .tab-name,
+  [role='tab']:hover .tab-name {
+    color: var(--ink);
+  }
+
+  .tab-tag {
+    font: 0.625rem/1.3 var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-neutral);
+  }
+
+  [aria-selected='true'] .tab-tag {
+    color: var(--accent-ink);
+  }
+
+  /* Continuous FreeHand-style Scroll Progress Rail */
+  .progress-track {
+    position: relative;
+    height: 3px;
+    width: 100%;
+    background: rgba(204, 202, 194, 0.45);
+    overflow: hidden;
+  }
+
+  #principles-progress-bar {
+    position: absolute;
+    inset: 0;
+    background: var(--color-accent);
+    transform-origin: left center;
+    transform: scaleX(0.03);
+    will-change: transform;
+  }
+
+  /* Split-Stage Content */
+  .principle-panel:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
+    gap: clamp(2rem, 4.5vw, 4rem);
+    padding-top: clamp(1.75rem, 3.2vh, 2.75rem);
+    align-items: start;
+  }
+
+  .principle-panel.is-entering {
+    animation: principle-swap 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @keyframes principle-swap {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Left Editorial Column */
+  .editorial-col {
+    display: flex;
+    flex-direction: column;
+    gap: 1.05rem;
+  }
+
+  .index-row {
+    display: flex;
+    align-items: baseline;
+    gap: 0.85rem;
+  }
+
+  .big-index {
+    font: 500 clamp(2.4rem, 3.6vw, 3.35rem)/0.88 var(--font-mono);
+    letter-spacing: -0.05em;
+    color: rgba(255, 82, 27, 0.22);
+    user-select: none;
+  }
+
+  .principle-kicker {
+    font: 0.6875rem/1.4 var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--accent-ink);
+  }
+
+  h3 {
+    max-width: 18ch;
+    font-size: clamp(1.85rem, 2.7vw, 2.55rem);
+    letter-spacing: -0.05em;
+    line-height: 1.08;
+    text-wrap: balance;
+  }
+
+  .why {
+    font-size: clamp(0.975rem, 1.15vw, 1.0625rem);
+    color: var(--muted);
+    line-height: 1.52;
+    max-width: 44ch;
+  }
+
+  .evidence-callout {
+    border-left: 2px solid var(--color-accent);
+    background: rgba(25, 25, 21, 0.038);
+    padding: 0.8rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .callout-label {
+    font: 0.625rem/1.3 var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent-ink);
+  }
+
+  .evidence-callout p {
+    font-size: 0.9rem;
+    line-height: 1.48;
+    color: var(--ink);
+    max-width: 46ch;
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.65rem;
+    margin-top: 0.25rem;
+  }
+
+  .links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+
+  .links a.accent-link {
+    color: var(--accent-ink);
+  }
+
+  .links a span {
+    color: var(--accent-ink);
+    transition: transform var(--motion-fast);
+  }
+
+  .links a:hover {
+    color: var(--accent-ink);
+  }
+
+  .links a:hover span {
+    transform: translate(2px, -2px);
+  }
+
+  /* Right Studio Precision Instrument Deck (#111110 + Dot Grid) */
+  .demo {
+    position: relative;
+    background-color: #111110;
+    background-image: radial-gradient(circle, rgba(248, 247, 242, 0.13) 1px, transparent 1px);
+    background-size: 30px 30px;
+    background-position: 14px 14px;
+    border: 1px solid rgba(248, 247, 242, 0.12);
+    box-shadow: 0 22px 48px rgba(10, 10, 8, 0.22);
+    color: var(--paper);
+    padding: clamp(1.15rem, 2.2vw, 1.75rem);
+    display: grid;
+    gap: 1.05rem;
+    grid-template-columns: minmax(0, 1fr);
+    --status: #bcdfba;
+    --status-bg: rgba(188, 223, 186, 0.12);
+    --status-border: rgba(188, 223, 186, 0.34);
+  }
+
+  .fault .demo {
+    --status: #ff9a76;
+    --status-bg: rgba(255, 154, 118, 0.13);
+    --status-border: rgba(255, 154, 118, 0.38);
+  }
+
+  .demo-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid rgba(248, 247, 242, 0.1);
+  }
+
+  .sim-id {
+    font: 0.6875rem/1.4 var(--font-mono);
+    letter-spacing: 0.05em;
+    color: var(--color-neutral);
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.28rem 0.7rem;
+    border-radius: 999px;
+    background: var(--status-bg);
+    border: 1px solid var(--status-border);
+    font: 0.65rem/1.2 var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--status);
+  }
+
+  .status-pill i {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .task-desc {
+    font-size: 0.875rem;
+    line-height: 1.48;
+    color: var(--color-neutral);
+    max-width: 60ch;
+  }
+
+  .readout {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    font: 0.6875rem/1.4 var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-neutral-200);
+  }
+
+  .accent-status {
+    color: var(--status);
+  }
+
+  /* Custom Swiss Range Slider */
+  .slider-block {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  #p1-time-slider {
+    --slider-pct: 41.6%;
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 22px;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  #p1-time-slider::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(
+      to right,
+      var(--color-accent) 0%,
+      var(--color-accent) var(--slider-pct),
+      #2a2a26 var(--slider-pct),
+      #2a2a26 100%
+    );
+  }
+
+  #p1-time-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 18px;
+    margin-top: -7px;
+    border-radius: 2px;
+    background: var(--paper);
+    border: 2px solid var(--color-accent);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    transition: transform 140ms ease;
+  }
+
+  #p1-time-slider:hover::-webkit-slider-thumb {
+    transform: scale(1.1);
+  }
+
+  #p1-time-slider::-moz-range-track {
+    height: 4px;
+    border-radius: 2px;
+    background: #2a2a26;
+  }
+
+  #p1-time-slider::-moz-range-progress {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--color-accent);
+  }
+
+  #p1-time-slider::-moz-range-thumb {
+    width: 14px;
+    height: 18px;
+    border-radius: 2px;
+    background: var(--paper);
+    border: 2px solid var(--color-accent);
+  }
+
+  /* Segmented Studio Controls */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .controls button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 36px;
+    padding: 0.4rem 0.85rem;
+    border-radius: 4px;
+    background: #1a1a18;
+    border: 1px solid rgba(248, 247, 242, 0.2);
+    color: var(--paper);
+    font: 0.72rem/1.2 var(--font-mono);
+    letter-spacing: 0.02em;
+  }
+
+  .controls button small {
+    font-size: 0.625rem;
+    color: var(--color-neutral);
+  }
+
+  .controls button:hover {
+    border-color: rgba(248, 247, 242, 0.5);
+    background: #22221f;
+  }
+
+  .controls button.is-active {
+    background: var(--paper);
+    border-color: var(--paper);
+    color: var(--ink);
+  }
+
+  .controls button.is-active small {
+    color: var(--muted);
+  }
+
+  /* Panel 01 Visual Timeline + Tick Scale */
+  .timeline-block {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .timeline-legend {
+    font-size: 0.625rem;
+  }
+
+  .legend-train {
+    color: var(--color-accent);
+  }
+
+  .legend-buffer {
+    color: var(--color-neutral);
+  }
+
+  .legend-eval {
+    color: var(--paper);
+  }
+
+  #stage-scanline-laser {
+    position: relative;
+    height: 2.35rem;
+    border-radius: 3px;
+    background: #191916;
+    border: 1px solid #383833;
+    overflow: hidden;
+  }
+
+  #stage-scanline-laser div {
+    position: absolute;
+    inset-block: 0;
+  }
+
+  #p1-train-bar {
+    left: 0;
+    width: var(--cutoff);
+    background: var(--color-accent);
+  }
+
+  #p1-embargo-bar {
+    left: var(--cutoff);
+    background: repeating-linear-gradient(135deg, rgba(170, 169, 161, 0.14) 0 1px, transparent 1px 8px);
+  }
+
+  #p1-eval-bar {
+    left: var(--eval-start);
+    right: 0;
+    background: var(--paper);
+  }
+
+  #p1-overlap-bar {
+    left: var(--eval-start);
+    background: repeating-linear-gradient(135deg, var(--color-accent) 0 5px, #191915 5px 9px);
+  }
+
+  .cutoff-marker {
+    left: var(--cutoff);
+    width: 2px;
+    background: var(--color-accent);
+    z-index: 2;
+  }
+
+  .eval-marker {
+    left: var(--eval-start);
+    width: 1px;
+    border-left: 1px dashed rgba(248, 247, 242, 0.65);
+    z-index: 2;
+  }
+
+  .tick-scale {
+    display: flex;
+    justify-content: space-between;
+    font: 0.5625rem/1 var(--font-mono);
+    color: var(--color-neutral);
+  }
+
+  /* Recessed Studio Terminal & JSON Shell */
+  .terminal-shell {
+    background: #0a0a09;
+    border: 1px solid rgba(248, 247, 242, 0.12);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .terminal-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.45rem 0.85rem;
+    background: rgba(248, 247, 242, 0.03);
+    border-bottom: 1px solid rgba(248, 247, 242, 0.08);
+    font: 0.625rem/1.3 var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-neutral);
+  }
+
+  #p2-terminal-lines,
+  pre {
+    font: 0.78rem/1.65 var(--font-mono);
+    padding: 0.85rem 1rem;
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--color-neutral-200);
+  }
+
+  #p2-terminal-lines {
+    height: 8.5rem;
+    overflow: auto;
+  }
+
+  #p2-terminal-lines :global(.log-prompt) {
+    color: var(--color-accent);
+    margin-right: 0.35rem;
+  }
+
+  pre .ln {
+    display: inline-block;
+    width: 1.75rem;
+    color: #575650;
+    user-select: none;
+  }
+
+  #p3-extra-line {
+    color: var(--status);
+  }
+
+  /* Assertion / Telemetry Footer Bar */
+  .result-terminal {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding: 0.68rem 0.9rem;
+    border-radius: 4px;
+    background: #0a0a09;
+    border: 1px solid var(--status-border);
+    font: 0.72rem/1.4 var(--font-mono);
+  }
+
+  .result {
+    color: var(--status);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .result strong {
+    margin-inline: 0.35rem 0.55rem;
+  }
+
+  #p1-callout,
+  .meta-pill {
+    font: 0.625rem/1.3 var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-neutral);
+  }
+
+  /* FreeHand-derived Native Sticky Runway (Desktop >= 1024px & height >= 736px) */
+  @media (min-width: 64rem) and (min-height: 46rem) and (prefers-reduced-motion: no-preference) {
+    .principles-pin {
+      height: 320vh;
+    }
+    .principles-pin-in {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding-top: calc(var(--header-height) + clamp(1rem, 2vh, 1.75rem));
+      padding-bottom: clamp(1.25rem, 2.5vh, 2rem);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .scroll-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+  }
+
+  @media (max-width: 59rem) {
+    .principle-panel:not([hidden]) {
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+    }
+    .why,
+    h3 {
+      max-width: 60ch;
+    }
+  }
+
+  @media (max-width: 45rem) {
+    h2 {
+      font-size: clamp(1.6rem, 8vw, 2.1rem);
+    }
+    [role='tab'] {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.35rem;
+      padding: 0.75rem 0.65rem;
+    }
+    .tab-tag {
+      display: none;
+    }
+    .tab-name {
+      font-size: clamp(0.8rem, 3.4vw, 0.95rem);
+    }
+    h3 {
+      font-size: 1.7rem;
+    }
+    .controls button {
+      padding: 0.35rem 0.65rem;
+      font-size: 0.68rem;
+    }
   }
 </style>

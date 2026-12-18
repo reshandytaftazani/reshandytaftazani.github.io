@@ -2,21 +2,25 @@
 const arena = '/projects/modelarena/';
 const experiments = [
   {
+    id: 'vram',
     topic: 'Memory Allocation', name: 'VRAM Simulator',
     description: 'Step through a training run and see how four agents share GPU memory as their losses change.',
     links: [['Run simulator', arena + '#interactive-simulator']],
   },
   {
+    id: 'roofline',
     topic: 'Hardware Performance', name: 'Roofline Model',
     description: 'Change batch size and precision to see when memory bandwidth limits GPU performance.',
     links: [['Explore limits', arena + '#hardware-roofline']],
   },
   {
+    id: 'temporal',
     topic: 'Data Integrity', name: 'Temporal Splitter',
     description: 'Move the training cutoff and see how overlapping labels can leak future data into a backtest.',
     links: [['Adjust split', '/notes/eliminating-lookahead-bias/#interactive-simulator']],
   },
   {
+    id: 'dag',
     topic: 'System Architecture', name: 'Architecture Explorer',
     description: 'Trace a request through six nodes. Both case studies use the same example pipeline.',
     links: [['ModelArena', arena + '#architecture-dag'], ['Finance Tracker', '/projects/finance-tracker/#architecture-dag']],
@@ -29,55 +33,68 @@ const experiments = [
     <p>These simulations use illustrative data. For measured results, see the project evidence.</p>
   </header>
   <div class="instruments">
-    {experiments.map(({topic, name, description, links}, index) => (
-      <article>
-        <div class="topic"><span>{String(index + 1).padStart(2, '0')}</span>{topic}</div>
-        <svg viewBox="0 0 240 112" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
-          {index === 0 && (
-            <g stroke="var(--paper)" stroke-width="2">
-              {[60,78,96,114].map((width,i) => (
-                <g transform={`translate(0 ${14+i*22})`}>
-                  <rect width={width} height="18" fill="var(--color-accent)" />
-                  <rect x={width} width={60-i*3} height="18" fill="currentColor" />
-                  <rect x={width+60-i*3} width={60-i*6} height="18" fill="var(--muted)" />
-                  <rect x={width+120-i*9} width={120-width+i*9} height="18" fill="var(--rule)" />
+    {experiments.map(({id, topic, name, description, links}, index) => (
+      <article class="lab-card" data-lab-card={id}>
+        <div class="topic">
+          <div class="topic-label"><span>{String(index + 1).padStart(2, '0')}</span>{topic}</div>
+          <span class="pulse-dot" aria-hidden="true"></span>
+        </div>
+        <div class="diagram-stage">
+          <svg viewBox="0 0 240 112" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" class={`lab-svg lab-svg--${id}`}>
+            {index === 0 && (
+              <>
+                <g stroke="var(--paper)" stroke-width="2" data-vram-rows>
+                  {[60,78,96,114].map((width,i) => (
+                    <g transform={`translate(0 ${14+i*22})`} data-vram-row={i}>
+                      <rect data-seg="0" x="0" width={width} height="18" fill="var(--color-accent)" />
+                      <rect data-seg="1" x={width} width={60-i*3} height="18" fill="currentColor" />
+                      <rect data-seg="2" x={width+60-i*3} width={60-i*6} height="18" fill="var(--muted)" />
+                      <rect data-seg="3" x={width+120-i*9} width={120-width+i*9} height="18" fill="var(--rule)" />
+                    </g>
+                  ))}
                 </g>
-              ))}
-            </g>
-          )}
-          {index === 1 && (
-            <>
-              <path stroke="var(--rule)" d="M8 20H236M8 46H236M8 72H236M64 8V98M120 8V98M176 8V98M232 8V98"/>
-              <path d="M8 6V98H238"/>
-              <path d="M8 98L120 20H236" stroke-width="3"/>
-              <path stroke="var(--color-accent)" stroke-dasharray="4 3" d="M8 46H83V98"/>
-              <circle cx="83" cy="46" r="6" fill="var(--color-accent)" stroke="none"/>
-            </>
-          )}
-          {index === 2 && (
-            <>
-              <path d="M0 86H240M0 26H240" stroke="var(--rule)"/>
-              {Array.from({length:20},(_,i) => (
-                <path d={`M${6+i*12} 36v40`} stroke-width="9"
-                  stroke={i>=10 && i<14 ? 'var(--color-accent)' : i>=6 && i<16 ? 'var(--rule)' : 'currentColor'}/>
-              ))}
-              <path d="M72 13V99M192 13V99" stroke-dasharray="4 3"/>
-              <path d="M120 17V95M168 17V95" stroke="var(--color-accent)"/>
-            </>
-          )}
-          {index === 3 && (
-            <>
-              <path d="M14 49H226M226 63V91H14V63" stroke-dasharray="4 3"/>
-              <path d="M20 80l-6-6-6 6"/>
-              {Array.from({length:6},(_,i) => (
-                <g transform={`translate(${2+i*42} 32)`}>
-                  <rect width="24" height="34" fill={i===2?'var(--color-accent)':'var(--paper)'}/>
-                  <path d="M0 10H24M6 18H18M6 24H13"/>
-                </g>
-              ))}
-            </>
-          )}
-        </svg>
+                <line data-vram-scan x1="96" y1="6" x2="96" y2="106" stroke="var(--color-accent)" stroke-width="1.5" stroke-dasharray="3 3" opacity="0" />
+              </>
+            )}
+            {index === 1 && (
+              <>
+                <path stroke="var(--rule)" d="M8 20H236M8 46H236M8 72H236M64 8V98M120 8V98M176 8V98M232 8V98"/>
+                <path d="M8 6V98H238"/>
+                <path d="M8 98L120 20H236" stroke-width="3"/>
+                <path data-roof-trail d="M8 98L83 46" stroke="var(--color-accent)" stroke-width="3" opacity="0.35"/>
+                <path data-roof-guide stroke="var(--color-accent)" stroke-dasharray="4 3" d="M8 46H83V98"/>
+                <circle data-roof-halo cx="83" cy="46" r="11" fill="var(--color-accent)" fill-opacity="0" stroke="none"/>
+                <circle data-roof-dot cx="83" cy="46" r="6" fill="var(--color-accent)" stroke="none"/>
+              </>
+            )}
+            {index === 2 && (
+              <>
+                <path d="M0 86H240M0 26H240" stroke="var(--rule)"/>
+                <rect data-temp-band x="120" y="26" width="48" height="60" fill="var(--color-accent)" fill-opacity="0" stroke="none"/>
+                {Array.from({length:20},(_,i) => (
+                  <path data-temp-bar={i} d={`M${6+i*12} 36v40`} stroke-width="9"
+                    stroke={i>=10 && i<14 ? 'var(--color-accent)' : i>=6 && i<16 ? 'var(--rule)' : 'currentColor'}/>
+                ))}
+                <path data-temp-outer d="M72 13V99M192 13V99" stroke-dasharray="4 3"/>
+                <path data-temp-inner d="M120 17V95M168 17V95" stroke="var(--color-accent)" stroke-width="1.75"/>
+              </>
+            )}
+            {index === 3 && (
+              <>
+                <path class="dag-loop" d="M14 49H226M226 63V91H14V63" stroke-dasharray="4 3"/>
+                <path data-dag-progress d="M14 49H98" stroke="var(--color-accent)" stroke-width="2.25" opacity="0"/>
+                <path d="M20 80l-6-6-6 6"/>
+                {Array.from({length:6},(_,i) => (
+                  <g transform={`translate(${2+i*42} 32)`} data-dag-node={i}>
+                    <rect data-dag-box width="24" height="34" fill={i===2?'var(--color-accent)':'var(--paper)'}/>
+                    <path d="M0 10H24M6 18H18M6 24H13"/>
+                  </g>
+                ))}
+                <circle data-dag-packet cx="98" cy="49" r="4.5" fill="var(--color-accent)" stroke="var(--paper)" stroke-width="1.5" opacity="0"/>
+              </>
+            )}
+          </svg>
+        </div>
         <h3>{name}</h3>
         <p>{description}</p>
         <div class="targets">
@@ -90,6 +107,233 @@ const experiments = [
   </div>
 </section>
 
+<script>
+  const labRoot = document.getElementById('lab');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  if (labRoot) {
+    const cards = labRoot.querySelectorAll<HTMLElement>('[data-lab-card]');
+
+    cards.forEach((card) => {
+      const type = card.dataset.labCard;
+      let rafId = 0;
+      let startTime = 0;
+      let active = false;
+
+      // 01: VRAM Simulator — live multi-agent GPU memory rebalancing + scanning cursor
+      const vramRows = Array.from(card.querySelectorAll<SVGGElement>('[data-vram-row]'));
+      const vramScan = card.querySelector<SVGLineElement>('[data-vram-scan]');
+      const vramBase = [60, 78, 96, 114];
+      const setVramFrame = (t: number, hoverMix: number) => {
+        const phases = [0, 1.55, 3.1, 4.65];
+        vramRows.forEach((row, i) => {
+          const segs = row.querySelectorAll<SVGRectElement>('[data-seg]');
+          if (segs.length < 4) return;
+          const wave = Math.sin(t * 2.1 + phases[i]) * 28 + Math.cos(t * 1.15 - i * 0.9) * 14;
+          const w0 = Math.max(26, Math.min(148, vramBase[i] + wave * hoverMix));
+          const w1 = Math.max(26, 60 - i * 3 + Math.sin(t * 1.7 + i * 1.2) * 12 * hoverMix);
+          const w2 = Math.max(20, 60 - i * 6 + Math.cos(t * 2.3 + i) * 10 * hoverMix);
+          const w3 = Math.max(8, 240 - (w0 + w1 + w2));
+          segs[0].setAttribute('x', '0');
+          segs[0].setAttribute('width', w0.toFixed(1));
+          segs[1].setAttribute('x', w0.toFixed(1));
+          segs[1].setAttribute('width', w1.toFixed(1));
+          segs[2].setAttribute('x', (w0 + w1).toFixed(1));
+          segs[2].setAttribute('width', w2.toFixed(1));
+          segs[3].setAttribute('x', (w0 + w1 + w2).toFixed(1));
+          segs[3].setAttribute('width', w3.toFixed(1));
+        });
+        if (vramScan) {
+          const sx = 32 + ((Math.sin(t * 1.65 - 0.6) + 1) * 0.5) * 176;
+          vramScan.setAttribute('x1', sx.toFixed(1));
+          vramScan.setAttribute('x2', sx.toFixed(1));
+          vramScan.setAttribute('opacity', (0.85 * hoverMix).toFixed(2));
+        }
+      };
+
+      // 02: Roofline Model — operating point glides along slope up onto compute ceiling
+      const roofDot = card.querySelector<SVGCircleElement>('[data-roof-dot]');
+      const roofHalo = card.querySelector<SVGCircleElement>('[data-roof-halo]');
+      const roofGuide = card.querySelector<SVGPathElement>('[data-roof-guide]');
+      const roofTrail = card.querySelector<SVGPathElement>('[data-roof-trail]');
+      const setRoofFrame = (t: number, hoverMix: number) => {
+        if (!roofDot || !roofHalo || !roofGuide || !roofTrail) return;
+        // u in [0, 1]: 0..0.48 climbs memory-bound slope (8,98 -> 120,20), 0.48..1.0 runs along compute ceiling (120,20 -> 216,20)
+        const baseU = 0.32;
+        const oscU = 0.16 + ((Math.sin(t * 1.65 - 0.8) + 1) * 0.5) * 0.78;
+        const u = baseU + (oscU - baseU) * hoverMix;
+        let x: number;
+        let y: number;
+        let trailD: string;
+        if (u <= 0.5) {
+          const s = u / 0.5;
+          x = 8 + (120 - 8) * s;
+          y = 98 + (20 - 98) * s;
+          trailD = `M8 98L${x.toFixed(1)} ${y.toFixed(1)}`;
+        } else {
+          const s = (u - 0.5) / 0.5;
+          x = 120 + (216 - 120) * s;
+          y = 20;
+          trailD = `M8 98L120 20H${x.toFixed(1)}`;
+        }
+        roofDot.setAttribute('cx', x.toFixed(1));
+        roofDot.setAttribute('cy', y.toFixed(1));
+        roofHalo.setAttribute('cx', x.toFixed(1));
+        roofHalo.setAttribute('cy', y.toFixed(1));
+        const pulseR = 9 + ((Math.sin(t * 4.5) + 1) * 0.5) * 5;
+        roofHalo.setAttribute('r', pulseR.toFixed(1));
+        roofHalo.setAttribute('fill-opacity', (0.24 * hoverMix).toFixed(2));
+        roofGuide.setAttribute('d', `M8 ${y.toFixed(1)}H${x.toFixed(1)}V98`);
+        roofTrail.setAttribute('d', trailD);
+        roofTrail.setAttribute('opacity', (0.35 + 0.35 * hoverMix).toFixed(2));
+      };
+
+      // 03: Temporal Splitter — sliding cutoff & embargo window dynamically recoloring bars
+      const tempBars = Array.from(card.querySelectorAll<SVGPathElement>('[data-temp-bar]'));
+      const tempBand = card.querySelector<SVGRectElement>('[data-temp-band]');
+      const tempInner = card.querySelector<SVGPathElement>('[data-temp-inner]');
+      const tempOuter = card.querySelector<SVGPathElement>('[data-temp-outer]');
+      const setTemporalFrame = (t: number, hoverMix: number) => {
+        if (!tempBand || !tempInner || !tempOuter) return;
+        const shift = Math.sin(t * 1.75) * 44 * hoverMix;
+        const inL = 120 + shift;
+        const inR = 168 + shift;
+        const outL = Math.max(12, 72 + shift);
+        const outR = Math.min(228, 192 + shift);
+
+        tempBand.setAttribute('x', inL.toFixed(1));
+        tempBand.setAttribute('width', (inR - inL).toFixed(1));
+        tempBand.setAttribute('fill-opacity', (0.14 * hoverMix).toFixed(2));
+        tempInner.setAttribute('d', `M${inL.toFixed(1)} 17V95M${inR.toFixed(1)} 17V95`);
+        tempOuter.setAttribute('d', `M${outL.toFixed(1)} 13V99M${outR.toFixed(1)} 13V99`);
+
+        tempBars.forEach((bar, i) => {
+          const cx = 6 + i * 12;
+          let color = 'currentColor';
+          if (cx >= inL && cx <= inR) color = 'var(--color-accent)';
+          else if (cx >= outL && cx <= outR) color = 'var(--rule)';
+          bar.setAttribute('stroke', color);
+        });
+      };
+
+      // 04: Architecture Explorer — packet tracing 6 nodes + feedback loop with sequential lighting
+      const dagNodes = Array.from(card.querySelectorAll<SVGGElement>('[data-dag-node]'));
+      const dagBoxes = dagNodes.map((n) => n.querySelector<SVGRectElement>('[data-dag-box]'));
+      const dagPacket = card.querySelector<SVGCircleElement>('[data-dag-packet]');
+      const dagProgress = card.querySelector<SVGPathElement>('[data-dag-progress]');
+      const setDagFrame = (t: number, hoverMix: number) => {
+        if (!dagPacket || !dagProgress) return;
+        if (hoverMix < 0.02) {
+          dagPacket.setAttribute('opacity', '0');
+          dagProgress.setAttribute('opacity', '0');
+          dagBoxes.forEach((box, i) => {
+            box?.setAttribute('fill', i === 2 ? 'var(--color-accent)' : 'var(--paper)');
+            box?.setAttribute('stroke', 'currentColor');
+          });
+          return;
+        }
+        // 3.2s cycle: 0..0.68 travels forward 14 -> 226 at y=49, 0.68..1.0 loops back via y=91
+        const cycle = (t * 0.34) % 1;
+        let px: number;
+        let py: number;
+        let activeIdx = -1;
+
+        if (cycle < 0.68) {
+          const f = cycle / 0.68;
+          px = 14 + (226 - 14) * f;
+          py = 49;
+          activeIdx = Math.min(5, Math.floor(f * 6));
+          dagProgress.setAttribute('d', `M14 49H${px.toFixed(1)}`);
+          dagProgress.setAttribute('opacity', (0.9 * hoverMix).toFixed(2));
+        } else {
+          const b = (cycle - 0.68) / 0.32;
+          if (b < 0.14) {
+            px = 226;
+            py = 49 + (91 - 49) * (b / 0.14);
+          } else if (b < 0.86) {
+            px = 226 - (226 - 14) * ((b - 0.14) / 0.72);
+            py = 91;
+          } else {
+            px = 14;
+            py = 91 - (91 - 49) * ((b - 0.86) / 0.14);
+          }
+          dagProgress.setAttribute('opacity', (0.25 * hoverMix).toFixed(2));
+        }
+
+        dagPacket.setAttribute('cx', px.toFixed(1));
+        dagPacket.setAttribute('cy', py.toFixed(1));
+        dagPacket.setAttribute('opacity', hoverMix.toFixed(2));
+
+        dagBoxes.forEach((box, i) => {
+          if (!box) return;
+          if (i === activeIdx) {
+            box.setAttribute('fill', 'var(--color-accent)');
+            box.setAttribute('stroke', 'currentColor');
+          } else if (activeIdx > -1 && i === activeIdx - 1) {
+            box.setAttribute('fill', 'var(--paper)');
+            box.setAttribute('stroke', 'var(--color-accent)');
+          } else {
+            box.setAttribute('fill', 'var(--paper)');
+            box.setAttribute('stroke', 'currentColor');
+          }
+        });
+      };
+
+      const render = (t: number, mix: number) => {
+        if (type === 'vram') setVramFrame(t, mix);
+        else if (type === 'roofline') setRoofFrame(t, mix);
+        else if (type === 'temporal') setTemporalFrame(t, mix);
+        else if (type === 'dag') setDagFrame(t, mix);
+      };
+
+      let mix = 0;
+      const step = (now: number) => {
+        if (!startTime) startTime = now;
+        const elapsed = (now - startTime) / 1000;
+        const target = active ? 1 : 0;
+        mix += (target - mix) * (active ? 0.14 : 0.16);
+        if (!active && mix < 0.01) {
+          mix = 0;
+          render(0, 0);
+          rafId = 0;
+          startTime = 0;
+          return;
+        }
+        render(elapsed, mix);
+        rafId = requestAnimationFrame(step);
+      };
+
+      const start = () => {
+        if (reducedMotion.matches) return;
+        active = true;
+        card.dataset.animating = 'true';
+        if (!rafId) rafId = requestAnimationFrame(step);
+      };
+
+      const stop = () => {
+        active = false;
+        card.dataset.animating = 'false';
+      };
+
+      card.addEventListener('pointerenter', (e) => {
+        if (e.pointerType === 'mouse') start();
+      });
+      card.addEventListener('pointerleave', stop);
+      card.addEventListener('focusin', start);
+      card.addEventListener('focusout', (e) => {
+        if (!card.contains(e.relatedTarget as Node | null)) stop();
+      });
+      reducedMotion.addEventListener('change', () => {
+        if (reducedMotion.matches) {
+          stop();
+          mix = 0;
+          render(0, 0);
+        }
+      });
+    });
+  }
+</script>
+
 <style>
   #lab { position:relative; background:var(--paper); color:var(--ink); padding-bottom:clamp(4rem,8vw,8rem) }
   header { display:flex; justify-content:space-between; align-items:center; gap:1rem; padding-block:clamp(1.25rem,2vw,2rem); border-top:1px solid }
@@ -97,11 +341,72 @@ const experiments = [
   header p { max-width:24rem; font-size:.9375rem }
   p { color:var(--muted); line-height:1.45 }
   .instruments { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); column-gap:3%; border-bottom:1px solid var(--rule) }
-  article { display:flex; flex-direction:column; border-top:1px solid var(--rule); padding:1.25rem 0 1rem }
-  .topic { display:flex; gap:.65rem; font:var(--text-code) var(--font-mono); text-transform:uppercase }
-  .topic span { color:var(--accent-ink) }
-  svg { width:100%; height:clamp(7rem,10vw,9rem); margin:1.6rem auto; max-width:16rem }
-  h3 { font-size:clamp(1.45rem,1.95vw,1.8rem); letter-spacing:-.05em; line-height:1.15; margin-bottom:.65rem }
+
+  .lab-card {
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    border-top:1px solid var(--rule);
+    padding:1.25rem .75rem 1rem;
+    margin-inline:-.75rem;
+    transition:background-color 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .lab-card::before {
+    content:"";
+    position:absolute;
+    inset:-1px 0 auto 0;
+    height:2px;
+    background:var(--color-accent);
+    transform:scaleX(0);
+    transform-origin:left center;
+    transition:transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .lab-card:is(:hover,:focus-within,[data-animating="true"]) {
+    background-color:rgba(25,25,21,.028);
+  }
+  .lab-card:is(:hover,:focus-within,[data-animating="true"])::before {
+    transform:scaleX(1);
+  }
+
+  .topic { display:flex; align-items:center; justify-content:space-between; gap:.65rem; font:var(--text-code) var(--font-mono); text-transform:uppercase }
+  .topic-label { display:flex; gap:.65rem }
+  .topic-label span { color:var(--accent-ink) }
+
+  .pulse-dot {
+    width:7px;
+    height:7px;
+    border-radius:50%;
+    background:var(--color-accent);
+    opacity:0;
+    transform:scale(0.5);
+    transition:opacity 200ms ease, transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+    flex-shrink:0;
+  }
+  .lab-card:is(:hover,:focus-within,[data-animating="true"]) .pulse-dot {
+    opacity:1;
+    transform:scale(1);
+    animation:lab-pulse 1.6s ease-in-out infinite;
+  }
+
+  @keyframes lab-pulse {
+    0%, 100% { box-shadow:0 0 0 0 rgba(255,82,27,.45); }
+    50% { box-shadow:0 0 0 5px rgba(255,82,27,0); }
+  }
+
+  .diagram-stage { display:flex; align-items:center; justify-content:center }
+  svg { width:100%; height:clamp(7rem,10vw,9rem); margin:1.6rem auto; max-width:16rem; overflow:visible; transition:transform 280ms cubic-bezier(0.16, 1, 0.3, 1) }
+  .lab-card:is(:hover,:focus-within,[data-animating="true"]) svg { transform:translateY(-2px) }
+
+  .lab-card:is(:hover,:focus-within,[data-animating="true"]) .dag-loop {
+    animation:dag-dash 1.2s linear infinite;
+  }
+  @keyframes dag-dash {
+    from { stroke-dashoffset:0; }
+    to { stroke-dashoffset:-14; }
+  }
+
+  h3 { font-size:clamp(1.45rem,1.95vw,1.8rem); letter-spacing:-.05em; line-height:1.15; margin-bottom:.65rem; transition:color var(--motion-fast) }
+  .lab-card:is(:hover,:focus-within) h3 { color:var(--ink) }
   .targets { margin-top:auto; padding-top:1rem; display:flex; flex-wrap:wrap; column-gap:1rem }
   a { display:inline-flex; gap:.3rem; align-items:center; min-height:44px; font-size:.9375rem; font-weight:500 }
   a span { color:var(--accent-ink); transition:transform var(--motion-fast) }
@@ -117,11 +422,12 @@ const experiments = [
     header { display:block }
     h2 { font-size:clamp(1.55rem,8vw,2rem); margin-bottom:.6rem }
     .instruments { display:block }
-    article { display:grid; grid-template-columns:1fr 28%; padding-bottom:.65rem }
+    .lab-card { display:grid; grid-template-columns:1fr 28%; padding-bottom:.65rem; margin-inline:0; padding-inline:0 }
     .topic { align-self:center; gap:.45rem }
-    svg { margin:0; grid-column:2; grid-row:1/3; height:auto; align-self:center }
+    .diagram-stage { grid-column:2; grid-row:1/3; align-self:center }
+    svg { margin:0; height:auto }
     h3 { font-size:clamp(1.25rem,5.9vw,1.65rem); margin:.45rem 0 0 }
-    article p,.targets { grid-column:1/-1; padding-top:.6rem }
+    .lab-card p,.targets { grid-column:1/-1; padding-top:.6rem }
     .targets { padding-top:.25rem }
   }
 </style>
