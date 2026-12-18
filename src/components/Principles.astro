@@ -1,1444 +1,301 @@
 ---
-// Principles.astro (Sticky Stage Scrollytelling & Interactive Invariant Sandbox)
-// High-craft Swiss Brutalist implementation: Single focused principle at a time,
-// desktop scroll-driven sticky transition + direct interactive step navigation,
-// calibrated vertical proportion to fit 100% within the viewport without clipping.
-
-const principlesData = [
+import { getProjects } from '../utils/projects';
+const arena = (await getProjects()).find(p => p.id === 'modelarena')!;
+const evaluationStart = 55;
+const bufferSize = 5;
+const principles = [
   {
-    step: "01",
-    tag: "TEMPORAL_INTEGRITY",
-    title: "Zero Data Leakage by Design",
-    description:
-      "Evaluation leakage produces deceptively high metrics that fail to generalize. We enforce fold-local preprocessing, isolated early-stopping validation, and single-use holdout tokens guarded at the boundary.",
-    bullets: [
-      "Fold-local preprocessing ensuring no transformation statistics spill across evaluation folds.",
-      "Isolated validation splits preventing early-stopping leakage into test evaluations.",
-      "Single-use capability tokens barring multiple access attempts to holdout test sets.",
-    ],
-    noteUrl: "/notes/eliminating-lookahead-bias",
-    noteLabel: "NOTE #02: ELIMINATING LOOKAHEAD BIAS",
-    projectUrl: "/projects/modelarena",
-    projectLabel: "MODELARENA ↗",
+    tab: 'Data leakage', title: 'Keep future data out of training',
+    why: 'A model can look accurate if it learns from information that would only arrive after the prediction.',
+    example: 'I fit preprocessing on each training fold in ModelArena. That keeps evaluation rows out of the averages used to scale the data.',
+    note: 'eliminating-lookahead-bias', label: 'Lookahead bias',
+    task: `Move the training cutoff. Evaluation starts at ${evaluationStart}%. Leave a gap of at least ${bufferSize} percentage points.`,
   },
   {
-    step: "02",
-    tag: "PROCESS_SUPERVISION",
-    title: "Defensive Verification & Process Supervision",
-    description:
-      "Workload execution must withstand abrupt runtime interruption. We verify system resilience under unexpected child process termination, signal cancellation, and worker recovery.",
-    bullets: [
-      "Clean process supervision with signal traps on SIGINT and SIGTERM.",
-      "Durable SQLite job queue enabling cancellation, orphan blocking, and restart reconciliation.",
-      "Supervised child worker recovery tested with real child processes on Windows.",
-    ],
-    noteUrl: "/notes/posix-signals-async-python",
-    noteLabel: "NOTE #01: POSIX SIGNAL TRAPS",
-    projectUrl: "/projects/modelarena",
-    projectLabel: "MODELARENA ↗",
+    tab: 'Supervision', title: 'Check what happens when a worker stops',
+    why: 'If a training job stops midway, the supervisor needs to know whether the old process is still running before it retries.',
+    example: 'ModelArena tests cancellation and checks whether a child process is still alive after its supervisor exits.',
+    note: 'posix-signals-async-python', label: 'POSIX signals', task: 'Send a signal to compare a clean shutdown, a saved checkpoint and a forced restart.',
   },
   {
-    step: "03",
-    tag: "DOMAIN_ISOLATION",
-    title: "Clean Architecture & Boundary Isolation",
-    description:
-      "API and ML code live in separate packages (apps/api, ml). By decoupling core machine learning routines from API routers, each layer remains independently testable and modular.",
-    bullets: [
-      "API and ML code live in separate packages (apps/api, ml).",
-      "Strict request validation contracts enforced at API router boundaries.",
-      "Independent service layers preventing business logic from leaking into network views.",
-    ],
-    noteUrl: "/notes/hexagonal-architecture-feature-stores",
-    noteLabel: "NOTE #03: HEXAGONAL ML STORES",
-    projectUrl: "/projects/modelarena",
-    projectLabel: "MODELARENA ↗",
+    tab: 'Boundaries', title: 'Validate input at the boundary',
+    why: 'A malformed request should fail before the model starts work. A clear error tells the caller what to fix.',
+    example: 'I keep API routes and ML code in separate packages in ModelArena. The example here uses a request that expects exactly 128 values.',
+    note: 'hexagonal-architecture-feature-stores', label: 'Feature stores', task: 'Change the request and inspect the response. Reset restores the valid input.',
   },
 ];
 ---
-
-<!-- SCROLL TRACK WRAPPER (Desktop: 460vh for generous deliberate scroll progression; Mobile: auto) -->
-<section 
-  id="principles" 
-  class="relative z-10 w-full min-h-auto lg:min-h-[460vh] pt-12 pb-20" 
-  aria-labelledby="principles-heading"
->
-  
-  <!-- PINNED STAGE CONTAINER (Sticky on Desktop, Natural Flow on Mobile) -->
-  <div class="lg:sticky lg:top-20 w-full flex flex-col justify-start">
-    
-    <!-- Section Header (Daniele Buser Swiss High-Density Header) -->
-    <div class="reveal-init flex flex-col sm:flex-row sm:items-center justify-between border-b border-grid-line-light pb-2.5 gap-2">
-      <div class="flex items-center gap-3">
-        <h2 class="text-caption md:text-body uppercase text-neutral-dark font-mono tracking-wider" id="principles-heading">
-          ENGINEERING PRINCIPLES
-        </h2>
-        <span class="text-caption font-mono text-neutral-dark font-semibold">
-          [03 INVARIANTS // FOCUSED STAGE]
-        </span>
-      </div>
-
-      <div class="flex items-center gap-4">
-        <span class="hidden sm:inline-block font-mono text-xs text-neutral-400">
-          STAGE_TELEMETRY: <span id="principles-active-tag" class="text-accent font-semibold">TEMPORAL_INTEGRITY</span>
-        </span>
-        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono bg-neutral-900 border border-grid-line-dark text-neutral-300 font-semibold uppercase">
-          <span class="w-1.5 h-1.5 rounded-full bg-accent animate-pulse"></span>
-          <span id="principles-step-counter">01 / 03</span>
-        </span>
-      </div>
+<section id="principles" aria-labelledby="principles-heading">
+  <div id="principles-stage-card">
+    <header id="curtain-edge-top">
+      <h2 id="principles-heading">Engineering principles</h2>
+      <span id="principles-active-tag"><span id="principles-step-counter">01 / 03</span></span>
+    </header>
+    <div id="principles-curtain-shutter" role="tablist" aria-label="Engineering principles">
+      {principles.map((p,i) => (
+        <button id={'principle-step-btn-'+(i+1)} role="tab" tabindex={i===0?0:-1}
+          aria-controls={'principle-panel-'+(i+1)} aria-selected={i===0}>
+          <span aria-hidden="true">0{i+1}</span>{p.tab}
+        </button>
+      ))}
     </div>
-
-    <!-- HYBRID STEPPER NAVIGATION (Direct Jump Buttons & Visual Progress Gauge) -->
-    <div class="mt-4 flex flex-col space-y-1.5">
-      <div 
-        class="grid grid-cols-3 border border-grid-line-dark bg-card-dark divide-x divide-grid-line-dark font-mono text-xs sm:text-sm" 
-        role="tablist" 
-        aria-label="Engineering principles navigation steps"
-      >
-        {principlesData.map((p, idx) => {
-          const isInitial = idx === 0;
-          return (
-            <button
-              type="button"
-              role="tab"
-              id={`principle-step-btn-${idx + 1}`}
-              aria-selected={isInitial ? "true" : "false"}
-              data-step-index={idx}
-              class={`principle-step-btn relative px-3 sm:px-4 py-2.5 text-left transition-all duration-150 cursor-pointer select-none flex items-center justify-between overflow-hidden active:scale-[0.99] ${
-                isInitial
-                  ? 'is-active bg-black text-white'
-                  : 'bg-card-dark text-neutral hover:bg-neutral-900 hover:text-white'
-              }`}
-              style="transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);"
-            >
-              <!-- Top Accent Indicator -->
-              <span 
-                class={`step-accent-indicator absolute inset-x-0 top-0 h-[2px] bg-accent transition-opacity duration-150 ${
-                  isInitial ? 'opacity-100' : 'opacity-0'
-                }`}
-              ></span>
-
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="step-num font-bold text-accent">P-[{p.step}]</span>
-                <span class="step-label hidden sm:inline-block font-bold text-xs truncate">
-                  {p.tag}
-                </span>
-              </div>
-
-              <span class="step-dot text-accent text-xs font-bold">
-                {isInitial ? '●' : '○'}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      <!-- Linear Progress Gauge Line -->
-      <div class="w-full h-[2px] bg-neutral-900 overflow-hidden relative" aria-hidden="true">
-        <div 
-          id="principles-progress-bar" 
-          class="h-full bg-accent transition-all duration-350 ease-[cubic-bezier(0.16,1,0.3,1)]"
-          style="width: 33.333%;"
-        ></div>
-      </div>
-    </div>
-
-    <!-- ======================================================================= -->
-    <!-- MASTER 2-COLUMN INTERACTIVE STAGE (PHILOSOPHY + DEDICATED SIMULATOR)    -->
-    <!-- Calibrated height: fits 100% within viewport, never clipped at bottom   -->
-    <!-- ======================================================================= -->
-    <div 
-      id="principles-stage-card" 
-      class="mt-4 relative bg-card-dark border border-grid-line-dark p-5 sm:p-6 lg:p-7 shadow-[0_20px_50px_rgba(0,0,0,0.5)] overflow-hidden"
-    >
-      <!-- Swiss Mechanical Opaque Curtain Shutter (Covers & Unveils between Principles) -->
-      <div 
-        id="principles-curtain-shutter" 
-        class="pointer-events-none absolute inset-0 bg-[#0c0c0c] z-30 opacity-0 overflow-hidden flex flex-col justify-between" 
-        aria-hidden="true"
-      >
-        <!-- Shutter Top Laser Hairline -->
-        <div id="curtain-edge-top" class="w-full h-[2px] bg-gradient-to-r from-transparent via-accent to-transparent shadow-[0_0_12px_rgba(255,69,0,0.9)] opacity-0 shrink-0"></div>
-        
-        <!-- Shutter Mid Telemetry Watermark -->
-        <div class="flex items-center justify-between px-6 font-mono text-[11px] text-accent/80 tracking-widest uppercase select-none my-auto">
-          <span>// STAGE_CURTAIN_SHUTTER</span>
-          <span class="animate-pulse">RECALIBRATING_INVARIANT...</span>
-        </div>
-
-        <!-- Shutter Bottom Laser Hairline -->
-        <div id="curtain-edge-bottom" class="w-full h-[2px] bg-gradient-to-r from-transparent via-accent to-transparent shadow-[0_0_12px_rgba(255,69,0,0.9)] opacity-0 shrink-0"></div>
-      </div>
-
-      <!-- Scanline Laser Calibration Beam -->
-      <div 
-        id="stage-scanline-laser" 
-        class="pointer-events-none absolute inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-accent to-transparent opacity-0 z-30" 
-        aria-hidden="true"
-      ></div>
-
-      <!-- 3 Principles Content Panels (Stacked in same Grid cell for silky cross-fade) -->
-      <div id="principles-panels-container" class="principles-panels-stack relative w-full">
-        {principlesData.map((p, idx) => {
-          const isDefault = idx === 0;
-          return (
-            <div 
-              id={`principle-panel-${idx + 1}`}
-              class={`principle-panel w-full grid grid-cols-12 gap-6 lg:gap-8 items-start bg-card-dark ${
-                isDefault ? 'is-active' : 'is-inactive from-below'
-              }`}
-              data-panel-index={idx}
-            >
-            
-            <!-- SISI KIRI (5 KOLOM): ARCHITECTURAL IDENTITY & PROOF HOOKS -->
-            <div class="w-full col-span-12 lg:col-span-5 flex flex-col justify-between space-y-4">
-              <div class="space-y-3">
-                <!-- Tag Header -->
-                <div class="flex items-center justify-between font-mono text-caption text-neutral-dark border-b border-grid-line-dark pb-2">
-                  <span class="text-foreground font-bold font-mono text-sm">
-                    PRINCIPLE <span class="text-accent">P-[{p.step}]</span>
-                  </span>
-                  <span class="uppercase tracking-wider text-accent font-semibold text-xs">
-                    {p.tag}
-                  </span>
-                </div>
-
-                <!-- Title & Core Copy -->
-                <div>
-                  <h3 class="text-[1.25rem] lg:text-[1.4rem] font-bold tracking-tight text-foreground leading-tight">
-                    {p.title}
-                  </h3>
-                  <p class="text-[13px] sm:text-sm text-neutral-300 leading-relaxed mt-2">
-                    {p.description}
-                  </p>
-                </div>
-
-                <!-- Invariant Bullets -->
-                <ul class="space-y-2 pt-2 border-t border-grid-line-dark text-xs sm:text-[13px] text-neutral-300">
-                  {p.bullets.map((bullet) => (
-                    <li class="flex items-start gap-2">
-                      <span class="text-accent font-bold mt-0.5 select-none text-xs">•</span>
-                      <span class="leading-snug">{bullet}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <!-- Verified Case Study & Technical Notes Hooks -->
-              <div class="pt-3 border-t border-grid-line-dark space-y-2 font-mono text-xs">
-                <div class="text-xs uppercase text-neutral-400 tracking-wider select-none font-semibold">
-                  // VERIFIED_IMPLEMENTATION_PROOF:
-                </div>
-                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                  <a 
-                    href={p.noteUrl}
-                    class="flex-1 flex items-center justify-between px-3 py-2 bg-black hover:bg-neutral-900 border border-grid-line-dark hover:border-accent text-neutral-200 hover:text-white font-semibold transition-colors duration-150"
-                  >
-                    <span class="truncate">{p.noteLabel}</span>
-                    <span class="text-accent text-xs">↗</span>
-                  </a>
-                  <a 
-                    href={p.projectUrl}
-                    class="flex items-center justify-between px-3 py-2 bg-black hover:bg-accent border border-grid-line-dark hover:border-accent text-accent hover:text-black font-bold transition-all duration-150"
-                  >
-                    <span>{p.projectLabel}</span>
-                  </a>
-                </div>
-              </div>
-            </div>
-
-            <!-- SISI KANAN (7 KOLOM): WIDE DEDICATED SIMULATION CANVAS -->
-            <div class="w-full col-span-12 lg:col-span-7 flex flex-col space-y-3">
-              
-              {/* ======================================================= */}
-              {/* CANVAS FOR PRINCIPLE 01 (ZERO DATA LEAKAGE)             */}
-              {/* ======================================================= */}
-              {idx === 0 && (
-                <div class="space-y-3">
-                  <!-- Control Header -->
-                  <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-grid-line-dark/80">
-                    <span class="font-mono text-xs uppercase text-neutral-400 font-semibold tracking-wider">
-                      INTERACTIVE_CANVAS // PURGE_EMBARGO_SPLITTER [CONCEPTUAL SIMULATION]
-                    </span>
-                    <span 
-                      id="p1-status-badge" 
-                      class="font-mono text-xs tracking-wider px-2.5 py-1 border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 font-bold flex items-center gap-1.5 transition-all duration-150"
-                    >
-                      <span id="p1-badge-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                      <span id="p1-badge-text">PASS: ZERO_LEAKAGE (+9d GAP)</span>
-                    </span>
-                  </div>
-
-                  <!-- Scrubber Control Box -->
-                  <div class="bg-black p-3.5 border border-grid-line-dark space-y-2.5 font-mono text-xs">
-                    <div class="flex items-center justify-between text-neutral-300 text-xs uppercase pb-1.5 border-b border-grid-line-dark/60 font-semibold">
-                      <span>SCRUB TEMPORAL CUTOFF BOUNDARY (t)</span>
-                      <span id="p1-slider-val-label" class="text-accent font-bold text-xs sm:text-[13px]">CUTOFF: 2024-03-01 (45%)</span>
-                    </div>
-
-                    <!-- Range Slider Input -->
-                    <div class="py-1">
-                      <input 
-                        id="p1-time-slider" 
-                        type="range" 
-                        min="20" 
-                        max="80" 
-                        value="45" 
-                        step="1"
-                        class="w-full h-2 bg-neutral-800 rounded-none appearance-none cursor-pointer accent-[#ff4500] focus:outline-none"
-                        aria-label="Scrub temporal train-validation cutoff timestamp"
-                      />
-                    </div>
-
-                    <!-- Quick Preset Selectors -->
-                    <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-grid-line-dark/40 text-xs">
-                      <span class="text-neutral-400 font-semibold">PRESETS:</span>
-                      <div class="flex items-center gap-2">
-                        <button 
-                          id="p1-btn-preset-purge" 
-                          type="button" 
-                          class="py-1 px-2.5 bg-neutral-900 hover:bg-neutral-800 border border-emerald-500/40 text-emerald-400 font-mono font-semibold tracking-wider transition-colors duration-150 active:scale-[0.98] cursor-pointer"
-                        >
-                          [STRICT PURGE (9d GAP)]
-                        </button>
-                        <button 
-                          id="p1-btn-preset-leak" 
-                          type="button" 
-                          class="py-1 px-2.5 bg-neutral-900 hover:bg-neutral-800 border border-rose-500/40 text-rose-400 font-mono font-semibold tracking-wider transition-colors duration-150 active:scale-[0.98] cursor-pointer"
-                        >
-                          [NAIVE OVERLAP (+5d LEAK)]
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Wide Timeline Range Visualizer -->
-                  <div class="bg-black p-3.5 border border-grid-line-dark font-mono text-xs space-y-2">
-                    <div class="flex items-center justify-between text-neutral-400 text-xs uppercase pb-1.5 border-b border-grid-line-dark/60 font-semibold">
-                      <span>t0: 2024-01-01</span>
-                      <span id="p1-timeline-split-label" class="text-accent font-bold text-xs sm:text-[13px]">GAP: +9 DAYS (EMBARGO)</span>
-                      <span>t_end: 2024-04-30</span>
-                    </div>
-
-                    <!-- Multi-Bar Visualizer -->
-                    <div class="relative w-full h-9 bg-neutral-900 border border-grid-line-dark flex overflow-hidden">
-                      <div 
-                        id="p1-train-bar" 
-                        class="h-full bg-neutral-700 text-foreground flex items-center justify-center font-bold text-xs sm:text-[13px] border-r border-background transition-all duration-75"
-                        style="width: 45%;"
-                      >
-                        <span id="p1-train-label" class="truncate px-2">TRAIN [45%]</span>
-                      </div>
-
-                      <div 
-                        id="p1-embargo-bar" 
-                        class="h-full bg-emerald-950/70 text-emerald-400 border-r border-background flex items-center justify-center font-bold text-xs transition-all duration-75"
-                        style="width: 10%;"
-                      >
-                        <span id="p1-embargo-label" class="truncate px-1">GAP 9d</span>
-                      </div>
-
-                      <div 
-                        id="p1-eval-bar" 
-                        class="h-full bg-neutral-800 text-neutral-200 flex items-center justify-center font-bold text-xs sm:text-[13px] transition-all duration-75"
-                        style="width: 45%;"
-                      >
-                        <span id="p1-eval-label" class="truncate px-2">EVAL [45%]</span>
-                      </div>
-                    </div>
-
-                    <!-- Live Sample Count Callout -->
-                    <div id="p1-callout" class="flex items-center justify-between text-xs sm:text-[13px] text-emerald-400 pt-1 font-semibold transition-colors duration-150">
-                      <span class="flex items-center gap-1.5 font-mono">
-                        <span id="p1-callout-icon">✓</span>
-                        <span id="p1-callout-text">1,420 / 1,420 samples uncontaminated. (simulated demo data).</span>
-                      </span>
-                    </div>
-                  </div>
-
-                  <!-- Live Code Assert Output Console -->
-                  <div class="bg-black p-3 border border-grid-line-dark font-mono text-neutral-300 overflow-x-auto leading-tight">
-                    <div class="text-xs text-neutral-400 mb-1 select-none flex items-center justify-between font-semibold">
-                      <span># LIVE_ASSERTION_MONITOR:</span>
-                      <span id="p1-assert-status" class="text-emerald-400 text-xs font-bold">ASSERT_PASS ✓</span>
-                    </div>
-                    <code id="p1-assert-code" class="text-neutral-200 text-xs sm:text-[13px] block select-all whitespace-pre font-mono leading-relaxed">assert partition.max_timestamp &lt; eval_window.min_timestamp, \
-    "LeakageDetected: lookahead contamination in split"
-# [PASS] 2024-03-01 &lt; 2024-03-10 (+9d temporal gap maintained) ✓</code>
-                  </div>
-                </div>
-              )}
-
-              {/* ======================================================= */}
-              {/* CANVAS FOR PRINCIPLE 02 (DEFENSIVE VERIFICATION & CHAOS)*/}
-              {/* ======================================================= */}
-              {idx === 1 && (
-                <div class="space-y-3">
-                  <!-- Control Header -->
-                  <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-grid-line-dark/80">
-                    <span class="font-mono text-xs uppercase text-neutral-400 font-semibold tracking-wider">
-                      INTERACTIVE_CANVAS // POSIX_SIGNAL_SUPERVISOR [CONCEPTUAL SIMULATION]
-                    </span>
-                    <span 
-                      id="p2-status-badge" 
-                      class="font-mono text-xs tracking-wider px-2.5 py-1 border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 font-bold flex items-center gap-1.5 transition-all duration-150"
-                    >
-                      <span id="p2-badge-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                      <span id="p2-badge-text">PID 40921: RUNNING (ACTIVE)</span>
-                    </span>
-                  </div>
-
-                  <!-- Signal Selector Matrix -->
-                  <div class="grid grid-cols-3 gap-2">
-                    <button 
-                      id="p2-btn-sigterm"
-                      type="button"
-                      class="p-2.5 bg-black border border-grid-line-dark hover:border-accent text-foreground hover:text-white font-mono text-xs tracking-wider transition-all duration-150 cursor-pointer select-none active:scale-[0.98] text-center"
-                    >
-                      <span class="block text-accent font-bold text-xs sm:text-[13px]">SIGTERM (15)</span>
-                      <span class="text-xs text-neutral-300 block mt-0.5">DRAIN 12/12</span>
-                    </button>
-                    
-                    <button 
-                      id="p2-btn-sigint"
-                      type="button"
-                      class="p-2.5 bg-black border border-grid-line-dark hover:border-accent text-foreground hover:text-white font-mono text-xs tracking-wider transition-all duration-150 cursor-pointer select-none active:scale-[0.98] text-center"
-                    >
-                      <span class="block text-accent font-bold text-xs sm:text-[13px]">SIGINT (2)</span>
-                      <span class="text-xs text-neutral-300 block mt-0.5">FLUSH CKPT</span>
-                    </button>
-                    
-                    <button 
-                      id="p2-btn-sigkill"
-                      type="button"
-                      class="p-2.5 bg-black border border-grid-line-dark hover:border-rose-500 text-foreground hover:text-rose-400 font-mono text-xs tracking-wider transition-all duration-150 cursor-pointer select-none active:scale-[0.98] text-center"
-                    >
-                      <span class="block text-rose-500 font-bold text-xs sm:text-[13px]">SIGKILL (9)</span>
-                      <span class="text-xs text-neutral-300 block mt-0.5">REAP TEST</span>
-                    </button>
-                  </div>
-
-                  <!-- Streaming Terminal Window -->
-                  <div class="bg-black p-3.5 border border-grid-line-dark font-mono text-xs space-y-2 min-h-[145px] max-h-[145px] flex flex-col justify-between">
-                    <div class="flex items-center justify-between text-neutral-400 text-xs uppercase pb-1.5 border-b border-grid-line-dark/60 select-none font-semibold">
-                      <span>TTY: /DEV/PTS/2 // BUS: SHM</span>
-                      <span>MEM: 142MB RSS</span>
-                      <span id="p2-zombie-count" class="text-emerald-400 font-bold">ZOMBIES: 0</span>
-                    </div>
-
-                    <div id="p2-terminal-lines" class="space-y-1 text-xs sm:text-[13px] text-neutral-200 overflow-y-auto max-h-[85px] leading-relaxed">
-                      <div class="text-neutral-400">$ spawn_worker(task=heavy_inference, pid=40921)</div>
-                      <div class="text-foreground flex items-center gap-1.5">
-                        <span class="text-emerald-400">●</span>
-                        <span>[RUNNING] Ingesting inference queue... 12/12 items allocated in memory</span>
-                      </div>
-                      <div class="text-neutral-400">// Ready for OS interrupt chaos injection...</div>
-                    </div>
-
-                    <div class="pt-1.5 border-t border-grid-line-dark/50 flex items-center justify-between text-xs text-neutral-400 select-none font-semibold">
-                      <span id="p2-terminal-status" class="flex items-center gap-1.5 text-emerald-400 font-bold">
-                        <span>●</span> LISTENING FOR SIGNALS
-                      </span>
-                      <span id="p2-exit-code" class="text-neutral-300 font-mono">EXIT_CODE: --</span>
-                    </div>
-                  </div>
-
-                  <!-- Code contract representation -->
-                  <div class="bg-black p-3 border border-grid-line-dark font-mono text-neutral-300 overflow-x-auto leading-tight">
-                    <div class="text-xs text-neutral-400 mb-1 select-none font-semibold"># DEFENSIVE_SUPERVISOR_TEST:</div>
-                    <code class="text-neutral-200 text-xs sm:text-[13px] block select-all whitespace-pre font-mono leading-relaxed">def test_worker_interrupt_leaves_no_zombies():
-    proc = spawn_worker(task=heavy_inference)
-    proc.send_signal(signal.SIGINT)
-    assert proc.wait(timeout=1.0) == 0</code>
-                  </div>
-                </div>
-              )}
-
-              {/* ======================================================= */}
-              {/* CANVAS FOR PRINCIPLE 03 (DOMAIN ISOLATION & CONTRACTS)  */}
-              {/* ======================================================= */}
-              {idx === 2 && (
-                <div class="space-y-3">
-                  <!-- Control Header -->
-                  <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-grid-line-dark/80">
-                    <span class="font-mono text-xs uppercase text-neutral-400 font-semibold tracking-wider">
-                      INTERACTIVE_CANVAS // PYDANTIC_V2_STRICT_CORE [CONCEPTUAL SIMULATION]
-                    </span>
-                    <span 
-                      id="p3-status-badge" 
-                      class="font-mono text-xs tracking-wider px-2.5 py-1 border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 font-bold flex items-center gap-1.5 transition-all duration-150"
-                    >
-                      <span id="p3-badge-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                      <span id="p3-badge-text">PASS: 200_VALIDATED</span>
-                    </span>
-                  </div>
-
-                  <!-- Multi-Fault Injection Buttons -->
-                  <div class="grid grid-cols-3 gap-2">
-                    <button 
-                      id="p3-btn-extra"
-                      type="button"
-                      class="p-2.5 bg-black border border-grid-line-dark hover:border-accent text-foreground hover:text-white font-mono text-xs tracking-wider transition-all duration-150 cursor-pointer select-none active:scale-[0.98] text-center"
-                    >
-                      <span class="block text-accent font-bold text-xs sm:text-[13px]">+ EXTRA_PARAM</span>
-                      <span class="text-xs text-neutral-300 block mt-0.5">EXTRA="FORBID"</span>
-                    </button>
-                    
-                    <button 
-                      id="p3-btn-dim"
-                      type="button"
-                      class="p-2.5 bg-black border border-grid-line-dark hover:border-accent text-foreground hover:text-white font-mono text-xs tracking-wider transition-all duration-150 cursor-pointer select-none active:scale-[0.98] text-center"
-                    >
-                      <span class="block text-accent font-bold text-xs sm:text-[13px]">+ DIM_MISMATCH</span>
-                      <span class="text-xs text-neutral-300 block mt-0.5">64 vs 128 ITEMS</span>
-                    </button>
-                    
-                    <button 
-                      id="p3-btn-null"
-                      type="button"
-                      class="p-2.5 bg-black border border-grid-line-dark hover:border-rose-500 text-foreground hover:text-rose-400 font-mono text-xs tracking-wider transition-all duration-150 cursor-pointer select-none active:scale-[0.98] text-center"
-                    >
-                      <span class="block text-rose-500 font-bold text-xs sm:text-[13px]">+ NULL_PAYLOAD</span>
-                      <span class="text-xs text-neutral-300 block mt-0.5">STRICT=TRUE</span>
-                    </button>
-                  </div>
-
-                  <!-- Reset to Valid Payload -->
-                  <button 
-                    id="p3-btn-reset"
-                    type="button"
-                    class="w-full py-2 px-3 bg-neutral-900 hover:bg-neutral-800 border border-grid-line-dark text-neutral-200 hover:text-white font-mono text-xs sm:text-[13px] font-bold tracking-wider transition-colors duration-150 active:scale-[0.99] cursor-pointer text-center"
-                  >
-                    [RESET TO STRICT VALID PAYLOAD (200 OK)]
-                  </button>
-
-                  <!-- Input Buffer JSON Payload Display -->
-                  <div class="bg-black p-3 border border-grid-line-dark font-mono text-xs space-y-1.5">
-                    <div class="flex items-center justify-between text-neutral-400 text-xs uppercase pb-1 border-b border-grid-line-dark/60 select-none font-semibold">
-                      <span>INCOMING_JSON_BUFFER</span>
-                      <span id="p3-payload-type" class="text-accent font-bold text-xs sm:text-[13px]">VALID_JSON_SCHEMA</span>
-                    </div>
-
-                    <div class="text-xs sm:text-[13px] text-neutral-300 overflow-x-auto leading-relaxed">
-                      <pre id="p3-payload-display" class="font-mono whitespace-pre text-neutral-300">&#123;
-  <span id="p3-embeddings-line">"embeddings": [0.182, -0.429, ... 128 items],</span>
-  <span id="p3-extra-line" class="hidden text-rose-400 bg-rose-950/40 px-1.5 py-0.5 font-bold">"extra_param": "malicious_injection", // [FORBIDDEN]</span>
-&#125;</pre>
-                    </div>
-                  </div>
-
-                  <!-- Real Pydantic V2 Validation Output -->
-                  <div class="bg-black p-3 border border-grid-line-dark font-mono text-neutral-300 overflow-x-auto leading-tight min-h-[85px]">
-                    <div class="text-xs text-neutral-400 mb-1 select-none flex items-center justify-between font-semibold">
-                      <span># PYDANTIC_V2_RUST_CORE_RESPONSE:</span>
-                      <span id="p3-eval-latency" class="text-accent text-xs font-bold font-mono">LATENCY: 0.04ms</span>
-                    </div>
-                    <code id="p3-response-code" class="text-emerald-400 text-xs sm:text-[13px] block select-all whitespace-pre font-mono leading-relaxed">InferenceRequest(embeddings=[128 items])
-Status: 200 OK — Strict schema check passed (simulated demo) ✓</code>
-                  </div>
-                </div>
-              )}
-
+    <div id="curtain-edge-bottom" aria-hidden="true"><div id="principles-progress-bar"></div></div>
+    <div id="principles-panels-container">
+      {principles.map((p,i) => (
+        <div role="tabpanel" id={'principle-panel-'+(i+1)} aria-labelledby={'principle-step-btn-'+(i+1)} hidden={i!==0}>
+          <div class="text">
+            <h3>{p.title}</h3>
+            <p>{p.why}</p>
+            <p>{p.example}</p>
+            <div class="links">
+              <a href={'/notes/'+p.note+'/'}>{p.label} ↗</a>
+              <a href={'/projects/'+arena.id+'/'}>{arena.data.title} ↗</a>
             </div>
           </div>
-        );
-      })}
-      </div>
+          <div class="demo">
+            <div class="readout">
+              <span>Simulation</span>
+              <output id={`p${i+1}-status-badge`}><i id={`p${i+1}-badge-dot`}></i><span id={`p${i+1}-badge-text`}>{['Pass','PID 40921 · Running','200 OK'][i]}</span></output>
+            </div>
+            <p>{p.task}</p>
+            {i===0 && <>
+              <div class="readout"><label for="p1-time-slider" id="p1-slider-val-label">Cutoff</label><span id="p1-timeline-split-label"></span></div>
+              <input type="range" min="20" max="80" value="45" step="1" id="p1-time-slider"/>
+              <div class="controls">
+                <button id="p1-btn-preset-purge">Strict purge</button>
+                <button id="p1-btn-preset-leak">Naive overlap</button>
+              </div>
+              <div>
+                <div class="readout"><span id="p1-train-label"></span><span id="p1-eval-label"></span></div>
+                <div id="stage-scanline-laser" data-start={evaluationStart} data-buffer={bufferSize} aria-hidden="true">
+                  <div id="p1-train-bar"></div>
+                  <div id="p1-embargo-bar"><span id="p1-embargo-label" class="sr-only">Gap</span></div>
+                  <div id="p1-eval-bar"></div>
+                  <div id="p1-overlap-bar"></div>
+                </div>
+              </div>
+              <div id="p1-callout"><span id="p1-callout-icon"></span> <span id="p1-callout-text"></span></div>
+              <div class="result"><strong id="p1-assert-status"></strong> <code id="p1-assert-code"></code></div>
+            </>}
+            {i===1 && <>
+              <div class="controls">
+                {['SIGTERM','SIGINT','SIGKILL'].map(signal => <button id={'p2-btn-'+signal.toLowerCase()}>{signal}</button>)}
+              </div>
+              <div id="p2-terminal-lines" role="log" tabindex="0" aria-label="Worker log">$ spawn_worker(pid=40921)<br/>Processing batch 12 of 12</div>
+              <div class="readout"><span id="p2-terminal-status">Listening</span><span id="p2-zombie-count">Zombies 0</span></div>
+              <div class="result" id="p2-exit-code" role="status">Exit code pending</div>
+            </>}
+            {i===2 && <>
+              <div class="controls">
+                <button id="p3-btn-extra">Extra field</button>
+                <button id="p3-btn-dim">Short vector</button>
+                <button id="p3-btn-null">Null</button>
+                <button id="p3-btn-reset">Reset</button>
+              </div>
+              <div class="readout"><span id="p3-payload-type">Valid input</span><span id="p3-eval-latency">Example latency 0.04 ms</span></div>
+              <pre id="p3-payload-display">&#123; <span id="p3-embeddings-line">"embeddings": [0.182, -0.429, … 128 items]</span><span id="p3-extra-line" hidden>, "extra_param": "unexpected"</span> &#125;</pre>
+              <code class="result" id="p3-response-code">200 OK · Schema check passed</code>
+            </>}
+          </div>
+        </div>
+      ))}
     </div>
-
   </div>
-
 </section>
 
-<!-- ========================================================================= -->
-<!-- STYLES: SCANLINE LASER & STAGE TRANSITION ANIMATIONS                      -->
-<!-- ========================================================================= -->
+<script>
+  import { sectionTabs } from '../utils/sectionTabs';
+  import { playClick, playSuccess, playViolation } from '../utils/audio';
+  const el = (id:string) => document.getElementById(id)!;
+  const section = el('principles');
+  const stage = el('principles-stage-card');
+  const track = matchMedia('(min-width:64rem) and (min-height:50rem) and (prefers-reduced-motion:no-preference)');
+  let current = 0;
+  function mark(index:number) {
+    current = index;
+    el('principles-step-counter').textContent = '0' + (index+1) + ' / 03';
+    el('principles-progress-bar').style.transform = 'translateX(' + index*100 + '%)';
+  }
+  const select = sectionTabs(section, index => {
+    mark(index);
+    playClick();
+    if (track.matches) {
+      const start = section.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(stage).top);
+      window.scrollTo({top:start + index * (section.clientHeight-stage.offsetHeight)/2,behavior:'instant'});
+    }
+  });
+  function followScroll() {
+    if (!track.matches) return;
+    const bounds = section.getBoundingClientRect();
+    if (bounds.top > innerHeight || bounds.bottom < 0) return;
+    if (bounds.height <= stage.offsetHeight) return;
+    const distance = parseFloat(getComputedStyle(stage).top) - bounds.top;
+    const index = Math.max(0,Math.min(2,Math.round(2*distance/(bounds.height-stage.offsetHeight))));
+    if (index === current || (stage.contains(document.activeElement) && document.activeElement?.matches(':focus-visible'))) return;
+    select(index);
+    mark(index);
+  }
+  window.addEventListener('scroll',followScroll,{passive:true});
+  window.addEventListener('pageshow',followScroll);
+
+  const slider = el('p1-time-slider') as HTMLInputElement;
+  const timeline = el('stage-scanline-laser');
+  const evalStart = Number(timeline.dataset.start);
+  const requiredBuffer = Number(timeline.dataset.buffer);
+  timeline.style.setProperty('--eval-start', evalStart + '%');
+  function split() {
+    const cutoff = slider.valueAsNumber;
+    const safe = cutoff + requiredBuffer <= evalStart;
+    const gap = Math.max(0, evalStart - cutoff);
+    const overlap = Math.max(0, cutoff - evalStart);
+    const points = (n:number) => n + ' percentage point' + (n === 1 ? '' : 's');
+    el('p1-badge-text').textContent = safe ? 'Pass · No leakage' : overlap ? 'Fail · Overlap' : 'Fail · Short buffer';
+    el('principle-panel-1').classList.toggle('fault',!safe);
+    el('p1-slider-val-label').textContent = 'Cutoff ' + cutoff + '%';
+    el('p1-timeline-split-label').textContent = overlap ? 'Overlap ' + points(overlap) : 'Gap ' + points(gap);
+    slider.setAttribute('aria-valuetext', cutoff + '%');
+    timeline.style.setProperty('--cutoff', cutoff + '%');
+    el('p1-embargo-bar').style.width = gap+'%';
+    el('p1-overlap-bar').style.width = overlap+'%';
+    el('p1-train-label').textContent = 'Train ' + cutoff + '%';
+    el('p1-eval-label').textContent = 'Eval ' + (100 - evalStart) + '%';
+    el('p1-callout-icon').textContent = safe ? '✓' : '×';
+    el('p1-callout-text').textContent = safe ? 'The gap meets the buffer requirement.' :
+      overlap ? 'The striped interval belongs to both sets.' :
+      'Increase the gap by ' + points(requiredBuffer - gap) + '.';
+    el('p1-assert-status').textContent = safe ? 'ASSERT_PASS' : 'ASSERTION_ERROR';
+    el('p1-assert-code').textContent = 'assert ' + cutoff + ' + ' + requiredBuffer + ' <= ' + evalStart;
+    return safe;
+  }
+  let lastTick = 0;
+  slider.addEventListener('input', () => {
+    split();
+    if (performance.now()-lastTick>40) {
+      playClick(1000+slider.valueAsNumber*8,.012,.025);
+      lastTick=performance.now();
+    }
+  });
+  function preset(value:number) {
+    slider.valueAsNumber = value;
+    if (split()) playSuccess(); else playViolation();
+  }
+  el('p1-btn-preset-purge').onclick = () => preset(45);
+  el('p1-btn-preset-leak').onclick = () => preset(64);
+  split();
+
+  const log = el('p2-terminal-lines');
+  function append(line:string) {
+    const entry = document.createElement('div');
+    entry.textContent = line;
+    log.append(entry);
+    log.scrollTop = log.scrollHeight;
+  }
+  const pause = () => new Promise(resolve=>setTimeout(resolve,280));
+  let pid = 40921;
+  let busy = false;
+  const signals = [
+    ['SIGTERM','Draining the current batch…','Batch drained',0],
+    ['SIGINT','Saving the checkpoint…','Checkpoint saved',130],
+    ['SIGKILL','Reaping the stopped process…','Worker restarted',137],
+  ] as const;
+  for (const [signal,action,outcome,code] of signals) {
+    el('p2-btn-'+signal.toLowerCase()).onclick = async () => {
+      if (busy) return;
+      busy = true;
+      const killed = signal==='SIGKILL';
+      if (killed) playViolation(); else playClick();
+      el('principle-panel-2').classList.toggle('fault',killed);
+      el('p2-badge-text').textContent = 'PID ' + pid + ' · ' + signal;
+      el('p2-terminal-status').textContent = 'Handling signal';
+      el('p2-exit-code').textContent = 'Exit code pending';
+      append(signal + ' → PID ' + pid);
+      await pause();
+      append(action);
+      if (!killed) playViolation();
+      await pause();
+      if (killed) pid++;
+      append(killed ? 'New worker PID ' + pid : outcome);
+      el('p2-badge-text').textContent = killed ? 'Restarted · PID ' + pid : outcome;
+      el('p2-terminal-status').textContent = killed ? 'Running' : 'Stopped';
+      el('p2-exit-code').textContent = 'Exit code ' + code;
+      playSuccess();
+      busy = false;
+    };
+  }
+
+  const cases = [
+    ['extra','Extra field','extra_param is not permitted','0.02'],
+    ['dim','Wrong dimension','Expected 128 values, received 64','0.02'],
+    ['null','Null input','Expected a list, received null','0.01'],
+    ['reset','Valid input','','0.04'],
+  ];
+  for (const [variant,label,error,latency] of cases) {
+    el('p3-btn-'+variant).onclick = () => {
+      if (error) playViolation(); else playSuccess();
+      el('principle-panel-3').classList.toggle('fault',!!error);
+      el('p3-badge-text').textContent = error ? 'Rejected · ' + label : '200 OK';
+      el('p3-payload-type').textContent = label;
+      el('p3-embeddings-line').textContent = '"embeddings": ' + (variant==='null' ? 'null' : '[0.182, -0.429, … ' + (variant==='dim'?64:128) + ' items]');
+      el('p3-extra-line').hidden = variant!=='extra';
+      el('p3-eval-latency').textContent = 'Example latency ' + latency + ' ms';
+      el('p3-response-code').textContent = error ? 'ValidationError · ' + error : '200 OK · Schema check passed';
+    };
+  }
+</script>
+
 <style>
-  .principles-panels-stack {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
-    align-items: start;
-    width: 100%;
-    position: relative;
+  #principles { position:relative; background:var(--paper); padding-bottom:clamp(4rem,8vw,8rem) }
+  #principles-stage-card { border-top:1px solid }
+  header,.readout,.links,.controls { display:flex; flex-wrap:wrap; gap:.6rem 1rem; align-items:center }
+  header,.readout { justify-content:space-between }
+  header { padding-block:clamp(1.25rem,2vw,2rem) }
+  h2 { font-size:clamp(2rem,3.4vw,3.375rem); letter-spacing:-.06em; line-height:1.15 }
+  header span,[role=tab] span,.readout,.result,#p1-callout,#stage-scanline-laser { font:var(--text-code)/1.5 var(--font-mono) }
+  [role=tablist] { display:grid; grid-template-columns:repeat(3,1fr); border-block:1px solid var(--rule) }
+  button,a { cursor:pointer; min-height:44px; transition:color var(--motion-fast) }
+  [role=tab] { display:flex; align-items:center; text-align:left; gap:1rem; min-height:64px; letter-spacing:-.025em; font-size:clamp(1.1rem,1.5vw,1.375rem) }
+  [role=tab] span { color:var(--muted) }
+  [role=tab]:hover,[aria-selected=true],a:hover { color:var(--accent-ink) }
+  #principles-progress-bar { height:2px; width:calc(100% / 3); margin-top:-2px; background:var(--color-accent); transition:transform var(--motion-fast) }
+  [role=tabpanel]:not([hidden]) { display:grid; grid-template-columns:40% minmax(0,1fr); gap:7%; padding-top:clamp(1.75rem,3vw,3rem); align-items:start }
+  h3 { max-width:20ch; font-size:clamp(2rem,3vw,2.875rem); letter-spacing:-.055em; line-height:1.08; text-wrap:balance }
+  .text p { font-size:clamp(1rem,1.23vw,1.125rem); color:var(--muted); line-height:1.5; margin-top:1.1rem; max-width:47ch }
+  .links { margin-top:1rem; column-gap:1.5rem }
+  a { display:inline-flex; align-items:center; font-weight:500 }
+  .demo { background:var(--ink); color:var(--paper); padding:clamp(1rem,2.25vw,2rem); display:grid; gap:1rem; grid-template-columns:minmax(0,1fr); --status:#bcdfba }
+  .fault .demo { --status:#ff9a76 }
+  .demo p { max-width:58ch; line-height:1.4 }
+  .readout { color:var(--color-neutral-200); text-transform:uppercase }
+  output,.result { color:var(--status) }
+  i { display:inline-block; width:.55rem; height:.55rem; background:currentColor; margin-right:.5rem }
+  .controls { gap:.5rem }
+  .controls button { padding:0 1rem; border:1px solid #88877f; font-size:.9375rem }
+  .controls button:is(:hover,:focus-visible) { background:var(--paper); color:var(--ink) }
+  input { width:100%; accent-color:var(--color-accent); cursor:pointer; height:2rem; margin-block:-.5rem }
+  #stage-scanline-laser { position:relative; height:2.75rem; margin-top:.4rem }
+  #stage-scanline-laser div { position:absolute; inset-block:0 }
+  #p1-train-bar { left:0; width:var(--cutoff); background:var(--color-accent) }
+  #p1-embargo-bar { left:var(--cutoff) }
+  #p1-eval-bar { left:var(--eval-start); right:0; background:var(--paper) }
+  #p1-overlap-bar { left:var(--eval-start); background:repeating-linear-gradient(135deg,var(--color-accent) 0 4px,var(--ink) 4px 7px) }
+  .result { border-top:1px solid #62615b; padding-top:1rem; white-space:pre-wrap; overflow-wrap:anywhere }
+  strong { margin-right:.6rem }
+  #p2-terminal-lines,pre { font:.8125rem/1.6 var(--font-mono); padding:1rem; background:#0d0d0b; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--color-neutral-200) }
+  #p2-terminal-lines { height:8rem; overflow:auto }
+  #p3-extra-line { color:var(--status) }
+  @media(min-width:64rem) and (min-height:50rem) and (prefers-reduced-motion:no-preference){
+    #principles { height:235vh }
+    #principles-stage-card { position:sticky; top:var(--header-height) }
   }
-
-  .principle-panel {
-    grid-column: 1 / 2;
-    grid-row: 1 / 2;
-    width: 100%;
-    position: relative;
-    will-change: transform, opacity, clip-path;
-    opacity: 0;
-    pointer-events: none;
-    z-index: 1;
-    visibility: hidden;
+  @media(max-width:59rem){
+    [role=tabpanel]:not([hidden]) { grid-template-columns:1fr; gap:1rem }
+    .text p,h3 { max-width:60ch }
   }
-
-  .principle-panel.is-active {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-    z-index: 10;
-  }
-
-  @media (min-width: 1024px) {
-    .principle-panel {
-      transition: none; /* Driven directly at 60fps via RAF scroll scrub */
-    }
-  }
-
-  @media (max-width: 1023px) {
-    .principle-panel {
-      transition: opacity 350ms cubic-bezier(0.16, 1, 0.3, 1),
-                  transform 350ms cubic-bezier(0.16, 1, 0.3, 1),
-                  visibility 0s linear 350ms;
-    }
-
-    .principle-panel.is-active {
-      transform: translateY(0);
-      transition: opacity 350ms cubic-bezier(0.16, 1, 0.3, 1),
-                  transform 350ms cubic-bezier(0.16, 1, 0.3, 1),
-                  visibility 0s linear 0s;
-    }
-
-    .principle-panel.is-inactive.from-below {
-      transform: translateY(22px);
-    }
-
-    .principle-panel.is-inactive.from-above {
-      transform: translateY(-22px);
-    }
-  }
-
-  @keyframes stageScanlineSweep {
-    0% {
-      top: 0%;
-      opacity: 0.95;
-    }
-    45% {
-      opacity: 0.75;
-    }
-    100% {
-      top: 100%;
-      opacity: 0;
-    }
-  }
-
-  #stage-scanline-laser.is-sweeping {
-    animation: stageScanlineSweep 400ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .principle-panel,
-    .principle-panel.is-active,
-    .principle-panel.is-inactive {
-      transition: none !important;
-      transform: none !important;
-      clip-path: none !important;
-    }
-    #stage-scanline-laser.is-sweeping,
-    #principles-curtain-shutter {
-      animation: none !important;
-      display: none !important;
-    }
+  @media(max-width:45rem){
+    h2 { font-size:clamp(1.55rem,8vw,2rem) }
+    header span { display:none }
+    [role=tab] { flex-direction:column; align-items:start; justify-content:center; gap:.25rem; font-size:clamp(.78rem,3.6vw,1rem) }
+    h3 { font-size:1.8rem }
+    .controls button { padding:0 .6rem; font-size:.875rem }
   }
 </style>
-
-<!-- ========================================================================= -->
-<!-- CLIENT-SIDE SCRIPT: SCROLLYTELLING ORCHESTRATOR & SIMULATORS              -->
-<!-- ========================================================================= -->
-<script>
-  import { playClick, playSuccess, playViolation } from '../utils/audio';
-
-  function initPrinciplesScrollytelling() {
-    const section = document.getElementById('principles');
-    const stepBtns = document.querySelectorAll<HTMLButtonElement>('.principle-step-btn');
-    const panels = document.querySelectorAll<HTMLElement>('.principle-panel');
-    const laser = document.getElementById('stage-scanline-laser');
-    const progressBar = document.getElementById('principles-progress-bar');
-    const counterBadge = document.getElementById('principles-step-counter');
-    const activeTagLabel = document.getElementById('principles-active-tag');
-
-    const stepTags = ['TEMPORAL_INTEGRITY', 'DEFENSIVE_CHAOS', 'DOMAIN_ISOLATION'];
-    let currentStepIndex = 0;
-    let isManualClickLock = false;
-    let manualLockTimeout: ReturnType<typeof setTimeout> | null = null;
-    let isTicking = false;
-    let lastAudioTime = 0;
-
-    function playStepSound(stepIdx: number) {
-      const now = performance.now();
-      if (now - lastAudioTime > 120) {
-        playClick(1150 + stepIdx * 80);
-        lastAudioTime = now;
-      }
-    }
-
-    const curtainShutter = document.getElementById('principles-curtain-shutter');
-    const curtainTop = document.getElementById('curtain-edge-top');
-    const curtainBottom = document.getElementById('curtain-edge-bottom');
-
-    function updateStepUI(stepIdx: number) {
-      stepBtns.forEach((btn, idx) => {
-        const isTarget = idx === stepIdx;
-        const accentIndicator = btn.querySelector('.step-accent-indicator');
-        const dot = btn.querySelector('.step-dot');
-
-        btn.setAttribute('aria-selected', isTarget ? 'true' : 'false');
-
-        if (isTarget) {
-          btn.classList.add('is-active', 'bg-black', 'text-white');
-          btn.classList.remove('bg-card-dark', 'text-neutral');
-          if (accentIndicator) accentIndicator.classList.replace('opacity-0', 'opacity-100');
-          if (dot) dot.textContent = '●';
-        } else {
-          btn.classList.remove('is-active', 'bg-black', 'text-white');
-          btn.classList.add('bg-card-dark', 'text-neutral');
-          if (accentIndicator) accentIndicator.classList.replace('opacity-100', 'opacity-0');
-          if (dot) dot.textContent = '○';
-        }
-      });
-
-      if (counterBadge) {
-        counterBadge.textContent = `0${stepIdx + 1} / 03`;
-      }
-      if (activeTagLabel) {
-        activeTagLabel.textContent = stepTags[stepIdx] || '';
-      }
-    }
-
-    function setActivePrincipleMobile(stepIdx: number) {
-      currentStepIndex = stepIdx;
-      updateStepUI(stepIdx);
-      if (progressBar) {
-        progressBar.style.width = `${((stepIdx + 1) / 3) * 100}%`;
-      }
-      panels.forEach((panel, idx) => {
-        if (idx === stepIdx) {
-          panel.classList.remove('is-inactive');
-          panel.classList.add('is-active');
-        } else {
-          panel.classList.remove('is-active');
-          panel.classList.add('is-inactive');
-        }
-      });
-    }
-
-    function updateScrubState(progress: number, shouldPlaySound = true) {
-      // Linear Progress Bar Width (from 33.3% to 100%)
-      if (progressBar) {
-        const pct = 33.333 + progress * 66.667;
-        progressBar.style.width = `${pct.toFixed(2)}%`;
-      }
-
-      let activeStep = 0;
-      const p0 = panels[0];
-      const p1 = panels[1];
-      const p2 = panels[2];
-      if (!p0 || !p1 || !p2) return;
-
-      if (progress < 0.26) {
-        // Zone 0: Principle 01 Settled
-        activeStep = 0;
-
-        p0.style.opacity = '1';
-        p0.style.transform = 'translateY(0)';
-        p0.style.zIndex = '10';
-        p0.style.visibility = 'visible';
-        p0.style.pointerEvents = 'auto';
-
-        p1.style.opacity = '0';
-        p1.style.visibility = 'hidden';
-        p1.style.pointerEvents = 'none';
-        p1.style.zIndex = '1';
-
-        p2.style.opacity = '0';
-        p2.style.visibility = 'hidden';
-        p2.style.pointerEvents = 'none';
-        p2.style.zIndex = '1';
-
-        if (curtainShutter) {
-          curtainShutter.style.opacity = '0';
-          curtainShutter.style.clipPath = 'none';
-        }
-        if (curtainTop) curtainTop.style.opacity = '0';
-        if (curtainBottom) curtainBottom.style.opacity = '0';
-
-      } else if (progress >= 0.26 && progress < 0.48) {
-        // Transition 1: Shutter sweeps down over P0, swaps, then sweeps down unveiling P1
-        const t = (progress - 0.26) / 0.22; // 0 to 1
-        activeStep = t >= 0.5 ? 1 : 0;
-
-        if (curtainShutter && curtainTop && curtainBottom) {
-          curtainShutter.style.opacity = '1';
-
-          if (t < 0.5) {
-            // Phase A: Curtain sweeps DOWN to cover P0
-            const tau = t / 0.5; // 0 to 1
-            curtainShutter.style.clipPath = `inset(0 0 ${((1 - tau) * 100).toFixed(2)}% 0)`;
-            curtainBottom.style.opacity = '1';
-            curtainTop.style.opacity = '0';
-
-            p0.style.opacity = '1';
-            p0.style.visibility = 'visible';
-            p0.style.pointerEvents = 'none';
-
-            p1.style.opacity = '0';
-            p1.style.visibility = 'hidden';
-            p1.style.pointerEvents = 'none';
-
-            p2.style.opacity = '0';
-            p2.style.visibility = 'hidden';
-            p2.style.pointerEvents = 'none';
-          } else {
-            // Phase B: Curtain rolls DOWN to unveil P1
-            const tau = (t - 0.5) / 0.5; // 0 to 1
-            curtainShutter.style.clipPath = `inset(${(tau * 100).toFixed(2)}% 0 0 0)`;
-            curtainBottom.style.opacity = '0';
-            curtainTop.style.opacity = '1';
-
-            p0.style.opacity = '0';
-            p0.style.visibility = 'hidden';
-            p0.style.pointerEvents = 'none';
-
-            p1.style.opacity = '1';
-            p1.style.visibility = 'visible';
-            p1.style.pointerEvents = 'none';
-
-            p2.style.opacity = '0';
-            p2.style.visibility = 'hidden';
-            p2.style.pointerEvents = 'none';
-          }
-        }
-
-      } else if (progress >= 0.48 && progress < 0.74) {
-        // Zone 1: Principle 02 Settled
-        activeStep = 1;
-
-        p0.style.opacity = '0';
-        p0.style.visibility = 'hidden';
-        p0.style.pointerEvents = 'none';
-        p0.style.zIndex = '1';
-
-        p1.style.opacity = '1';
-        p1.style.transform = 'translateY(0)';
-        p1.style.zIndex = '10';
-        p1.style.visibility = 'visible';
-        p1.style.pointerEvents = 'auto';
-
-        p2.style.opacity = '0';
-        p2.style.visibility = 'hidden';
-        p2.style.pointerEvents = 'none';
-        p2.style.zIndex = '1';
-
-        if (curtainShutter) {
-          curtainShutter.style.opacity = '0';
-          curtainShutter.style.clipPath = 'none';
-        }
-        if (curtainTop) curtainTop.style.opacity = '0';
-        if (curtainBottom) curtainBottom.style.opacity = '0';
-
-      } else if (progress >= 0.74 && progress < 0.94) {
-        // Transition 2: Shutter sweeps down over P1, swaps, then sweeps down unveiling P2
-        const t = (progress - 0.74) / 0.20; // 0 to 1
-        activeStep = t >= 0.5 ? 2 : 1;
-
-        if (curtainShutter && curtainTop && curtainBottom) {
-          curtainShutter.style.opacity = '1';
-
-          if (t < 0.5) {
-            // Phase A: Curtain sweeps DOWN to cover P1
-            const tau = t / 0.5; // 0 to 1
-            curtainShutter.style.clipPath = `inset(0 0 ${((1 - tau) * 100).toFixed(2)}% 0)`;
-            curtainBottom.style.opacity = '1';
-            curtainTop.style.opacity = '0';
-
-            p0.style.opacity = '0';
-            p0.style.visibility = 'hidden';
-            p0.style.pointerEvents = 'none';
-
-            p1.style.opacity = '1';
-            p1.style.visibility = 'visible';
-            p1.style.pointerEvents = 'none';
-
-            p2.style.opacity = '0';
-            p2.style.visibility = 'hidden';
-            p2.style.pointerEvents = 'none';
-          } else {
-            // Phase B: Curtain rolls DOWN to unveil P2
-            const tau = (t - 0.5) / 0.5; // 0 to 1
-            curtainShutter.style.clipPath = `inset(${(tau * 100).toFixed(2)}% 0 0 0)`;
-            curtainBottom.style.opacity = '0';
-            curtainTop.style.opacity = '1';
-
-            p0.style.opacity = '0';
-            p0.style.visibility = 'hidden';
-            p0.style.pointerEvents = 'none';
-
-            p1.style.opacity = '0';
-            p1.style.visibility = 'hidden';
-            p1.style.pointerEvents = 'none';
-
-            p2.style.opacity = '1';
-            p2.style.visibility = 'visible';
-            p2.style.pointerEvents = 'none';
-          }
-        }
-
-      } else {
-        // Zone 2: Principle 03 Settled (progress >= 0.94)
-        activeStep = 2;
-
-        p0.style.opacity = '0';
-        p0.style.visibility = 'hidden';
-        p0.style.pointerEvents = 'none';
-        p0.style.zIndex = '1';
-
-        p1.style.opacity = '0';
-        p1.style.visibility = 'hidden';
-        p1.style.pointerEvents = 'none';
-        p1.style.zIndex = '1';
-
-        p2.style.opacity = '1';
-        p2.style.transform = 'translateY(0)';
-        p2.style.zIndex = '10';
-        p2.style.visibility = 'visible';
-        p2.style.pointerEvents = 'auto';
-
-        if (curtainShutter) {
-          curtainShutter.style.opacity = '0';
-          curtainShutter.style.clipPath = 'none';
-        }
-        if (curtainTop) curtainTop.style.opacity = '0';
-        if (curtainBottom) curtainBottom.style.opacity = '0';
-      }
-
-      // Update Active Navigation Step and Telemetry if step changed
-      if (activeStep !== currentStepIndex) {
-        if (shouldPlaySound) playStepSound(activeStep);
-        currentStepIndex = activeStep;
-        updateStepUI(activeStep);
-      }
-    }
-
-    // Direct Click Stepper Handler (Hybrid Navigation with Smooth Alignment)
-    stepBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const targetIdx = parseInt(btn.dataset.stepIndex || '0', 10);
-        if (targetIdx === currentStepIndex && !isManualClickLock) return;
-
-        isManualClickLock = true;
-        if (manualLockTimeout) clearTimeout(manualLockTimeout);
-        manualLockTimeout = setTimeout(() => {
-          isManualClickLock = false;
-        }, 700);
-
-        playStepSound(targetIdx);
-        updateStepUI(targetIdx);
-
-        if (window.innerWidth >= 1024 && section) {
-          const sectionTop = section.getBoundingClientRect().top + window.scrollY;
-          const sectionHeight = section.offsetHeight;
-          const maxScroll = sectionHeight - window.innerHeight;
-          // Step 0 -> 0.13, Step 1 -> 0.61, Step 2 -> 0.97
-          const targetProgress = targetIdx === 0 ? 0.13 : targetIdx === 1 ? 0.61 : 0.97;
-          const targetScrollY = sectionTop + targetProgress * maxScroll;
-
-          window.scrollTo({
-            top: targetScrollY,
-            behavior: 'smooth',
-          });
-        } else {
-          setActivePrincipleMobile(targetIdx);
-        }
-      });
-    });
-
-    // Desktop Scroll-Driven Observer with RAF and 1:1 Scrub
-    function checkScrollProgress(shouldPlaySound = true) {
-      if (!section || window.innerWidth < 1024) return;
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-      const rect = section.getBoundingClientRect();
-      const sectionHeight = section.offsetHeight;
-      const viewportHeight = window.innerHeight;
-
-      // Only perform work when section is in or near viewport
-      if (rect.bottom < -200 || rect.top > viewportHeight + 200) return;
-
-      // Scrolled distance within section track
-      const scrolled = -rect.top;
-      const maxScroll = sectionHeight - viewportHeight;
-      if (maxScroll <= 0) return;
-
-      const progress = Math.max(0, Math.min(1, scrolled / maxScroll));
-      updateScrubState(progress, shouldPlaySound);
-    }
-
-    function handleScroll() {
-      if (window.innerWidth < 1024 || !section || isManualClickLock) return;
-
-      if (!isTicking) {
-        window.requestAnimationFrame(() => {
-          checkScrollProgress(true);
-          isTicking = false;
-        });
-        isTicking = true;
-      }
-    }
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-
-    // Initial alignment on mount: enforce clean starting state then sync to scroll
-    if (window.innerWidth >= 1024) {
-      updateScrubState(0, false);
-      checkScrollProgress(false);
-    } else {
-      setActivePrincipleMobile(0);
-    }
-
-    // =======================================================================
-    // SIMULATOR 01: ZERO DATA LEAKAGE (TIMELINE RANGE SCRUBBER)
-    // =======================================================================
-    const p1Slider = document.getElementById('p1-time-slider') as HTMLInputElement | null;
-    const p1SliderLabel = document.getElementById('p1-slider-val-label');
-    const p1BtnPresetPurge = document.getElementById('p1-btn-preset-purge');
-    const p1BtnPresetLeak = document.getElementById('p1-btn-preset-leak');
-    const p1StatusBadge = document.getElementById('p1-status-badge');
-    const p1BadgeDot = document.getElementById('p1-badge-dot');
-    const p1BadgeText = document.getElementById('p1-badge-text');
-    const p1TrainBar = document.getElementById('p1-train-bar');
-    const p1TrainLabel = document.getElementById('p1-train-label');
-    const p1EmbargoBar = document.getElementById('p1-embargo-bar');
-    const p1EmbargoLabel = document.getElementById('p1-embargo-label');
-    const p1EvalBar = document.getElementById('p1-eval-bar');
-    const p1EvalLabel = document.getElementById('p1-eval-label');
-    const p1Callout = document.getElementById('p1-callout');
-    const p1CalloutIcon = document.getElementById('p1-callout-icon');
-    const p1CalloutText = document.getElementById('p1-callout-text');
-    const p1AssertStatus = document.getElementById('p1-assert-status');
-    const p1AssertCode = document.getElementById('p1-assert-code');
-    const p1SplitLabel = document.getElementById('p1-timeline-split-label');
-
-    let lastSliderAudio = 0;
-
-    function updateP1Cutoff(cutoffVal: number, playAudio = true) {
-      if (playAudio) {
-        const now = performance.now();
-        if (now - lastSliderAudio > 40) {
-          playClick(1000 + cutoffVal * 8, 0.012, 0.025);
-          lastSliderAudio = now;
-        }
-      }
-
-      const isPurged = cutoffVal <= 50;
-      const trainPct = cutoffVal;
-      const evalStart = 55;
-
-      if (isPurged) {
-        const gapDays = Math.round(((evalStart - trainPct) / 10) * 9);
-        const embargoPct = Math.max(0, evalStart - trainPct);
-        const evalPct = 100 - evalStart;
-
-        if (p1SliderLabel) {
-          p1SliderLabel.textContent = `CUTOFF: 2024-03-01 (${trainPct}%)`;
-          p1SliderLabel.className = 'text-accent font-bold';
-        }
-
-        if (p1StatusBadge) {
-          p1StatusBadge.className = 'font-mono text-xs tracking-wider px-2.5 py-1 border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 font-bold flex items-center gap-1.5 transition-all duration-150';
-        }
-        if (p1BadgeDot) p1BadgeDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-        if (p1BadgeText) p1BadgeText.textContent = `PASS: ZERO_LEAKAGE (+${gapDays}d GAP)`;
-        if (p1SplitLabel) p1SplitLabel.textContent = `EMBARGO BUFFER: +${gapDays} DAYS`;
-
-        if (p1TrainBar) {
-          p1TrainBar.style.width = `${trainPct}%`;
-          p1TrainBar.className = 'h-full bg-neutral-700 text-foreground flex items-center justify-center font-bold text-xs sm:text-[13px] border-r border-background transition-all duration-75';
-        }
-        if (p1TrainLabel) p1TrainLabel.textContent = `TRAIN [${trainPct}%]`;
-
-        if (p1EmbargoBar) {
-          p1EmbargoBar.style.width = `${embargoPct}%`;
-          p1EmbargoBar.className = 'h-full bg-emerald-950/70 text-emerald-400 border-r border-background flex items-center justify-center font-bold text-xs transition-all duration-75';
-        }
-        if (p1EmbargoLabel) p1EmbargoLabel.textContent = `GAP ${gapDays}d`;
-
-        if (p1EvalBar) {
-          p1EvalBar.style.width = `${evalPct}%`;
-          p1EvalBar.className = 'h-full bg-neutral-800 text-neutral-200 flex items-center justify-center font-bold text-xs sm:text-[13px] transition-all duration-75';
-        }
-        if (p1EvalLabel) p1EvalLabel.textContent = `EVAL [${evalPct}%]`;
-
-        if (p1Callout) p1Callout.className = 'flex items-center justify-between text-xs sm:text-[13px] text-emerald-400 pt-1 font-semibold transition-colors duration-150';
-        if (p1CalloutIcon) p1CalloutIcon.textContent = '✓';
-        if (p1CalloutText) p1CalloutText.textContent = '1,420 / 1,420 samples uncontaminated. (simulated demo data).';
-
-        if (p1AssertStatus) {
-          p1AssertStatus.textContent = 'ASSERT_PASS ✓';
-          p1AssertStatus.className = 'text-emerald-400 text-xs font-bold';
-        }
-
-        if (p1AssertCode) {
-          p1AssertCode.className = 'text-neutral-200 text-xs sm:text-[13px] block select-all whitespace-pre font-mono leading-relaxed';
-          p1AssertCode.textContent = `assert partition.max_timestamp < eval_window.min_timestamp, \\
-    "LeakageDetected: lookahead contamination in split"
-# [PASS] 2024-03-01 < 2024-03-10 (+${gapDays}d temporal gap maintained) ✓`;
-        }
-      } else {
-        const leakDays = Math.round(((trainPct - evalStart) / 10) * 12) + 1;
-        const leakedRows = Math.round(leakDays * 56.8);
-
-        if (p1SliderLabel) {
-          p1SliderLabel.textContent = `OVERLAP: +${leakDays}d CONTAMINATED (${trainPct}%)`;
-          p1SliderLabel.className = 'text-rose-400 font-bold';
-        }
-
-        if (p1StatusBadge) {
-          p1StatusBadge.className = 'font-mono text-xs tracking-wider px-2.5 py-1 border border-rose-500/40 bg-rose-500/10 text-rose-400 font-bold flex items-center gap-1.5 transition-all duration-150';
-        }
-        if (p1BadgeDot) p1BadgeDot.className = 'w-2 h-2 rounded-full bg-rose-500 animate-ping';
-        if (p1BadgeText) p1BadgeText.textContent = `FAIL: LOOKAHEAD_VIOLATION (+${leakDays}d)`;
-        if (p1SplitLabel) p1SplitLabel.textContent = `OVERLAP: +${leakDays}d TARGET CONTAMINATION`;
-
-        if (p1TrainBar) {
-          p1TrainBar.style.width = `${trainPct}%`;
-          p1TrainBar.className = 'h-full bg-rose-950 text-rose-300 flex items-center justify-center font-bold text-xs sm:text-[13px] border-r border-rose-500 transition-all duration-75';
-        }
-        if (p1TrainLabel) p1TrainLabel.textContent = `TRAIN [${trainPct}%] LEAKING`;
-
-        if (p1EmbargoBar) {
-          p1EmbargoBar.style.width = '0%';
-          p1EmbargoBar.className = 'hidden';
-        }
-
-        const remainingEval = Math.max(20, 100 - trainPct);
-        if (p1EvalBar) {
-          p1EvalBar.style.width = `${remainingEval}%`;
-          p1EvalBar.className = 'h-full bg-neutral-900 text-rose-400/80 flex items-center justify-center font-bold text-xs sm:text-[13px] transition-all duration-75';
-        }
-        if (p1EvalLabel) p1EvalLabel.textContent = `EVAL [${remainingEval}%]`;
-
-        if (p1Callout) p1Callout.className = 'flex items-center justify-between text-xs sm:text-[13px] text-rose-400 font-bold pt-1 transition-colors duration-150';
-        if (p1CalloutIcon) p1CalloutIcon.textContent = '✗';
-        if (p1CalloutText) p1CalloutText.textContent = `VIOLATION: ${leakedRows} test labels leaked into training window!`;
-
-        if (p1AssertStatus) {
-          p1AssertStatus.textContent = 'ASSERTION_ERROR ✗';
-          p1AssertStatus.className = 'text-rose-400 text-xs font-bold';
-        }
-
-        if (p1AssertCode) {
-          p1AssertCode.className = 'text-rose-400 text-xs sm:text-[13px] block select-all whitespace-pre font-mono leading-relaxed';
-          p1AssertCode.textContent = `assert partition.max_timestamp < eval_window.min_timestamp, \\
-    "LeakageDetected: lookahead contamination in split"
-# AssertionError: LeakageDetected!
-# train_max >= eval_min (violation: +${leakDays} days overlap)`;
-        }
-      }
-    }
-
-    p1Slider?.addEventListener('input', (e) => {
-      const val = parseInt((e.target as HTMLInputElement).value, 10);
-      updateP1Cutoff(val, true);
-    });
-
-    p1BtnPresetPurge?.addEventListener('click', () => {
-      if (p1Slider) p1Slider.value = '45';
-      updateP1Cutoff(45, false);
-      playSuccess();
-    });
-
-    p1BtnPresetLeak?.addEventListener('click', () => {
-      if (p1Slider) p1Slider.value = '64';
-      updateP1Cutoff(64, false);
-      playViolation();
-    });
-
-    // =======================================================================
-    // SIMULATOR 02: POSIX SIGNAL MATRIX
-    // =======================================================================
-    const p2BtnSigterm = document.getElementById('p2-btn-sigterm');
-    const p2BtnSigint = document.getElementById('p2-btn-sigint');
-    const p2BtnSigkill = document.getElementById('p2-btn-sigkill');
-    const p2StatusBadge = document.getElementById('p2-status-badge');
-    const p2BadgeDot = document.getElementById('p2-badge-dot');
-    const p2BadgeText = document.getElementById('p2-badge-text');
-    const p2TerminalLines = document.getElementById('p2-terminal-lines');
-    const p2TerminalStatus = document.getElementById('p2-terminal-status');
-    const p2ExitCode = document.getElementById('p2-exit-code');
-    const p2ZombieCount = document.getElementById('p2-zombie-count');
-
-    let isP2Busy = false;
-    let currentWorkerPid = 40921;
-
-    function appendTerminalLine(html: string) {
-      if (!p2TerminalLines) return;
-      p2TerminalLines.innerHTML += html;
-      p2TerminalLines.scrollTop = p2TerminalLines.scrollHeight;
-    }
-
-    p2BtnSigterm?.addEventListener('click', () => {
-      if (isP2Busy) return;
-      isP2Busy = true;
-      playClick(750);
-
-      if (p2StatusBadge) {
-        p2StatusBadge.className = 'font-mono text-xs tracking-wider px-2.5 py-1 border border-accent/40 bg-accent/10 text-accent font-bold flex items-center gap-1.5 transition-all duration-150';
-      }
-      if (p2BadgeDot) p2BadgeDot.className = 'w-2 h-2 rounded-full bg-accent animate-ping';
-      if (p2BadgeText) p2BadgeText.textContent = `PID ${currentWorkerPid}: SIGTERM (15)`;
-      if (p2TerminalStatus) {
-        p2TerminalStatus.className = 'flex items-center gap-1.5 text-accent font-bold';
-        p2TerminalStatus.innerHTML = '<span>⚡</span> TRAP TRIGGERED';
-      }
-
-      appendTerminalLine(`<div class="text-accent flex items-center gap-1 pt-1 border-t border-grid-line-dark/40 font-bold">
-        <span>⚡</span> [SIG] kill -15 ${currentWorkerPid} (SIGTERM) dispatched
-      </div>`);
-
-      setTimeout(() => {
-        playViolation();
-        appendTerminalLine(`<div class="text-neutral-200">
-          [INTERRUPT] Received SIGTERM... Draining batch (12/12)...
-        </div>`);
-
-        setTimeout(() => {
-          playSuccess();
-          appendTerminalLine(`<div class="text-emerald-400 font-bold flex items-center gap-1">
-            <span>✓</span> Process exited with code 0 (No zombies)
-          </div>`);
-
-          if (p2StatusBadge) {
-            p2StatusBadge.className = 'font-mono text-xs tracking-wider px-2.5 py-1 border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 font-bold flex items-center gap-1.5 transition-all duration-150';
-          }
-          if (p2BadgeDot) p2BadgeDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-          if (p2BadgeText) p2BadgeText.textContent = 'PASS: ZERO_ZOMBIES (CODE 0)';
-          if (p2ExitCode) {
-            p2ExitCode.className = 'text-emerald-400 font-bold font-mono text-xs';
-            p2ExitCode.textContent = 'EXIT_CODE: 0 ✓';
-          }
-          if (p2TerminalStatus) {
-            p2TerminalStatus.className = 'flex items-center gap-1.5 text-emerald-400 font-bold';
-            p2TerminalStatus.innerHTML = '<span>✓</span> SUPERVISOR DRAINED';
-          }
-          isP2Busy = false;
-        }, 280);
-      }, 280);
-    });
-
-    p2BtnSigint?.addEventListener('click', () => {
-      if (isP2Busy) return;
-      isP2Busy = true;
-      playClick(850);
-
-      if (p2StatusBadge) {
-        p2StatusBadge.className = 'font-mono text-xs tracking-wider px-2.5 py-1 border border-accent/40 bg-accent/10 text-accent font-bold flex items-center gap-1.5 transition-all duration-150';
-      }
-      if (p2BadgeDot) p2BadgeDot.className = 'w-2 h-2 rounded-full bg-accent animate-ping';
-      if (p2BadgeText) p2BadgeText.textContent = `PID ${currentWorkerPid}: SIGINT (2)`;
-
-      appendTerminalLine(`<div class="text-accent flex items-center gap-1 pt-1 border-t border-grid-line-dark/40 font-bold">
-        <span>⚡</span> [SIG] KeyboardInterrupt (SIGINT) received
-      </div>`);
-
-      setTimeout(() => {
-        playViolation();
-        appendTerminalLine(`<div class="text-neutral-200">
-          [INTERRUPT] Flushing model checkpoint to /tmp/ckpt_epoch12.pt...
-        </div>`);
-
-        setTimeout(() => {
-          playSuccess();
-          appendTerminalLine(`<div class="text-emerald-400 font-bold flex items-center gap-1">
-            <span>✓</span> Checkpoint synced. Clean shutdown with exit code 130
-          </div>`);
-
-          if (p2StatusBadge) {
-            p2StatusBadge.className = 'font-mono text-xs tracking-wider px-2.5 py-1 border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 font-bold flex items-center gap-1.5 transition-all duration-150';
-          }
-          if (p2BadgeDot) p2BadgeDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-          if (p2BadgeText) p2BadgeText.textContent = 'PASS: STATE_PRESERVED (CODE 130)';
-          if (p2ExitCode) {
-            p2ExitCode.className = 'text-emerald-400 font-bold font-mono text-xs';
-            p2ExitCode.textContent = 'EXIT_CODE: 130 ✓';
-          }
-          isP2Busy = false;
-        }, 280);
-      }, 280);
-    });
-
-    p2BtnSigkill?.addEventListener('click', () => {
-      if (isP2Busy) return;
-      isP2Busy = true;
-      playViolation();
-
-      if (p2StatusBadge) {
-        p2StatusBadge.className = 'font-mono text-xs tracking-wider px-2.5 py-1 border border-rose-500/40 bg-rose-500/10 text-rose-400 font-bold flex items-center gap-1.5 transition-all duration-150';
-      }
-      if (p2BadgeDot) p2BadgeDot.className = 'w-2 h-2 rounded-full bg-rose-500 animate-ping';
-      if (p2BadgeText) p2BadgeText.textContent = `PID ${currentWorkerPid}: KILLED (SIGKILL 9)`;
-
-      appendTerminalLine(`<div class="text-rose-400 flex items-center gap-1 pt-1 border-t border-grid-line-dark/40 font-bold">
-        <span>✗</span> [CHAOS] kill -9 ${currentWorkerPid} unmaskable signal delivered
-      </div>`);
-
-      setTimeout(() => {
-        appendTerminalLine(`<div class="text-rose-300">
-          [SUPERVISOR] Process ${currentWorkerPid} dropped unexpectedly. Reaping PID...
-        </div>`);
-
-        setTimeout(() => {
-          playSuccess();
-          currentWorkerPid += 1;
-          appendTerminalLine(`<div class="text-emerald-400 font-bold flex items-center gap-1">
-            <span>✓</span> Supervisor respawned new worker PID ${currentWorkerPid} (Zero zombie leaks)
-          </div>`);
-
-          if (p2StatusBadge) {
-            p2StatusBadge.className = 'font-mono text-xs tracking-wider px-2.5 py-1 border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 font-bold flex items-center gap-1.5 transition-all duration-150';
-          }
-          if (p2BadgeDot) p2BadgeDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
-          if (p2BadgeText) p2BadgeText.textContent = `RESPAWNED: PID ${currentWorkerPid} (ACTIVE)`;
-          if (p2ExitCode) {
-            p2ExitCode.className = 'text-rose-400 font-mono text-xs';
-            p2ExitCode.textContent = 'EXIT_CODE: 137 (KILLED)';
-          }
-          if (p2ZombieCount) {
-            p2ZombieCount.textContent = 'ZOMBIES: 0';
-          }
-          isP2Busy = false;
-        }, 280);
-      }, 280);
-    });
-
-    // =======================================================================
-    // SIMULATOR 03: MULTI-FAULT CONTRACT INJECTION
-    // =======================================================================
-    const p3BtnExtra = document.getElementById('p3-btn-extra');
-    const p3BtnDim = document.getElementById('p3-btn-dim');
-    const p3BtnNull = document.getElementById('p3-btn-null');
-    const p3BtnReset = document.getElementById('p3-btn-reset');
-    const p3StatusBadge = document.getElementById('p3-status-badge');
-    const p3BadgeDot = document.getElementById('p3-badge-dot');
-    const p3BadgeText = document.getElementById('p3-badge-text');
-    const p3PayloadType = document.getElementById('p3-payload-type');
-    const p3EmbeddingsLine = document.getElementById('p3-embeddings-line');
-    const p3ExtraLine = document.getElementById('p3-extra-line');
-    const p3ResponseCode = document.getElementById('p3-response-code');
-    const p3EvalLatency = document.getElementById('p3-eval-latency');
-
-    function resetP3Valid() {
-      playSuccess();
-      if (p3StatusBadge) {
-        p3StatusBadge.className = 'font-mono text-xs tracking-wider px-2.5 py-1 border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 font-bold flex items-center gap-1.5 transition-all duration-150';
-      }
-      if (p3BadgeDot) p3BadgeDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-      if (p3BadgeText) p3BadgeText.textContent = 'PASS: 200_VALIDATED';
-      if (p3PayloadType) {
-        p3PayloadType.textContent = 'VALID_JSON_SCHEMA';
-        p3PayloadType.className = 'text-accent font-bold text-xs sm:text-[13px]';
-      }
-      if (p3EmbeddingsLine) {
-        p3EmbeddingsLine.className = 'text-neutral-300';
-        p3EmbeddingsLine.textContent = '"embeddings": [0.182, -0.429, ... 128 items],';
-      }
-      if (p3ExtraLine) p3ExtraLine.className = 'hidden';
-      if (p3EvalLatency) p3EvalLatency.textContent = 'LATENCY: 0.04ms';
-
-      if (p3ResponseCode) {
-        p3ResponseCode.className = 'text-emerald-400 text-xs sm:text-[13px] block select-all whitespace-pre font-mono leading-relaxed';
-        p3ResponseCode.textContent = `InferenceRequest(embeddings=[128 items])
-Status: 200 OK — Strict schema check passed (simulated demo) ✓`;
-      }
-    }
-
-    p3BtnExtra?.addEventListener('click', () => {
-      playViolation();
-      if (p3StatusBadge) {
-        p3StatusBadge.className = 'font-mono text-xs tracking-wider px-2.5 py-1 border border-rose-500/40 bg-rose-500/10 text-rose-400 font-bold flex items-center gap-1.5 transition-all duration-150';
-      }
-      if (p3BadgeDot) p3BadgeDot.className = 'w-2 h-2 rounded-full bg-rose-500 animate-ping';
-      if (p3BadgeText) p3BadgeText.textContent = 'FAIL: EXTRA_FORBIDDEN';
-      if (p3PayloadType) {
-        p3PayloadType.textContent = 'ILLEGAL_EXTRA_FIELD';
-        p3PayloadType.className = 'text-rose-400 font-bold text-xs sm:text-[13px]';
-      }
-      if (p3EmbeddingsLine) {
-        p3EmbeddingsLine.className = 'text-neutral-300';
-        p3EmbeddingsLine.textContent = '"embeddings": [0.182, -0.429, ... 128 items],';
-      }
-      if (p3ExtraLine) p3ExtraLine.className = 'inline text-rose-400 bg-rose-950/40 px-1.5 py-0.5 font-bold';
-      if (p3EvalLatency) p3EvalLatency.textContent = 'LATENCY: 0.02ms (REJECTED)';
-
-      if (p3ResponseCode) {
-        p3ResponseCode.className = 'text-rose-400 text-xs sm:text-[13px] block select-all whitespace-pre font-mono leading-relaxed';
-        p3ResponseCode.textContent = `ValidationError: 1 validation error for InferenceRequest
-extra_param
-  Extra inputs are not permitted [type=extra_forbidden, input_value='malicious_injection', input_type=str]`;
-      }
-    });
-
-    p3BtnDim?.addEventListener('click', () => {
-      playViolation();
-      if (p3StatusBadge) {
-        p3StatusBadge.className = 'font-mono text-xs tracking-wider px-2.5 py-1 border border-rose-500/40 bg-rose-500/10 text-rose-400 font-bold flex items-center gap-1.5 transition-all duration-150';
-      }
-      if (p3BadgeDot) p3BadgeDot.className = 'w-2 h-2 rounded-full bg-rose-500 animate-ping';
-      if (p3BadgeText) p3BadgeText.textContent = 'FAIL: DIMENSION_MISMATCH';
-      if (p3PayloadType) {
-        p3PayloadType.textContent = 'DEGENERATE_VECTOR_LENGTH';
-        p3PayloadType.className = 'text-rose-400 font-bold text-xs sm:text-[13px]';
-      }
-      if (p3ExtraLine) p3ExtraLine.className = 'hidden';
-      if (p3EmbeddingsLine) {
-        p3EmbeddingsLine.className = 'inline text-rose-400 bg-rose-950/40 px-1.5 py-0.5 font-bold';
-        p3EmbeddingsLine.textContent = '"embeddings": [0.182, -0.429, ... 64 items ONLY], // [TOO_SHORT]';
-      }
-      if (p3EvalLatency) p3EvalLatency.textContent = 'LATENCY: 0.02ms (REJECTED)';
-
-      if (p3ResponseCode) {
-        p3ResponseCode.className = 'text-rose-400 text-xs sm:text-[13px] block select-all whitespace-pre font-mono leading-relaxed';
-        p3ResponseCode.textContent = `ValidationError: 1 validation error for InferenceRequest
-embeddings
-  List should have at least 128 items after validation, not 64 [type=too_short, input_length=64]`;
-      }
-    });
-
-    p3BtnNull?.addEventListener('click', () => {
-      playViolation();
-      if (p3StatusBadge) {
-        p3StatusBadge.className = 'font-mono text-xs tracking-wider px-2.5 py-1 border border-rose-500/40 bg-rose-500/10 text-rose-400 font-bold flex items-center gap-1.5 transition-all duration-150';
-      }
-      if (p3BadgeDot) p3BadgeDot.className = 'w-2 h-2 rounded-full bg-rose-500 animate-ping';
-      if (p3BadgeText) p3BadgeText.textContent = 'FAIL: NULL_TYPE_VIOLATION';
-      if (p3PayloadType) {
-        p3PayloadType.textContent = 'INVALID_NULL_TYPE';
-        p3PayloadType.className = 'text-rose-400 font-bold text-xs sm:text-[13px]';
-      }
-      if (p3ExtraLine) p3ExtraLine.className = 'hidden';
-      if (p3EmbeddingsLine) {
-        p3EmbeddingsLine.className = 'inline text-rose-400 bg-rose-950/40 px-1.5 py-0.5 font-bold';
-        p3EmbeddingsLine.textContent = '"embeddings": null, // [STRICT_TYPE_VIOLATION]';
-      }
-      if (p3EvalLatency) p3EvalLatency.textContent = 'LATENCY: 0.01ms (REJECTED)';
-
-      if (p3ResponseCode) {
-        p3ResponseCode.className = 'text-rose-400 text-xs sm:text-[13px] block select-all whitespace-pre font-mono leading-relaxed';
-        p3ResponseCode.textContent = `ValidationError: 1 validation error for InferenceRequest
-embeddings
-  Input should be a valid list [type=list_type, input_value=None, input_type=NoneType]`;
-      }
-    });
-
-    p3BtnReset?.addEventListener('click', resetP3Valid);
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initPrinciplesScrollytelling);
-  } else {
-    initPrinciplesScrollytelling();
-  }
-  document.addEventListener('astro:page-load', initPrinciplesScrollytelling);
-</script>

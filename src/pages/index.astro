@@ -3,20 +3,21 @@ import Layout from '../layouts/Layout.astro';
 import Navbar from '../components/Navbar.astro';
 import Hero from '../components/Hero.astro';
 import Projects from '../components/Projects.astro';
+import InteractiveLab from '../components/InteractiveLab.astro';
 import Experience from '../components/Experience.astro';
 import Principles from '../components/Principles.astro';
 import Skills from '../components/Skills.astro';
+import NoteList from '../components/NoteList.astro';
 import Contact from '../components/Contact.astro';
 import Footer from '../components/Footer.astro';
 ---
 
 <Layout>
-  <!-- Fixed mix-blend-difference Swiss Navigation -->
   <Navbar />
 
   <!-- Main Swiss Poster Area (Light Off-White Canvas with Black Typography) -->
-  <main id="main-content" tabindex="-1" class="bg-foreground text-background flex w-full flex-1 flex-col px-4 sm:px-6 lg:px-8 focus:outline-none relative" aria-label="Reshandy Taftazani Portfolio main content">
-    <div class="relative z-0 mx-auto flex w-full max-w-[120rem] flex-col gap-0">
+  <main id="main-content" tabindex="-1" class="bg-foreground text-background flex w-full flex-1 flex-col focus:outline-none relative" aria-label="Reshandy Taftazani Portfolio main content">
+    <div class="site-frame relative z-0 flex flex-col gap-0">
       
       <!-- 12-Column Swiss Grid lines in Light Mode (Offset below fixed header with crisp single hairlines) -->
       <div class="pointer-events-none absolute inset-x-0 bottom-0 top-20 sm:top-24 md:top-28 z-0" aria-hidden="true">
@@ -38,18 +39,16 @@ import Footer from '../components/Footer.astro';
 
       <Hero />
       <Projects />
+      <InteractiveLab />
       <Experience />
       <Principles />
       <Skills />
+      <NoteList />
     </div>
   </main>
 
   <!-- Dark Deep Canvas Section: "Say Hello." & Footer -->
   <Contact />
   
-  <div class="w-full bg-background">
-    <div class="mx-auto w-full max-w-[120rem] px-4 sm:px-6 lg:px-8">
-      <Footer />
-    </div>
-  </div>
+  <Footer />
 </Layout>

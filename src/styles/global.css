@@ -1,33 +1,60 @@
 @import "tailwindcss";
 
-@theme {
-  --font-sans: "Hanken Grotesk", "Neue Haas Grotesk Display Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+@font-face {
+  font-family: "FK Grotesk";
+  src: url("/fonts/FKGrotesk-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "FK Grotesk";
+  src: url("/fonts/FKGrotesk-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "FK Mono";
+  src: url("/fonts/FKGroteskMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "FK Mono";
+  src: url("/fonts/FKGroteskMono-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
 
-  --color-background: #0a0a0a;
-  --color-foreground: #f6f6f6;
-  --color-accent: #ff4500;
-  --color-neutral: #9b9b9b;
-  --color-neutral-dark: #6b6b6b;
-  --color-neutral-200: #e5e5e5;
-  --color-grid-line-light: #d6d6d6;
-  --color-grid-line-dark: #262626;
+@theme {
+  --font-sans: "FK Grotesk", Arial, sans-serif;
+  --font-mono: "FK Mono", ui-monospace, monospace;
+  --color-background: #191915;
+  --color-foreground: #f8f7f2;
+  --color-accent: #ff521b;
+  --color-neutral: #aaa9a1;
+  --color-neutral-dark: #575650;
+  --color-neutral-200: #e8e7e1;
+  --color-grid-line-light: #deddd6;
+  --color-grid-line-dark: #383833;
   --color-card-dark: #161616;
 }
 
 :root {
-  --color-background: #0a0a0a;
-  --color-foreground: #f6f6f6;
-  --color-accent: #ff4500;
-  --color-neutral: #9b9b9b;
-  --color-neutral-dark: #6b6b6b;
-  --color-neutral-200: #e5e5e5;
-  --color-grid-line-light: #d6d6d6;
-  --color-grid-line-dark: #262626;
-  --color-card-dark: #161616;
-
-  /* Daniele Buser exact typography clamps from production CSS */
-  --text-display-xl: clamp(6.5rem, 4.5rem + 9.5vw, 16rem);
+  --paper: var(--color-foreground);
+  --ink: var(--color-background);
+  --muted: var(--color-neutral-dark);
+  --accent-ink: #ac350d;
+  --rule: #cccac2;
+  --rule-dark: var(--color-grid-line-dark);
+  --space-3: .75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --header-height: 5.5rem;
+  --gutter: 5.5vw;
+  --content-width: 81.25rem;
+  --motion-fast: 160ms;
+  --motion-reveal: 360ms;
+  --text-display-xl: min(29vw, clamp(6.5rem, 4.5rem + 9.5vw, 16rem));
   --text-display-md: clamp(2.5rem, 1.5rem + 5vw, 7rem);
   --text-display-sm: clamp(1.875rem, 1.25rem + 2vw, 3.125rem);
   --text-section: clamp(1.125rem, 0.875rem + 1.15vw, 2.25rem);
@@ -63,8 +90,8 @@ html.has-custom-cursor textarea {
 }
 
 ::selection {
-  background-color: #ff4500;
-  color: #ffffff;
+  background-color: var(--color-accent);
+  color: var(--ink);
 }
 
 /* Subtle scrollbar */
@@ -244,7 +271,7 @@ html.has-custom-cursor textarea {
 .reveal-init {
   opacity: 0;
   transform: translateY(24px);
-  transition: opacity 0.75s cubic-bezier(0.16, 1, 0.3, 1), transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity var(--motion-reveal) cubic-bezier(0.16, 1, 0.3, 1), transform var(--motion-reveal) cubic-bezier(0.16, 1, 0.3, 1);
   will-change: opacity, transform;
 }
 
@@ -256,7 +283,7 @@ html.has-custom-cursor textarea {
 .reveal-hero {
   opacity: 0;
   transform: translateY(48px);
-  transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1), transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity var(--motion-reveal) cubic-bezier(0.16, 1, 0.3, 1), transform var(--motion-reveal) cubic-bezier(0.16, 1, 0.3, 1);
   will-change: opacity, transform;
 }
 
@@ -271,6 +298,84 @@ html.has-custom-cursor textarea {
     opacity: 1 !important;
     transform: none !important;
     transition: none !important;
+  }
+}
+
+
+.site-frame {
+  width:min(var(--content-width), 100% - 2 * var(--gutter));
+  margin-inline:auto;
+  min-width:0;
+}
+
+html:has(.masthead) { scroll-padding-top:var(--header-height) }
+html:has(dialog[open]), body:has(dialog[open]) { overflow:hidden }
+html:has(.masthead) #about { scroll-margin-top: var(--space-3) }
+#terminal-active-line:focus-within {outline:1px solid var(--color-accent);outline-offset:2px}
+html:has(dialog[open]) #swiss-cursor {visibility:hidden}
+html.has-custom-cursor dialog * {cursor:revert !important}
+.skip-link {
+  position:fixed; inset:var(--space-4) auto auto var(--space-4); z-index:100000;
+  transform:translateY(-200%); padding:.75rem 1rem; background:var(--ink); color:var(--paper)
+}
+.skip-link:focus { transform:none }
+:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible {
+  outline:3px solid var(--color-accent) !important;
+  outline-offset:3px;
+  box-shadow:0 0 0 3px var(--ink);
+}
+main:focus { outline:none }
+:where(.bg-card-dark, #contacts, #project-spec-dialog, #swiss-command-dialog, #terminal-drawer) .text-neutral-dark {
+  color:var(--color-neutral);
+}
+#main-content.bg-foreground :where(.text-neutral):not(.bg-card-dark *) {color:var(--muted)}
+/* Keep navigation and wide technical content within narrow viewports. */
+main > header > .flex, main > header > .flex > .flex {
+  flex-wrap:wrap;
+  row-gap:var(--space-3);
+}
+main > header > .flex > * { min-width:0; max-width:100% }
+main > header :is(.text-neutral-600,.text-neutral-500) {color:var(--color-neutral)}
+main .grid > * { min-width:0 }
+main article { overflow-wrap:anywhere }
+main article :is(pre,table) { display:block; max-width:100%; overflow-x:auto }
+@media (max-width:63.999rem) {
+  main > header > .flex > .hidden.md\:flex { display:none }
+  main .grid-cols-12 {column-gap:min(2vw,1.5rem)}
+  [data-project-card] > .bg-black {height:auto; min-height:fit-content}
+  [data-project-card] > .bg-black > .border-b,
+  [data-project-card] > .bg-black > .border-b > div {flex-wrap:wrap; row-gap:.5rem}
+  [data-project-card] pre {white-space:pre-wrap; overflow-wrap:anywhere; padding-block:.5rem}
+}
+@media (max-width:40rem) {
+  #main-content > header > .flex {gap:.75rem}
+  #main-content > header > .flex > .flex { flex-wrap:wrap }
+  #main-content :is(section,article) {overflow-wrap:anywhere}
+  #main-content section[id] > .flex {flex-wrap:wrap}
+  #main-content .copy-feedback { flex-shrink:0; white-space:nowrap }
+  #principles-panels-container .principle-panel {grid-template-columns:minmax(0,1fr)}
+  #principles-panels-container .principle-panel > div {grid-column:1}
+  #main-content #interactive-simulator {overflow-x:auto}
+  #principles .principle-panel .flex.justify-between {flex-wrap:wrap}
+}
+#main-content.bg-foreground :is(#about, #experience, #skills, #principles) .text-accent:not(.bg-card-dark, .bg-card-dark *, main .bg-background *, .bg-black *, .bg-neutral-900 *, .text-display-xl *) {color:var(--accent-ink)}
+#main-content.bg-foreground .bg-neutral-900.text-neutral-dark {color:var(--color-neutral)}
+#principles .text-neutral-400:has(#principles-active-tag) {color:var(--muted)}
+[data-project-card] .bg-accent\/20.text-accent {color:#ff956d}
+#main-content.bg-foreground .hover\:bg-accent:hover {color:var(--ink) !important}
+:where(#swiss-command-dialog, #terminal-drawer) :is(.text-neutral-500,.text-neutral-600) {color:var(--color-neutral)}
+svg [font-family^="JetBrains"] {font-family:var(--font-mono)}
+svg [font-family^="Hanken"] {font-family:var(--font-sans)}
+@media (max-width:59.375rem) { :root {--gutter:4vw} }
+@media (max-width:45rem) { :root {--header-height:4.125rem;--gutter:5vw} }
+@media (prefers-reduced-motion:reduce) {
+  html {scroll-behavior:auto}
+  *,*::before,*::after {
+    animation-duration:.01ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.01ms !important;
+    transition-delay:0ms !important;
+    scroll-behavior:auto !important;
   }
 }
 

@@ -1,0 +1,12 @@
+body:has(.publication) {background:var(--paper);color:var(--ink)}
+.publication {padding-bottom:6rem}
+.paper-nav {display:flex;flex-wrap:wrap;align-items:center;gap:0 clamp(.75rem,2vw,2rem);border-bottom:1px solid var(--rule);min-height:var(--header-height);font-size:clamp(.82rem,2vw,1rem);background:var(--paper)}
+.paper-nav > :first-child {margin-right:auto}
+.paper-nav a,.paper-nav button {display:flex;align-items:center;min-height:44px}
+.publication :is(button,a,summary) {cursor:pointer}
+.publication :is(button,a,summary):hover {color:var(--accent-ink)}
+.publication h1 {font-size:clamp(2.35rem,6.3vw,6rem);letter-spacing:-.065em;line-height:1.02;text-wrap:balance}
+.publication h1 span {color:var(--color-accent)}
+.byline {font:var(--text-code)/1.5 var(--font-mono);text-transform:uppercase;color:var(--muted);display:flex;gap:.5rem 1.4rem;flex-wrap:wrap}
+.byline::before {content:'';width:.65em;height:.65em;background:var(--color-accent);align-self:center;margin-right:-.6em}
+@media screen { .paper-nav {position:sticky;top:0;z-index:10} }

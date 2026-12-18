@@ -1,336 +1,182 @@
 ---
-// Projects.astro (Daniele Buser exact Section 2 layout with real projects, spotlight flagship layout, and grounded copy)
-const projects = [
-  {
-    id: "modelarena",
-    category: "MACHINE LEARNING",
-    title: "ModelArena",
-    subtitle: "Local-First ML Experimentation Platform with Leakage-Safe Evaluation",
-    summary:
-      "A local-first, CPU-only ML experimentation platform that eliminates evaluation leakage through fold-local preprocessing, isolated validation splits and single-use holdout tokens.",
-    isWip: true,
-    progressText: "DAY 20 OF 28 // GATES G1–G2 PASSED",
-    progressBar: "[███████░░░]",
-    runCommand: "uv run --locked python -m apps.api.server",
-    previewCode: `$ uv run --locked python -m apps.api.server
-[GATE] Gates G1 (data correctness) and G2 passed locally
-[EVAL] repeated 5-fold CV matched within abs 1e-6 / rel 1e-5
-[SUPERVISOR] child worker spawned with SQLite job queue
-[STATUS] Day 20 of 28 // Gates G1–G2 passed [███████░░░]`,
-    techStack: ["Python 3.12", "scikit-learn", "PyTorch (CPU)", "MLflow", "FastAPI"],
-    metric: "Gates G1–G2 Passed",
-    secondaryMetric: "Zero Leakage Pipeline",
-    githubUrl: "https://github.com/reshandytaftazani/modelarena",
-  },
-  {
-    id: "finance-tracker",
-    category: "SYSTEMS & DATA",
-    title: "Finance Tracker",
-    subtitle: "Single-Owner Personal Finance Application with Integer-Rupiah Accounting",
-    summary:
-      "A single-owner personal finance web application with integer-rupiah accounting, host-scoped cookies, automated pre-migration SQLite backups and spending forecasts evaluated against actuals.",
-    isWip: false,
-    progressText: "v1.0.0 // CI-VERIFIED",
-    progressBar: "[██████████] 100%",
-    runCommand: "cd backend && python -m scripts.migrate && python -m app",
-    previewCode: `$ cd backend && python -m scripts.migrate && python -m app
-[BACKUP] pre-migration SQLite backup snapshot verified
-[SCHEMA] integer rupiah with CHECK typeof(amount_rupiah) = 'integer'
-[SECURITY] Argon2id hash & HttpOnly SameSite=Lax cookie verified
-[STATUS] v1.0.0 self-hosted // CI-verified`,
-    techStack: ["Python", "FastAPI", "SQLModel", "SQLite", "React"],
-    metric: "Integer Rupiah Accounting",
-    secondaryMetric: "Pre-Migration Backups",
-    githubUrl: "https://github.com/reshandytaftazani/finance-tracker",
-  },
-  {
-    id: "savebite",
-    category: "PLATFORM & WEB",
-    title: "SaveBite",
-    subtitle: "Food Waste Reduction Platform — Team Project, Universitas Indonesia",
-    summary:
-      "A collaborative web platform connecting food donors, beneficiaries and volunteers to reduce food waste through structured rescue requests and offers.",
-    isWip: false,
-    progressText: "COMPLETED // DEPLOYED",
-    progressBar: "[██████████] 100%",
-    runCommand: "python manage.py runserver",
-    previewCode: `$ python manage.py runserver
-[DEPLOY] faculty PWS platform with PostgreSQL in production
-[AUTH] Django session authentication with CSRF protection
-[INTEGRITY] idempotent requests via UUID keys and CHECK constraints
-[STATUS] module completed // 88 of 212 commits`,
-    techStack: ["Django", "Python", "PostgreSQL", "SQLite", "JavaScript"],
-    metric: "Module 4: Request Board",
-    secondaryMetric: "Role-Based Access",
-    githubUrl: "https://github.com/PBP-D-Kelompok-8/SaveBite",
-  },
-];
-
-const categories = ["ALL", "MACHINE LEARNING", "SYSTEMS & DATA", "PLATFORM & WEB"];
+import { getProjects, twoDigits } from '../utils/projects';
+import ProjectActions from './ProjectActions.astro';
+import ProjectImage from './ProjectImage.astro';
+const { archive = false } = Astro.props;
+const entries = (await getProjects()).filter(p => archive || p.data.type === 'project');
+const categories = [...new Set(entries.map(p => p.data.category))];
+const groups = archive ? ['project', 'concept'] : ['project'];
 ---
-
-<section id="projects" class="relative z-10 flex w-full flex-col pt-24 pb-36" aria-labelledby="projects-list-heading">
-  
-  <!-- Section Heading (Daniele Buser text-caption / text-body uppercase) -->
-  <div class="reveal-init flex flex-col sm:flex-row sm:items-center justify-between border-b border-grid-line-light pb-4 gap-4">
-    <div class="flex items-center gap-3">
-      <h2 class="text-caption md:text-body uppercase text-neutral-dark font-mono tracking-wider" id="projects-list-heading">
-        SELECTED WORKS
-      </h2>
-      <span class="text-caption font-mono text-neutral-dark font-semibold">
-        [03 SYSTEMS]
-      </span>
-    </div>
-
-    <!-- Swiss Category Filter Pills -->
-    <div class="flex flex-wrap items-center gap-2 font-mono text-[11px]" role="tablist" aria-label="Project filter categories">
-      {categories.map((cat, idx) => (
-        <button
-          type="button"
-          data-project-filter={cat}
-          class={`filter-btn px-2.5 py-1 rounded-xs border transition-all duration-200 cursor-pointer select-none font-semibold ${
-            idx === 0 
-              ? "active bg-background text-foreground border-background" 
-              : "border-neutral-300 text-neutral-dark hover:border-accent hover:text-background bg-white/60"
-          }`}
-          role="tab"
-          aria-selected={idx === 0 ? "true" : "false"}
-        >
-          {cat === "ALL" ? `ALL [03]` : cat}
-        </button>
-      ))}
+<section id="projects" aria-labelledby="projects-list-heading">
+  {archive && <div class="search">
+    <label for="directory-search-input">Search</label>
+    <input type="search" id="directory-search-input" placeholder="Project, technology or category" />
+    <button type="button" id="reset-filter-btn">Reset</button>
+  </div>}
+  <div class="heading">
+    <h2 id="projects-list-heading">{archive ? 'Results' : 'Selected projects'}</h2>
+    <div class="filters">
+      <span role="status"><span class="sr-only">Matching entries </span><span data-count>{twoDigits(entries.length)}</span></span>
+      <label>
+        <span aria-hidden="true" data-current>All</span>
+        <select aria-label="Filter by category">
+          <option value="">All</option>
+          {categories.map(cat => <option value={cat}>{cat}</option>)}
+        </select>
+      </label>
     </div>
   </div>
-
-  <!-- 12-Column Grid (Flagship Spotlight #01 + Balanced 6-Column Cards) -->
-  <div class="mt-8 grid w-full grid-cols-12 gap-6 lg:gap-8" id="projects-grid">
-    {projects.map((proj, idx) => (
-      <div 
-        class={`reveal-init col-span-12 flex w-full flex-col ${idx === 0 ? "lg:col-span-12" : "lg:col-span-6"} project-card-wrapper transition-opacity duration-300`} 
-        data-category={proj.category}
-        style={`transition-delay: ${idx * 120}ms;`}
-      >
-        <a 
-          href={`/projects/${proj.id}`}
-          data-project-card="true" 
-          class="group bg-card-dark focus-visible:outline-foreground flex w-full flex-col p-4 pb-8 focus-visible:outline-2 focus-visible:outline-offset-4 border border-transparent hover:border-neutral-dark/50 hover:-translate-y-1 hover:shadow-[0_20px_45px_rgba(0,0,0,0.55)] transition-all duration-300 ease-out cursor-pointer block no-underline" 
-          aria-label={`Project: ${proj.title} - View full architectural case study`}
-        >
-          <!-- Aspect container with Code/Telemetry showcase and prominent micro-interactions -->
-          <div class={`relative ${idx === 0 ? "aspect-16/9 lg:aspect-[2.4/1]" : "aspect-4/3"} w-full overflow-hidden select-none bg-black border border-grid-line-dark group-hover:border-neutral-dark/60 transition-colors duration-300 p-4 flex flex-col justify-between font-mono text-xs`}>
-            
-            <!-- Header bar inside card with SPEC, RUN & SOURCE pills -->
-            <div class="flex items-center justify-between text-caption text-neutral-dark border-b border-grid-line-dark pb-2.5">
-              <div class="flex items-center gap-2">
-                <span class={`w-2.5 h-2.5 rounded-full ${proj.isWip ? "bg-accent animate-pulse" : "bg-accent"} group-hover:scale-125 transition-transform duration-300`}></span>
-                <span class="text-foreground uppercase font-bold tracking-tight text-xs">{proj.title}</span>
-                {proj.isWip && (
-                  <span class="hidden sm:inline-block px-1.5 py-0.5 rounded-xs bg-accent/20 border border-accent/40 text-accent font-bold text-xs tracking-wider">
-                    {proj.progressText}
-                  </span>
-                )}
+  <div id={archive ? 'directory-table-body' : 'projects-grid'}>
+    {groups.map(type => <div data-group={type} id={archive && type === 'project' ? 'directory-mobile-list' : undefined}>
+      {type === 'concept' && <h2 class="concept">Research concept</h2>}
+      {entries.filter(p => p.data.type === type).map(({id,data:p}) => {
+        const project = {id,...p};
+        return <article data-project-card data-category={p.category}
+          data-search-terms={archive ? [p.title,p.subtitle,p.summary,p.category,p.role,p.status,p.timeline,...p.techStack].join(' ').toLowerCase() : undefined}>
+          {archive ? <div class="record">
+            <span class="num">{twoDigits(p.order)}</span>
+            <div><h3><a href={'/projects/' + id}>{p.title}</a></h3>
+              <p class="meta">{p.timeline} · {p.category}</p></div>
+            <div><p>{p.subtitle}</p><p class="stack">{p.role} · {p.techStack.join(', ')}</p></div>
+            <span class="status">{p.status}</span>
+            <ProjectActions project={project} />
+          </div> :
+          <details>
+            <summary>
+              <span class="num">{twoDigits(p.order)}</span>
+              <span class="title">{p.title}</span>
+              <span class="intro">{p.summary ?? p.subtitle}</span>
+              <span class="status">{p.status}</span>
+              <span class="plus" aria-hidden="true">+</span>
+            </summary>
+            <div class="more">
+              <div class="profile">
+                <p class="meta">{p.timeline} · {p.status}</p>
+                <h3>{p.role}</h3>
+                <p>{p.techStack.join(', ')}</p>
               </div>
-              
-              <div class="flex items-center gap-2">
-                <!-- Interactive Quick-Run Copy Micro-interaction -->
-                <button 
-                  type="button" 
-                  class="copy-run-cmd-btn group/cmd inline-flex items-center gap-1 px-2 py-0.5 rounded-xs bg-white/5 hover:bg-accent text-neutral hover:text-black font-mono text-[11px] font-bold transition-all duration-200 cursor-pointer"
-                  data-run-cmd={proj.runCommand}
-                  onclick="event.preventDefault(); event.stopPropagation();"
-                  title={`Copy command: ${proj.runCommand}`}
-                  aria-label={`Copy run command for ${proj.title}`}
-                >
-                  <span class="text-accent group-hover/cmd:text-black font-bold transition-colors duration-200">$</span>
-                  <span class="cmd-label">RUN</span>
-                </button>
-
-                {proj.id === 'modelarena' && (
-                  <button 
-                    type="button"
-                    class="group/sim inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xs bg-[#ff4500] hover:bg-white text-black font-mono font-bold text-[11px] tracking-wider transition-all duration-200 cursor-pointer select-none active:scale-95 shadow-2xs"
-                    data-navigate-curtain="/projects/modelarena#interactive-simulator"
-                    onclick="event.preventDefault(); event.stopPropagation(); if (window.navigateWithCurtain) { window.navigateWithCurtain('/projects/modelarena#interactive-simulator'); } else { window.location.href='/projects/modelarena#interactive-simulator'; }"
-                    title="Run live in-browser VRAM simulation"
-                    aria-label="Open live VRAM simulation for ModelArena"
-                  >
-                    <span class="text-[11px]">►</span>
-                    <span>SIM</span>
-                  </button>
-                )}
-
-                <!-- Spec Button Pill (triggers quick modal) -->
-                <button 
-                  type="button"
-                  data-open-spec={proj.id}
-                  onclick="event.preventDefault(); event.stopPropagation();"
-                  class="group/spec inline-flex items-center gap-1.5 px-3 py-1 rounded-xs bg-accent/15 hover:bg-accent text-accent hover:text-black border border-accent/40 hover:border-accent font-mono font-bold text-[11px] tracking-wider transition-all duration-200 cursor-pointer select-none active:scale-95 shadow-2xs"
-                  title={`Open quick spec modal for ${proj.title}`}
-                  aria-label={`Quick spec sheet for ${proj.title}`}
-                >
-                  <span>SPEC</span>
-                  <span class="font-bold text-xs transition-all duration-200 group-hover/spec:text-black group-hover/spec:translate-x-0.5 group-hover/spec:-translate-y-0.5">↗</span>
-                </button>
-
-                <!-- Direct GitHub link -->
-                <button 
-                  type="button"
-                  class="group/src inline-flex items-center gap-1.5 px-3 py-1 rounded-xs bg-white/10 hover:bg-white text-neutral-300 hover:text-black border border-white/15 hover:border-white font-mono font-bold text-[11px] tracking-wider transition-all duration-200 cursor-pointer select-none active:scale-95 shadow-2xs"
-                  onclick={`event.preventDefault(); event.stopPropagation(); window.open('${proj.githubUrl}', '_blank', 'noopener,noreferrer');`}
-                  aria-label={`Open ${proj.title} source code on GitHub`}
-                  title={`View ${proj.title} source code on GitHub`}
-                >
-                  <span>SOURCE</span>
-                  <span class="text-accent group-hover/src:text-black font-bold text-xs transition-transform duration-200 group-hover/src:translate-x-0.5 group-hover/src:-translate-y-0.5">↗</span>
-                </button>
+              <div>
+                <h4>Problem</h4><p>{p.problem}</p>
+                <h4>My contribution</h4><p>{p.cv}</p>
+                <h4>How it works</h4><p>{p.flow}</p>
+                {p.githubUrl && <p class="proof">Implementation · {p.evidence.filter(file => !/^(readme\.md|package\.json)$/i.test(file)).slice(0,2).map(file =>
+                  <a href={p.githubUrl + '/blob/' + p.revision + '/' + file} target="_blank" rel="noopener noreferrer">{file}</a>)}</p>}
+                <ProjectImage shot={p.screenshot} />
               </div>
+              <ProjectActions project={project} />
             </div>
-
-            <!-- Terminal code preview block with hover scaling -->
-            <pre class="text-neutral text-[11px] leading-relaxed my-auto overflow-x-hidden transition-transform duration-500 ease-out group-hover:scale-[1.02] select-text">
-              <code>{proj.previewCode}</code>
-            </pre>
-
-            <!-- Card Bottom Telemetry -->
-            <div class="flex items-center justify-between pt-2.5 border-t border-grid-line-dark text-[11px] uppercase">
-              <span class="text-accent font-bold group-hover:scale-105 transition-transform duration-200 origin-left inline-block">{proj.metric}</span>
-              <span class="text-neutral-dark group-hover:text-foreground font-semibold transition-colors duration-200">
-                {proj.isWip ? `${proj.progressBar} ${proj.secondaryMetric}` : proj.secondaryMetric}
-              </span>
-            </div>
-          </div>
-
-          <!-- Bottom description & tags (Daniele Buser exact card layout) -->
-          <div class="text-foreground mt-6 flex items-start justify-between gap-4 sm:mt-8">
-            <div class="min-w-0 flex-1">
-              <div class="flex flex-wrap items-center gap-3.5 group-hover:translate-x-1.5 transition-transform duration-300 ease-out">
-                <h3 class="text-section min-w-0 font-bold text-foreground group-hover:text-accent transition-colors duration-200">
-                  {proj.title}
-                </h3>
-                <span class="text-xs font-mono font-semibold px-2.5 py-0.5 rounded-xs bg-white/5 border border-white/10 text-neutral-400 group-hover:text-accent group-hover:border-accent/40 group-hover:bg-accent/10 transition-all duration-200">
-                  [{proj.category}]
-                </span>
-                {proj.isWip && (
-                  <span class="text-xs font-mono font-bold px-2 py-0.5 rounded-xs bg-accent/20 border border-accent/40 text-accent">
-                    {proj.progressText}
-                  </span>
-                )}
-              </div>
-              <p class="text-body text-neutral mt-2 line-clamp-2 leading-relaxed">
-                {proj.summary}
-              </p>
-            </div>
-            <div class="flex shrink-0 flex-col items-end gap-1">
-              {proj.techStack.map((tech) => (
-                <span class="text-caption md:text-body uppercase text-neutral group-hover:text-foreground/90 transition-colors duration-200 font-mono font-medium">
-                  {tech}
-                </span>
-              ))}
-            </div>
-          </div>
-        </a>
-      </div>
-    ))}
+          </details>}
+        </article>
+      })}
+    </div>)}
   </div>
-
-  <!-- Complete Directory & Archive Callout -->
-  <div class="reveal-init mt-12 flex flex-col sm:flex-row items-center justify-between border-t border-grid-line-light pt-8 gap-4 font-mono">
-    <div class="flex items-center gap-2.5 text-caption text-neutral-dark">
-      <span class="w-1.5 h-1.5 rounded-full bg-accent animate-pulse"></span>
-      <span>HIGHLIGHTED SELECTION (03)</span>
-      <span class="opacity-40">•</span>
-      <span class="text-neutral-dark hover:text-foreground transition-colors">FULL REPOSITORY DIRECTORY AVAILABLE</span>
-    </div>
-
-    <a 
-      href="/projects" 
-      class="group inline-flex items-center gap-2 px-5 py-2.5 rounded-sm bg-background hover:bg-accent text-foreground hover:text-black font-bold text-caption uppercase tracking-wider transition-all duration-200 shadow-sm active:scale-95 cursor-pointer select-none"
-      title="View complete engineering projects directory and archive"
-    >
-      <span>VIEW ALL PROJECTS &amp; ARCHIVE</span>
-      <span class="text-accent group-hover:text-black font-bold text-sm transition-transform duration-200 group-hover:translate-x-1">→</span>
-    </a>
-  </div>
-
+  {archive ? <p id="no-results-state" hidden>No matching projects. Try a different search or reset the filters.</p>
+    : <a class="directory" href="/projects">Project archive &amp; search <span aria-hidden="true">↗</span></a>}
 </section>
 
-<!-- Filter Tabs & Quick-Copy Logic -->
 <script>
-  function setupProjectInteractions() {
-    // 1. Filter Tabs
-    const filterBtns = document.querySelectorAll<HTMLButtonElement>("[data-project-filter]");
-    const cards = document.querySelectorAll<HTMLElement>(".project-card-wrapper");
 
-    filterBtns.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const targetCategory = btn.getAttribute("data-project-filter");
-
-        filterBtns.forEach((b) => {
-          b.classList.remove("active", "bg-background", "text-foreground", "border-background");
-          b.classList.add("border-neutral-300", "text-neutral-dark", "bg-white/60");
-          b.setAttribute("aria-selected", "false");
-        });
-        btn.classList.add("active", "bg-background", "text-foreground", "border-background");
-        btn.classList.remove("border-neutral-300", "text-neutral-dark", "bg-white/60");
-        btn.setAttribute("aria-selected", "true");
-
-        cards.forEach((card) => {
-          const category = card.getAttribute("data-category");
-          if (targetCategory === "ALL" || category === targetCategory) {
-            card.style.display = "flex";
-            requestAnimationFrame(() => {
-              card.style.opacity = "1";
-              card.style.transform = "scale(1)";
-            });
-          } else {
-            card.style.opacity = "0";
-            card.style.transform = "scale(0.96)";
-            setTimeout(() => {
-              if (btn.getAttribute("data-project-filter") !== "ALL" && category !== targetCategory) {
-                card.style.display = "none";
-              }
-            }, 200);
-          }
-        });
-      });
+  const list = document.querySelector<HTMLElement>('#projects')!;
+  const filter = list.querySelector('select')!;
+  const search = list.querySelector('input');
+  const rows = list.querySelectorAll<HTMLElement>('[data-project-card]');
+  const empty = list.querySelector<HTMLElement>('#no-results-state');
+  function update() {
+    const text = search?.value.trim().toLowerCase() ?? '';
+    let count = 0;
+    rows.forEach(row => {
+      row.hidden = (!!filter.value && row.dataset.category !== filter.value)
+        || !(row.dataset.searchTerms ?? '').includes(text);
+      if (!row.hidden) count++;
     });
-
-    // 2. Quick Run Command Copy Micro-interaction
-    document.querySelectorAll<HTMLButtonElement>(".copy-run-cmd-btn").forEach((btn) => {
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        const cmd = btn.getAttribute("data-run-cmd");
-        const label = btn.querySelector(".cmd-label");
-        if (!cmd || !label) return;
-
-        navigator.clipboard.writeText(cmd).then(() => {
-          const originalText = label.textContent;
-          label.textContent = "COPIED ✓";
-          btn.classList.add("bg-accent", "text-black");
-
-          setTimeout(() => {
-            label.textContent = originalText;
-            btn.classList.remove("bg-accent", "text-black");
-          }, 2000);
-        });
-      });
+    list.querySelectorAll<HTMLElement>('[data-group]').forEach(group => {
+      group.hidden = !group.querySelector('article:not([hidden])');
     });
-
-    // 3. Keyboard Enter/Space to open spec on cards
-    document.querySelectorAll<HTMLElement>("[data-open-spec]").forEach((card) => {
-      card.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          card.click();
-        }
-      });
-    });
+    list.querySelector('[data-count]')!.textContent = String(count).padStart(2, '0');
+    list.querySelector('[data-current]')!.textContent = filter.value || 'All';
+    if (empty) empty.hidden = count !== 0;
   }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", setupProjectInteractions);
-  } else {
-    setupProjectInteractions();
-  }
-  document.addEventListener("astro:page-load", setupProjectInteractions);
+  filter.addEventListener('change', update);
+  search?.addEventListener('input', update);
+  list.querySelector('#reset-filter-btn')?.addEventListener('click', () => {
+    filter.value = '';
+    if (search) search.value = '';
+    update();
+    search?.focus();
+  });
+  window.addEventListener('pageshow', update);
+  update();
 </script>
+
+<style>
+  #projects {position:relative;background:var(--paper);color:var(--ink);padding-bottom:clamp(4rem,8vw,8rem)}
+  .heading,.filters,.search {display:flex;align-items:center;gap:1rem}
+  .heading {justify-content:space-between;padding-bottom:clamp(1rem,2vw,2rem)}
+  h2 {font-size:clamp(2rem,3.4vw,3.375rem);line-height:1.15;letter-spacing:-.06em}
+  .filters,.meta,.num,.status,h4,.search label {font: .75rem/1.45 var(--font-mono);text-transform:uppercase}
+  .filters {gap:.65rem;flex-shrink:0}
+  .filters::before {content:"";width:9px;height:9px;background:var(--color-accent)}
+  .filters label {position:relative;display:flex;align-items:center;min-height:44px;gap:.65rem}
+  .filters label::after {content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg);margin-right:3px}
+  select {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+  label:has(select:focus-visible) {outline:2px solid var(--accent-ink);outline-offset:3px}
+  .search {border-block:1px solid var(--ink);padding-block:.75rem;margin-bottom:2rem}
+  input::placeholder {color:var(--muted)}
+  input {min-width:0;flex:1;font-size:clamp(1rem,1.6vw,1.5rem);height:44px}
+  button {cursor:pointer;min-height:44px}
+  article,.directory,#no-results-state {border-top:1px solid var(--rule)}
+  summary,.record {display:grid;grid-template-columns:6% 28% 1fr 16% 44px;align-items:center;padding:1.75rem 0;list-style:none}
+  summary {cursor:pointer}
+  summary::-webkit-details-marker {display:none}
+  .title,h3 {font-size:clamp(1.625rem,2.25vw,2.3125rem);letter-spacing:-.05em;line-height:1.15;transition:color var(--motion-fast)}
+  p,.intro,.num,.status,.meta {color:var(--muted)}
+  .intro,p {line-height:1.5;text-wrap:pretty;max-width:58ch}
+  .intro {padding-right:1rem}
+  .status {text-align:right;margin-right:1.25rem;font-size:.6875rem}
+  .plus {display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--rule);
+    font-size:1.5rem;transition:transform var(--motion-fast),background var(--motion-fast)}
+  [open] .plus {transform:rotate(45deg);background:var(--color-accent);border-color:transparent}
+  summary:hover .plus {border-color:var(--ink)}
+  summary:hover .title,a:hover,button:hover,.filters label:hover {color:var(--accent-ink)}
+  .more {margin-left:6%;display:grid;grid-template-columns:29.8% minmax(0,1fr);padding-bottom:1.5rem;row-gap:1.5rem}
+  .profile,.record>div:first-of-type {padding-right:1.5rem}
+  .profile h3 {font-size:1.375rem;margin:.75rem 0}
+  h4 {color:var(--ink);margin-bottom:.4rem}
+  h4:not(:first-child),.proof {margin-top:1.1rem}
+  .proof {font-size:.875rem;overflow-wrap:anywhere}
+  .proof a {display:inline-block;margin-right:.85rem;text-decoration:underline;text-underline-offset:3px;max-width:100%}
+  .more :global(.actions) {grid-column:1/-1;border-top:1px solid var(--rule);padding-top:.75rem}
+  .directory {display:flex;align-items:center;justify-content:space-between;padding:1.5rem 0;font-size:1.175rem}
+  .record {grid-template-columns:6% 28% 1fr 17%;align-items:baseline;padding-bottom:1rem}
+  .record .status {margin:0}
+  .record :global(.actions) {column-gap:1rem;grid-column:3/-1;margin-top:.65rem}
+  .record .meta,.stack {margin-top:.6rem;font-size:.8125rem}
+  .record p:first-child {color:var(--ink);font-size:1.125rem}
+  .concept {border-top:1px solid var(--ink);margin-top:3rem;padding-block:1.5rem}
+  #no-results-state {padding:2rem 0}
+  @media(max-width:60rem) {
+    summary {grid-template-columns:6% 31% 1fr 44px}
+    summary .status {display:none}
+    .record {grid-template-columns:6% 36% 1fr}
+    .record .status {grid-column:2;text-align:left}
+    .more {grid-template-columns:33% minmax(0,1fr)}
+  }
+  @media(max-width:46.25rem) {
+    .heading {gap:.25rem;padding-bottom:.8rem;flex-wrap:wrap}
+    h2 {font-size:clamp(1.55rem,8vw,2rem)}
+    .filters {font-size:.6875rem;gap:.45rem}
+    .filters label {gap:.35rem}
+    .filters [data-current] {max-width:6rem}
+    .search {gap:.65rem}
+    .search label {position:absolute;clip-path:inset(50%)}
+    summary,.record {grid-template-columns:2.125rem 1fr 44px;padding:1rem 0;row-gap:.4rem}
+    .intro,.record>div:nth-of-type(2) {grid-column:2/-1;padding-right:0}
+    .plus {grid-area:1/3}
+    .more {display:block;margin-left:2.125rem}
+    .profile {margin-bottom:1.25rem;padding:0}
+    .more :global(.actions) {margin-top:1rem}
+    .record {grid-template-columns:2rem 1fr;row-gap:1rem}
+    .record .status {grid-column:2}
+    .record :global(.actions) {grid-column:2;margin:0}
+  }
+</style>

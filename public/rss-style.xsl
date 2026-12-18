@@ -8,9 +8,6 @@
         <meta charset="UTF-8"/>
         <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
         <title><xsl:value-of select="/rss/channel/title"/> — RSS Feed</title>
-        <link rel="preconnect" href="https://fonts.googleapis.com"/>
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin=""/>
-        <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800;900&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
         
         <!-- Pre-paint guard: If arriving via internal navigation, maintain shutter covering the screen before first paint -->
         <script><![CDATA[
@@ -19,7 +16,9 @@
           }
         ]]></script>
 
-        <style><![CDATA[
+        <style>
+          @font-face {font-family:'FK Grotesk';src:url('/fonts/FKGrotesk-Regular.woff2')}
+          @font-face {font-family:'FK Mono';src:url('/fonts/FKGroteskMono-Regular.woff2')}<![CDATA[
           xslt-warning-banner {
             display: none !important;
             visibility: hidden !important;
@@ -37,8 +36,8 @@
             --border-subtle: #1c1c1c;
             --neutral: #9b9b9b;
             --neutral-dark: #666666;
-            --font-sans: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+            --font-sans: 'FK Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --font-mono: 'FK Mono', ui-monospace, SFMono-Regular, monospace;
           }
 
           * {
@@ -1173,6 +1172,7 @@
               <button type="button" class="term-pill" data-cmd="help">help</button>
               <button type="button" class="term-pill" data-cmd="whoami">whoami</button>
               <button type="button" class="term-pill" data-cmd="cat modelarena">cat modelarena</button>
+              <button type="button" class="term-pill" data-cmd="cat threadcap">cat threadcap</button>
               <button type="button" class="term-pill" data-cmd="cat finance-tracker">cat finance-tracker</button>
               <button type="button" class="term-pill" data-cmd="status">status</button>
               <button type="button" class="term-pill" data-cmd="clear">clear</button>
@@ -1309,8 +1309,8 @@
               { label: "Open Interactive UNIX Terminal", shortcut: "TERM", icon: ">_", action: function() { closeCommandPalette(); openTerminal(); } },
               { label: "Copy Institutional Email (UI)", shortcut: "COPY", icon: "@", action: function() { copyText("reshandy.taftazani@ui.ac.id", "Email copied: reshandy.taftazani@ui.ac.id"); } },
               { label: "Copy RSS Feed URL", shortcut: "RSS", icon: "↗", action: function() { copyText(window.location.href.split("?")[0], "Feed URL copied to clipboard"); } },
-              { label: "Open GitHub Profile (@reshandytaftazani)", shortcut: "EXT ↗", icon: "↗", action: function() { window.open("https://github.com/reshandytaftazani", "_blank"); } },
-              { label: "Open LinkedIn Network Profile", shortcut: "EXT ↗", icon: "↗", action: function() { window.open("https://linkedin.com/in/reshandy-taftazani-aulya", "_blank"); } },
+              { label: "Open GitHub Profile (@reshandytaftazani)", shortcut: "EXT ↗", icon: "↗", action: function() { window.open("https://github.com/reshandytaftazani", "_blank", "noopener,noreferrer"); } },
+              { label: "Open LinkedIn Network Profile", shortcut: "EXT ↗", icon: "↗", action: function() { window.open("https://linkedin.com/in/reshandy-taftazani-aulya", "_blank", "noopener,noreferrer"); } },
               { label: "Field Note: POSIX Signal Traps in Async Python", shortcut: "NOTE", icon: "§", action: function() { navigateWithCurtain("/notes/posix-signals-async-python"); } },
               { label: "Field Note: Eliminating Lookahead Bias in Rolling Splits", shortcut: "NOTE", icon: "§", action: function() { navigateWithCurtain("/notes/eliminating-lookahead-bias"); } },
               { label: "Field Note: Hexagonal Architecture for ML Feature Stores", shortcut: "NOTE", icon: "§", action: function() { navigateWithCurtain("/notes/hexagonal-architecture-feature-stores"); } }
@@ -1506,17 +1506,21 @@
               var lower = cmd.toLowerCase().trim();
 
               if (lower === "help") {
-                appendTerminalLine("Available commands:\n  help                 Display system command dictionary\n  whoami               Identity and verified technical background\n  status               Cluster telemetry & active R&D nodes\n  cat [project]        Read technical architecture (modelarena, finance-tracker, savebite)\n  notes                Open field notes repository\n  cv                   Open Swiss Technical CV\n  clear                Clear output buffer\n  exit                 Close terminal drawer", "term-line-output");
+                appendTerminalLine("Available commands:\n  help                 Display system command dictionary\n  whoami               Identity and academic profile\n  status               Portfolio summary\n  cat [project]        Read project summary (modelarena, threadcap, finance-tracker, savebite, leakguard-ml)\n  notes                Open field notes repository\n  cv                   Open Technical CV\n  clear                Clear output buffer\n  exit                 Close terminal drawer", "term-line-output");
               } else if (lower === "whoami") {
-                appendTerminalLine("RESHANDY TAFTAZANI AULYA\nUndergraduate Computer Science @ Universitas Indonesia (Fasilkom UI, 2025)\nFocus: Machine Learning Engineering (MLE), Zero Data Leakage Systems & Distributed Runtimes.", "term-line-output");
+                appendTerminalLine("RESHANDY TAFTAZANI AULYA\nComputer Science Undergraduate @ Universitas Indonesia (2025 - Present)\nFocus: Machine Learning & Systems.", "term-line-output");
               } else if (lower === "status") {
-                appendTerminalLine("[SYSTEM_TELEMETRY // RESHANDY_KERNEL_v2.4]\nSTATUS: ALL SYSTEMS NOMINAL\nACTIVE_NODES: 3 (ModelArena, FinanceTracker, SaveBite)\nINVARIANTS: ZERO_LEAKAGE [VERIFIED] // ACID_LEDGER [VERIFIED]", "term-line-accent");
+                appendTerminalLine("[PORTFOLIO_SUMMARY]\nPROJECTS: 4 (ModelArena, Threadcap, Finance Tracker, SaveBite)\nCONCEPTS: 1 (LeakGuard ML)\nNOTES: 3 technical field notes", "term-line-accent");
               } else if (lower === "cat modelarena") {
-                appendTerminalLine("MODELARENA (Dynamic Resource Allocation & Multi-Agent RL Training):\n- Architected decoupled agent workers and central tournament arbiter over IPC shared memory\n- Accelerated high-learning models with up to +40% dynamic memory allocation", "term-line-output");
+                appendTerminalLine("MODELARENA (Local ML experiments with shared cross-validation folds):\n- Compares candidate models on shared five-fold splits with separate API and CPU worker\n- Replay checks recorded zero max deviation on small synthetic Windows CPU fixtures (timings excluded)", "term-line-output");
+              } else if (lower === "cat threadcap") {
+                appendTerminalLine("THREADCAP (Windows overlay for terminal agent sessions):\n- Built with Rust, Tauri, and JavaScript\n- Checks session state and request IDs before forwarding answers to OpenCode", "term-line-output");
               } else if (lower === "cat finance-tracker") {
-                appendTerminalLine("FINANCE TRACKER (Defensive Personal Accounting Engine & Ledger):\n- Strict double-entry ledger invariants ($0.00 discrepancy guarantee) using fixed-point arithmetic\n- SQLite WAL mode + FastAPI sustaining sub-5ms queries across 50,000+ transactions", "term-line-output");
+                appendTerminalLine("FINANCE TRACKER (Personal finance with integer rupiah amounts):\n- FastAPI + SQLite + Alembic backend with React + TypeScript frontend\n- Stores whole-rupiah integer amounts and scopes transaction queries by owner ID", "term-line-output");
               } else if (lower === "cat savebite") {
-                appendTerminalLine("SAVEBITE (Surplus Food Rescue & Distribution Platform):\n- REST backend coordinating donors, NGOs, and couriers with real-time expiration window tracking\n- Django REST Framework + PostgreSQL + Flutter client integration", "term-line-output");
+                appendTerminalLine("SAVEBITE (Food Rescue Request Board — team coursework at UI):\n- Module 4 contribution in Django: request/offer models, acceptance tests, and personalized cache controls\n- Positive requested quantity enforced at the database layer", "term-line-output");
+              } else if (lower === "cat leakguard-ml") {
+                appendTerminalLine("LEAKGUARD ML (Research concept — no implementation presented):\n- Design proposal for checking feature availability timestamps against prediction cutoffs", "term-line-output");
               } else if (lower === "clear") {
                 termOutput.innerHTML = "";
               } else if (lower === "notes") {
@@ -1543,7 +1547,7 @@
 
             function copyText(str, successMsg) {
               if (navigator.clipboard && window.isSecureContext) {
-                navigator.clipboard.writeText(str).then(function() { alertBanner(successMsg); });
+                navigator.clipboard.writeText(str).then(function() { alertBanner(successMsg); }, function() { alertBanner("Copy failed — use: " + str); });
               } else {
                 alertBanner(str);
               }

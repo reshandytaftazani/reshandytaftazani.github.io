@@ -1,0 +1,35 @@
+---
+import type { ProjectSpec } from '../utils/projects';
+interface Props { project: ProjectSpec; detail?: boolean }
+const { project: p, detail = false } = Astro.props;
+const url = detail ? '' : '/projects/' + p.id;
+---
+<div class="actions">
+  {!detail && <a class="study" href={url}>{p.type === 'concept' ? 'Read proposal' : 'Full case study'} →</a>}
+  {p.githubUrl && <a href={p.githubUrl} target="_blank" rel="noopener noreferrer">GitHub ↗</a>}
+  <button type="button" data-open-spec={p.id} aria-haspopup="dialog">Quick Spec</button>
+  {p.id === 'modelarena' && <>
+    <a href={url + '#interactive-simulator'}>VRAM simulator</a>
+    <a href={url + '#hardware-roofline'}>Roofline model</a>
+  </>}
+  {(p.id === 'modelarena' || p.id === 'finance-tracker') && <a href={url + '#architecture-dag'}>Architecture DAG</a>}
+  {p.runCommand && !detail && <button type="button" class="copy-run-cmd-btn" data-run-cmd={p.runCommand} aria-live="polite">Copy run command</button>}
+</div>
+{p.runCommand && detail && <div class="command">
+  <code class="cmd-text">{p.runCommand}</code>
+  <button type="button" class="copy-cmd-btn" data-run-cmd={p.runCommand} aria-live="polite">Copy run command</button>
+</div>}
+<style>
+  .actions,.command {display:flex;align-items:center;flex-wrap:wrap;gap:0 clamp(1rem,2vw,2rem);font-size:.9375rem}
+  .command {border-top:1px solid var(--rule);padding:.625rem 0;justify-content:space-between}
+  code {font:.8125rem/1.6 var(--font-mono);overflow-wrap:anywhere;user-select:all}
+  button,a {min-height:44px;display:inline-flex;align-items:center;cursor:pointer;text-decoration:underline;
+    text-decoration-color:var(--rule);text-underline-offset:5px;transition:color var(--motion-fast)}
+  .study {font-weight:500;text-decoration-color:var(--color-accent)}
+  button:hover,a:hover {color:var(--accent-ink);text-decoration-color:currentColor}
+</style>
+<script>
+  import { enableCopy } from '../utils/copyCommand';
+  document.querySelectorAll<HTMLButtonElement>('[data-run-cmd]').forEach(button =>
+    enableCopy(button, () => button.dataset.runCmd));
+</script>

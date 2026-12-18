@@ -1,87 +1,38 @@
 ---
 title: "LeakGuard ML"
-subtitle: "Point-in-Time Feature Store & Lookahead Leakage Prevention Harness"
+subtitle: "A proposal for detecting temporal leakage in ML evaluation"
+type: "concept"
+order: 5
 category: "VERIFICATION"
-status: "CONCEPT / PLANNED"
+status: "Concept"
+role: "Concept author"
 timeline: "Planned"
-role: "Concept Design (no public implementation yet)"
-techStack: ["Python 3.12", "Polars", "Pytest", "DuckDB", "Temporal Joins", "Data Integrity"]
-metrics: []
-githubUrl: "https://github.com/reshandytaftazani"
-runCommand: "N/A (concept, no public implementation)"
-featured: false
+checkedAt: "2026-12-17"
+techStack: ["Python (proposed)"]
+problem: "A feature may include information unavailable at prediction time."
+flow: "Proposed input → timestamp check → diagnostic"
+evidence: []
+metrics:
+  - label: "Stage"
+    value: "Concept"
+    detail: "No implementation is presented here."
+  - label: "Scope"
+    value: "Proposed"
+    detail: "Check feature availability against prediction time."
 ---
-
-> **Concept / Planned.** This page describes a design under consideration. There is no public repository or implementation yet, and no benchmark results are claimed.
 
 ## 1. Problem Context & Architectural Motivation
 
-In predictive machine learning pipelines—particularly across financial indicators, dynamic scoring, and chronological series—**lookahead data leakage** represents one of the most insidious silent failure modes. Standard shuffle-split cross-validation and naive feature aggregation allow target values or aggregated statistics from future timestamps ($t > t_{\text{eval}}$) to contaminate feature stores.
-
-Common failure patterns addressed:
-- **Global Mean Imputation:** Calculating target encoders or standardizers across the entire dataset prior to splitting.
-- **Asymmetric Time Joins:** Merging lagging data with timestamps evaluated in the future of the prediction timestamp.
-- **Tombstone Neglect:** Failing to mask records that were retroactively revised or purged by regulatory mandates.
-
-```
-                    STRICT POINT-IN-TIME FEATURE SPLIT
-     Train Horizon                     Evaluation Horizon
-[----------------------- t_cutoff ----------------------->]
-  Historical Records Valid   |   FUTURE DATA - BARRED ACCESS
-                             |   [Temporal Gate: ASSERT t <= t_cutoff]
-```
-
----
+A historical observation may only become available after a prediction is made.
 
 ## 2. System Architecture Blueprint
 
-```
-+-------------------------------------------------------------------------------+
-|                           LEAKGUARD ARCHITECTURE                              |
-+-------------------------------------------------------------------------------+
-|                                                                               |
-|   +-----------------------+                    +--------------------------+   |
-|   |  Raw Event Stream     | -----------------> |  Polars As-Of Join Core  |   |
-|   |  (Timestamp Ingestion)|                    |  (Exact Point-In-Time)   |   |
-|   +-----------------------+                    +--------------------------+   |
-|                                                              |                |
-|                                                              v                |
-|   +-----------------------+                    +--------------------------+   |
-|   |  Chaos Scrambler Fixt | <================> |  Temporal Boundary Gate  |   |
-|   |  (Time Travel Fuzzing)|                    |  (Zero Leakage Guard)    |   |
-|   +-----------------------+                    +--------------------------+   |
-+-------------------------------------------------------------------------------+
-```
-
----
+The proposed checker would compare feature availability times with prediction cutoffs.
 
 ## 3. Implementation Contracts & Verification
 
-```python
-from datetime import datetime
-import polars as pl
-
-def point_in_time_join(
-    features: pl.LazyFrame,
-    events: pl.LazyFrame,
-    cutoff: datetime
-) -> pl.DataFrame:
-    """Enforces strict temporal isolation guaranteeing zero future state leakage."""
-    return (
-        events.filter(pl.col("event_time") <= cutoff)
-        .join_asof(
-            features.filter(pl.col("feature_time") <= cutoff),
-            left_on="event_time",
-            right_on="feature_time",
-            strategy="backward"
-        )
-        .collect()
-    )
-```
-
----
+A future test could include an observation recorded before the cutoff but published afterward.
 
 ## 4. Key Engineering Takeaways
 
-- **Lazy Evaluation Invariants:** Evaluating queries with Polars LazyFrame plans allows pushdown predicate filters, ensuring lookahead records are culled before being materialized into RAM.
-- **Chaos Fault Injection:** Writing synthetic test fixtures that deliberately inject future-dated timestamps ensures automated CI catches any regression before model weights are tuned.
+This is a design proposal. There are no implementation results or benchmarks to report.

@@ -1,12 +1,16 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import { getCollection, render } from 'astro:content';
+import { render } from 'astro:content';
+import ProjectNav from '../../components/ProjectNav.astro';
+import ProjectActions from '../../components/ProjectActions.astro';
+import ProjectImage from '../../components/ProjectImage.astro';
+import { getProjects, twoDigits } from '../../utils/projects';
 import ModelArenaVramSimulator from '../../components/ModelArenaVramSimulator.astro';
 import RooflineModelSimulator from '../../components/RooflineModelSimulator.astro';
 import ArchitectureTopologyDAG from '../../components/ArchitectureTopologyDAG.astro';
 
 export async function getStaticPaths() {
-  const projects = await getCollection('projects');
+  const projects = await getProjects();
   return projects.map((project, index) => {
     const prevProject = index > 0 ? projects[index - 1] : projects[projects.length - 1];
     const nextProject = index < projects.length - 1 ? projects[index + 1] : projects[0];
@@ -19,230 +23,49 @@ export async function getStaticPaths() {
 
 const { project, prevProject, nextProject } = Astro.props;
 const { Content } = await render(project);
+const p = project.data;
+const entry = {id:project.id,...p};
 ---
-
-<Layout 
-  title={`${project.data.title} — System Spec & Architecture | Reshandy Taftazani`}
-  description={project.data.subtitle}
-  ogImage={`/api/og/projects/${project.id}.png`}
-  ogType="website"
->
-  <main class="min-h-screen bg-[#0a0a0a] text-neutral-200 selection:bg-[#ff4500] selection:text-white font-sans relative">
-    
-    <!-- Topbar Navigation -->
-    <header class="sticky top-0 z-40 w-full border-b border-[#1f1f1f] bg-[#0a0a0a]/90 backdrop-blur-md">
-      <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-        
-        <!-- Left: Back Navigation -->
-        <div class="flex items-center gap-3 font-mono text-xs font-semibold">
-          <a 
-            href="/#projects" 
-            id="back-link"
-            class="group inline-flex items-center gap-1.5 text-neutral-400 hover:text-white transition-colors"
-            title="Return to Selected Works on Home (or press ESC)"
-          >
-            <span class="text-[#ff4500] group-hover:-translate-x-1 transition-transform duration-200">←</span>
-            <span>HOME</span>
-            <span class="hidden sm:inline-block text-[10px] text-neutral-600 group-hover:text-neutral-400 font-mono border border-[#262626] px-1 py-0.2 rounded-xs">ESC</span>
-          </a>
-          <span class="text-neutral-700">/</span>
-          <a 
-            href="/projects" 
-            class="group inline-flex items-center gap-1.5 text-neutral-400 hover:text-[#ff4500] transition-colors"
-            title="Browse full engineering projects directory"
-          >
-            <span class="text-[#ff4500] text-[10px]">⊞</span>
-            <span>ALL PROJECTS</span>
-            <span class="text-[#ff4500] group-hover:translate-x-0.5 transition-transform duration-200 text-xs">→</span>
-          </a>
+<Layout title={p.title + ' — System Spec & Architecture | Reshandy Taftazani'}
+  description={p.subtitle} ogImage={'/api/og/projects/' + project.id + '.png'}>
+  <main id="main-content" tabindex="-1">
+    <ProjectNav detail />
+    <article class="site-frame">
+      <header>
+        <div class="rubric">{twoDigits(p.order)} / {p.type === 'concept' ? 'Research concept' : 'Case study'} · {p.category}</div>
+        <h1>{p.title}<span aria-hidden="true">.</span></h1>
+        <p>{p.subtitle}</p>
+      </header>
+      <dl class="facts">
+        <div><dt>Role</dt><dd>{p.role}</dd></div>
+        <div><dt>Timeline</dt><dd>{p.timeline}</dd></div>
+        <div><dt>Status</dt><dd>{p.status}</dd></div>
+        <div><dt>Technology</dt><dd>{p.techStack.join(', ')}</dd></div>
+      </dl>
+      <ProjectActions project={entry} detail />
+      <div class="reading">
+        <aside>
+          <h2>{p.type === 'concept' ? 'Proposal' : 'Implementation'}</h2>
+          <p>{p.flow}</p>
+          <dl>
+            {p.metrics.map(m => <div><dt>{m.label}</dt><dd>{m.value}</dd><dd>{m.detail}</dd></div>)}
+          </dl>
+        </aside>
+        <div class="story">
+          <Content />
+          <ProjectImage shot={p.screenshot} />
+          {p.githubUrl && <section class="sources">
+            <h2>Source files</h2>
+            <p>Checked {p.checkedAt} · Revision {p.revision?.slice(0,8)}</p>
+            {p.evidence.map(path => <a href={p.githubUrl + '/blob/' + p.revision + '/' + path}>{path} ↗</a>)}
+          </section>}
         </div>
-
-        <!-- Center: Telemetry Breadcrumb -->
-        <div class="hidden md:flex items-center gap-2 font-mono text-[11px] text-neutral-500 uppercase tracking-wider">
-          <span>SPEC</span>
-          <span class="text-[#333]">//</span>
-          <span class="text-[#ff4500] font-semibold">{project.data.category}</span>
-          <span class="text-[#333]">//</span>
-          <span class="text-neutral-300 truncate max-w-[200px]">{project.data.title}</span>
-        </div>
-
-        <!-- Right: Status Ping & Actions -->
-        <div class="flex items-center gap-2 font-mono text-xs">
-          {project.id === 'modelarena' && (
-            <>
-              <a 
-                href="#interactive-simulator" 
-                class="group inline-flex items-center gap-1 px-2 py-1 rounded-xs border border-[#ff4500]/50 hover:border-[#ff4500] bg-[#ff4500]/15 hover:bg-[#ff4500] text-[#ff4500] hover:text-black font-bold transition-all duration-200"
-                title="Jump to Live In-Browser VRAM Simulator"
-              >
-                <span class="text-[9px]">►</span>
-                <span>VRAM SIM</span>
-              </a>
-              <a 
-                href="#hardware-roofline" 
-                class="group inline-flex items-center gap-1 px-2 py-1 rounded-xs border border-[#38bdf8]/50 hover:border-[#38bdf8] bg-[#38bdf8]/15 hover:bg-[#38bdf8] text-[#38bdf8] hover:text-black font-bold transition-all duration-200"
-                title="Jump to Hardware Roofline Model Visualizer"
-              >
-                <span class="text-[9px]">▲</span>
-                <span>ROOFLINE</span>
-              </a>
-            </>
-          )}
-
-          <div class="hidden sm:flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#141414] border border-[#222]">
-            <span class="h-1.5 w-1.5 rounded-full bg-[#ff4500] animate-pulse"></span>
-            <span class="text-[10px] text-neutral-400 uppercase tracking-widest font-semibold">{project.data.status}</span>
-          </div>
-
-          <a 
-            href="/notes" 
-            class="group inline-flex items-center gap-1 px-2 py-1 rounded-xs border border-[#333] hover:border-[#ff4500] bg-[#141414] hover:bg-[#ff4500] text-neutral-300 hover:text-black font-bold transition-all duration-200"
-            title="Browse Technical Field Notes"
-          >
-            <span>NOTES</span>
-            <span class="text-[#ff4500] group-hover:text-black text-[10px]">↗</span>
-          </a>
-        </div>
-
       </div>
-    </header>
-
-    <!-- Blueprint Grid Layout -->
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
-      
-      <!-- HERO TELEMETRY -->
-      <section class="border-b border-[#1f1f1f] pb-12 sm:pb-16">
-        
-        <!-- Meta Pills Row -->
-        <div class="flex flex-wrap items-center gap-2 sm:gap-3 font-mono text-xs mb-6">
-          <span class="px-2.5 py-1 rounded-xs bg-[#ff4500]/15 text-[#ff4500] font-bold uppercase tracking-wider border border-[#ff4500]/30">
-            {project.data.category}
-          </span>
-          <span class="px-2.5 py-1 rounded-xs bg-[#171717] text-neutral-400 border border-[#262626]">
-            TIMELINE: {project.data.timeline}
-          </span>
-          <span class="px-2.5 py-1 rounded-xs bg-[#171717] text-neutral-400 border border-[#262626]">
-            ROLE: {project.data.role}
-          </span>
-        </div>
-
-        <!-- Big Display Title -->
-        <h1 class="text-4xl sm:text-6xl lg:text-7xl font-black text-white tracking-tight leading-[1.05]">
-          {project.data.title}<span class="text-[#ff4500]">.</span>
-        </h1>
-        
-        <p class="mt-4 text-lg sm:text-2xl text-neutral-400 font-normal max-w-3xl leading-relaxed">
-          {project.data.subtitle}
-        </p>
-
-        <!-- Tech Stack Tags -->
-        <div class="mt-6 flex flex-wrap gap-1.5 sm:gap-2">
-          {project.data.techStack.map((tech) => (
-            <span class="font-mono text-xs px-2.5 py-1 rounded-xs bg-[#141414] text-neutral-300 border border-[#222]">
-              {tech}
-            </span>
-          ))}
-        </div>
-
-        <!-- Quick Action Bar -->
-        <div class="mt-8 flex flex-wrap items-center gap-3 font-mono text-xs">
-          <!-- View on GitHub -->
-          <a 
-            href={project.data.githubUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex items-center gap-2 px-4 py-2 rounded-xs bg-white text-black font-bold hover:bg-[#ff4500] hover:text-white transition-all duration-200"
-          >
-            <span>SOURCE CODE</span>
-            <span class="text-sm font-bold">↗</span>
-          </a>
-
-          {project.id === 'modelarena' && (
-            <>
-              <a 
-                href="#interactive-simulator" 
-                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xs bg-[#ff4500]/15 hover:bg-[#ff4500] text-[#ff4500] hover:text-black border border-[#ff4500]/40 hover:border-[#ff4500] font-bold transition-all duration-200"
-                title="Jump to Live In-Browser VRAM Simulator"
-              >
-                <span class="text-[10px]">►</span>
-                <span>VRAM SIMULATOR</span>
-                <span class="text-xs">↓</span>
-              </a>
-              <a 
-                href="#hardware-roofline" 
-                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xs bg-[#38bdf8]/15 hover:bg-[#38bdf8] text-[#38bdf8] hover:text-black border border-[#38bdf8]/40 hover:border-[#38bdf8] font-bold transition-all duration-200"
-                title="Jump to Hardware Roofline Model Visualizer"
-              >
-                <span class="text-[10px]">▲</span>
-                <span>ROOFLINE MODEL</span>
-                <span class="text-xs">↓</span>
-              </a>
-            </>
-          )}
-
-          {(project.id === 'modelarena' || project.id === 'finance-tracker') && (
-            <a 
-              href="#architecture-dag" 
-              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xs bg-[#00ff66]/15 hover:bg-[#00ff66] text-[#00ff66] hover:text-black border border-[#00ff66]/40 hover:border-[#00ff66] font-bold transition-all duration-200"
-              title="Jump to Interactive Microservice Pipeline DAG Topology"
-            >
-              <span class="text-[10px]">❖</span>
-              <span>TOPOLOGY DAG</span>
-              <span class="text-xs">↓</span>
-            </a>
-          )}
-
-          <!-- Quick Run CLI Micro-interaction -->
-          <button 
-            type="button" 
-            class="copy-cmd-btn inline-flex items-center gap-2 px-4 py-2 rounded-xs bg-[#141414] hover:bg-[#1f1f1f] text-neutral-200 border border-[#262626] transition-all duration-200 cursor-pointer font-bold"
-            data-run-cmd={project.data.runCommand}
-          >
-            <span class="text-[#ff4500]">$</span>
-            <span class="cmd-text">{project.data.runCommand}</span>
-            <span class="copy-feedback text-[10px] text-neutral-500 uppercase tracking-widest ml-1 font-semibold">COPY</span>
-          </button>
-        </div>
-
-      </section>
-
-      <!-- METRICS MATRIX -->
-      <section class="border-b border-[#1f1f1f] py-10 sm:py-12">
-        <div class="flex items-center gap-2 font-mono text-xs text-[#ff4500] uppercase font-bold tracking-wider mb-6">
-          <span>●</span>
-          <span>VERIFIED DEFENSIVE METRICS</span>
-        </div>
-
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          {project.data.metrics.map((metric) => (
-            <div class="bg-[#121212] border border-[#222] p-5 rounded-xs flex flex-col justify-between">
-              <div>
-                <span class="font-mono text-xs text-neutral-400 uppercase tracking-wider block mb-1">
-                  {metric.label}
-                </span>
-                <span class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight font-mono">
-                  {metric.value}
-                </span>
-              </div>
-              <p class="mt-4 text-xs text-neutral-400 leading-relaxed font-sans">
-                {metric.detail}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <!-- SPECIFICATION & ARCHITECTURE BODY -->
-      <article class="prose-blueprint py-12 sm:py-16 max-w-none">
-        <Content />
-      </article>
-
-      <!-- EMBEDDED INTERACTIVE RUNTIME SIMULATOR -->
       {project.id === 'modelarena' && (
-        <section id="interactive-simulator" class="border-t border-[#1f1f1f] pt-12 pb-16 scroll-mt-20">
+        <section id="interactive-simulator" class="demo">
           <div class="flex items-center gap-2 font-mono text-xs text-[#ff4500] tracking-widest uppercase mb-4">
             <span class="w-1.5 h-1.5 rounded-full bg-[#ff4500] animate-pulse"></span>
-            <span>INTERACTIVE BENCHMARK // DYNAMIC VRAM REALLOCATION</span>
+            <span>CONCEPTUAL SIMULATION // DYNAMIC VRAM REALLOCATION</span>
           </div>
           <ModelArenaVramSimulator />
         </section>
@@ -250,10 +73,10 @@ const { Content } = await render(project);
 
       <!-- HARDWARE ROOFLINE MODEL SIMULATOR -->
       {project.id === 'modelarena' && (
-        <section id="hardware-roofline" class="border-t border-[#1f1f1f] pt-12 pb-16 scroll-mt-20">
+        <section id="hardware-roofline" class="demo">
           <div class="flex items-center gap-2 font-mono text-xs text-[#38bdf8] tracking-widest uppercase mb-4">
             <span class="w-1.5 h-1.5 rounded-full bg-[#38bdf8] animate-pulse"></span>
-            <span>HARDWARE BENCHMARK // HARDWARE ROOFLINE MODEL</span>
+            <span>CONCEPTUAL SIMULATION // HARDWARE ROOFLINE MODEL</span>
           </div>
           <RooflineModelSimulator />
         </section>
@@ -261,245 +84,72 @@ const { Content } = await render(project);
 
       <!-- INTERACTIVE ARCHITECTURE TOPOLOGY DAG -->
       {(project.id === 'modelarena' || project.id === 'finance-tracker') && (
-        <section id="architecture-dag" class="border-t border-[#1f1f1f] pt-12 pb-16 scroll-mt-20">
+        <section id="architecture-dag" class="demo">
           <div class="flex items-center justify-between flex-wrap gap-4 mb-4">
             <div class="flex items-center gap-2 font-mono text-xs text-[#00ff66] tracking-widest uppercase">
               <span class="w-1.5 h-1.5 rounded-full bg-[#00ff66] animate-pulse"></span>
-              <span>SYSTEM TOPOLOGY // MICROSERVICE PIPELINE &amp; DATAFLOW DAG</span>
+              <span>EXAMPLE TOPOLOGY // MICROSERVICE PIPELINE &amp; DATAFLOW DAG</span>
             </div>
             <span class="font-mono text-[11px] text-neutral-500">
-              CLICK ANY NODE TO INSPECT CONTRACTS &amp; SLA
+              ILLUSTRATIVE ONLY · CLICK A NODE TO INSPECT
             </span>
           </div>
           <ArchitectureTopologyDAG projectId={project.id} />
         </section>
       )}
 
-      <!-- INTER-PROJECT PAGINATION FOOTER -->
-      <nav class="border-t border-[#1f1f1f] pt-12 pb-16 grid grid-cols-1 sm:grid-cols-12 gap-4 items-stretch" aria-label="Project pagination">
-        
-        <!-- Prev Project -->
-        <a 
-          href={`/projects/${prevProject.id}`}
-          class="group sm:col-span-5 flex flex-col items-start justify-between gap-2 p-5 rounded-xs border border-[#1f1f1f] hover:border-[#ff4500]/50 bg-[#121212] transition-all duration-200"
-        >
-          <span class="font-mono text-[11px] text-neutral-500 uppercase tracking-wider group-hover:text-[#ff4500] transition-colors flex items-center gap-1.5">
-            <span class="group-hover:-translate-x-1 transition-transform duration-200">←</span>
-            <span>PREVIOUS SYSTEM</span>
-          </span>
-          <div>
-            <div class="text-base sm:text-lg font-bold text-white group-hover:text-[#ff4500] transition-colors">
-              {prevProject.data.title}
-            </div>
-            <span class="text-xs text-neutral-400 font-mono">
-              [{prevProject.data.category}]
-            </span>
-          </div>
-        </a>
 
-        <!-- Center: All Projects Directory Hub -->
-        <a 
-          href="/projects" 
-          class="group sm:col-span-2 flex flex-col items-center justify-center gap-1.5 p-4 rounded-xs border border-[#222] hover:border-[#ff4500] bg-[#0d0d0d] hover:bg-[#141414] transition-all duration-200 text-center select-none cursor-pointer"
-          title="Browse complete systems catalog and archive"
-        >
-          <span class="text-accent group-hover:scale-110 transition-transform duration-200 text-lg">⊞</span>
-          <span class="font-mono text-[10px] text-neutral-300 uppercase tracking-wider group-hover:text-white transition-colors font-bold">
-            ALL PROJECTS
-          </span>
-          <span class="font-mono text-[9px] text-neutral-500 group-hover:text-[#ff4500] transition-colors">
-            DIRECTORY →
-          </span>
-        </a>
-
-        <!-- Next Project -->
-        <a 
-          href={`/projects/${nextProject.id}`}
-          class="group sm:col-span-5 flex flex-col items-end justify-between gap-2 p-5 rounded-xs border border-[#1f1f1f] hover:border-[#ff4500]/50 bg-[#121212] transition-all duration-200 text-right"
-        >
-          <span class="font-mono text-[11px] text-neutral-500 uppercase tracking-wider group-hover:text-[#ff4500] transition-colors flex items-center gap-1.5">
-            <span>NEXT SYSTEM</span>
-            <span class="group-hover:translate-x-1 transition-transform duration-200">→</span>
-          </span>
-          <div>
-            <div class="text-base sm:text-lg font-bold text-white group-hover:text-[#ff4500] transition-colors">
-              {nextProject.data.title}
-            </div>
-            <span class="text-xs text-neutral-400 font-mono">
-              [{nextProject.data.category}]
-            </span>
-          </div>
-        </a>
-
+      <nav aria-label="Case studies" class="pager">
+        <a rel="prev" href={'/projects/' + prevProject.id}><span>← Previous</span>{prevProject.data.title}</a>
+        <a href="/projects">Archive</a>
+        <a rel="next" href={'/projects/' + nextProject.id}><span>Next →</span>{nextProject.data.title}</a>
       </nav>
-
-    </div>
+    </article>
   </main>
-
-  <!-- Interactive Scripts: ESC key to return, Copy CLI command -->
-  <script>
-    function setupBlueprintInteractions() {
-      // 1. ESC Key returns to Works
-      window.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") {
-          // If any modal/drawer overlay is active, let the overlay close itself and DO NOT navigate away
-          if ((window as any).isAnyOverlayOpen && (window as any).isAnyOverlayOpen()) {
-            return;
-          }
-
-          if ((window as any).navigateWithCurtain) {
-            (window as any).navigateWithCurtain("/#projects");
-          } else {
-            window.location.href = "/#projects";
-          }
-        }
-      });
-
-      // 2. Quick Copy CLI Command
-      document.querySelectorAll<HTMLButtonElement>(".copy-cmd-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const cmd = btn.getAttribute("data-run-cmd");
-          const feedback = btn.querySelector(".copy-feedback");
-          if (!cmd || !feedback) return;
-
-          navigator.clipboard.writeText(cmd).then(() => {
-            feedback.textContent = "COPIED ✓";
-            feedback.classList.add("text-[#ff4500]");
-            setTimeout(() => {
-              feedback.textContent = "COPY";
-              feedback.classList.remove("text-[#ff4500]");
-            }, 2000);
-          });
-        });
-      });
-    }
-
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", setupBlueprintInteractions);
-    } else {
-      setupBlueprintInteractions();
-    }
-  </script>
 </Layout>
-
-<style is:global>
-  /* High-Rigor Blueprint Typography */
-  .prose-blueprint h2 {
-    font-size: 1.5rem;
-    font-weight: 800;
-    color: #ffffff;
-    margin-top: 2.75rem;
-    margin-bottom: 1.25rem;
-    padding-bottom: 0.5rem;
-    border-bottom: 1px solid #1f1f1f;
-    letter-spacing: -0.02em;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
+<style>
+  main {background:var(--paper);color:var(--ink)}
+  header {padding:clamp(2rem,5vw,5rem) 0 clamp(1.5rem,3vw,3rem)}
+  .rubric,dt,.pager span {font:.75rem/1.5 var(--font-mono);text-transform:uppercase}
+  .rubric::before {content:'';display:inline-block;height:9px;width:9px;background:var(--color-accent);margin-right:.65rem}
+  h1 {font-size:clamp(2.25rem,9vw,8rem);line-height:1.07;letter-spacing:-.075em;margin:1rem 0}
+  h1 span {color:var(--color-accent)}
+  header p {font-size:clamp(1.125rem,2vw,1.75rem);letter-spacing:-.03em;color:var(--muted)}
+  .facts {display:grid;grid-template-columns:1fr .8fr .9fr 2fr;gap:1.5rem;
+    padding:1.5rem 0;border-block:1px solid var(--rule);margin-bottom:.5rem}
+  dt {color:var(--muted);margin-bottom:.5rem}
+  .reading {border-top:1px solid var(--ink);display:grid;grid-template-columns:28% minmax(0,1fr);
+    gap:6%;padding-block:clamp(2rem,5vw,5rem);overflow-wrap:anywhere}
+  aside h2 {font-size:1.5rem;letter-spacing:-.04em;margin-bottom:1rem}
+  aside p,aside dd:last-child {color:var(--muted);line-height:1.55}
+  aside dl div {margin-top:1.5rem;border-top:1px solid var(--rule);padding-top:1rem}
+  aside dd:first-of-type {font-size:1.375rem;letter-spacing:-.04em;margin-bottom:.5rem}
+  .story {max-width:42rem}
+  .story :global(h2) {font-size:clamp(1.6rem,2.6vw,2.5rem);letter-spacing:-.05em;line-height:1.15;margin:2.5rem 0 .875rem}
+  .story :global(h2:first-child) {margin-top:0}
+  .story :global(p) {font-size:clamp(1.05rem,1.3vw,1.2rem);line-height:1.6;margin-bottom:1rem}
+  .story :global(code) {font-size:.85em;color:var(--accent-ink)}
+  .sources {border-top:1px solid var(--rule);padding-top:2rem;margin-top:3rem}
+  .sources a {display:block;padding:.75rem 0;font:.875rem/1.5 var(--font-mono);border-top:1px solid var(--rule)}
+  a:hover {color:var(--accent-ink)}
+  .demo {background:#0a0a0a;color:#e8e7e1;padding:clamp(.75rem,2vw,2rem);margin-bottom:2rem;scroll-margin-top:1rem}
+  .demo :global(.text-neutral-500) {color:#a3a3a0}
+  .demo :global(.hw-indicator.text-accent) {color:#ff956e}
+  .pager {border-top:1px solid var(--ink);display:flex;align-items:center;justify-content:space-between;padding-block:2rem;gap:1rem}
+  .pager a[rel] {font-size:clamp(1.25rem,2vw,2rem);letter-spacing:-.04em}
+  .pager span {display:block;letter-spacing:0;color:var(--muted)}
+  .pager a:last-child {text-align:right}
+  @media(max-width:46.25rem) {
+    .facts {grid-template-columns:1fr 1fr;gap:1rem}
+    .facts div:last-child {grid-column:1/-1}
+    .reading {display:flex;flex-direction:column-reverse;gap:2rem}
+    .demo {margin-inline:calc(-1 * var(--gutter))}
+    .pager {display:grid;grid-template-columns:1fr 1fr}
+    .pager a:nth-child(2) {grid-area:2/1/3/3;text-align:center;padding:1rem}
   }
-  .prose-blueprint h2::before {
-    content: "■";
-    color: #ff4500;
-    font-size: 0.875rem;
-  }
-  .prose-blueprint h3 {
-    font-size: 1.15rem;
-    font-weight: 700;
-    color: #f5f5f5;
-    margin-top: 2rem;
-    margin-bottom: 0.75rem;
-    letter-spacing: -0.01em;
-  }
-  .prose-blueprint p {
-    color: #a3a3a3;
-    line-height: 1.75;
-    margin-bottom: 1.25rem;
-    font-size: 1rem;
-  }
-  .prose-blueprint strong {
-    color: #ffffff;
-    font-weight: 600;
-  }
-  .prose-blueprint ul {
-    margin-bottom: 1.5rem;
-    padding-left: 1.25rem;
-    list-style-type: square;
-    color: #a3a3a3;
-  }
-  .prose-blueprint li {
-    margin-bottom: 0.5rem;
-    line-height: 1.6;
-  }
-  .prose-blueprint li::marker {
-    color: #ff4500;
-  }
-  
-  /* Monospace Diagrams & ASCII Blueprints */
-  .prose-blueprint pre {
-    background-color: #0d0d0d !important;
-    border: 1px solid #222222;
-    border-radius: 2px;
-    padding: 1.25rem;
-    margin-top: 1.5rem;
-    margin-bottom: 1.75rem;
-    overflow-x: auto;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.8125rem;
-    line-height: 1.55;
-    color: #d4d4d4;
-  }
-  .prose-blueprint code {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.875em;
-    background-color: #171717;
-    color: #f5f5f5;
-    padding: 0.15rem 0.35rem;
-    border-radius: 2px;
-    border: 1px solid #262626;
-  }
-  .prose-blueprint pre code {
-    background-color: transparent;
-    padding: 0;
-    border: none;
-    color: inherit;
-    font-size: inherit;
-  }
-
-  /* Benchmark & Comparison Tables */
-  .prose-blueprint table {
-    width: 100%;
-    margin-top: 1.5rem;
-    margin-bottom: 2rem;
-    border-collapse: collapse;
-    font-size: 0.875rem;
-    border: 1px solid #222222;
-  }
-  .prose-blueprint th {
-    background-color: #141414;
-    color: #ffffff;
-    font-family: 'JetBrains Mono', monospace;
-    text-transform: uppercase;
-    font-size: 0.75rem;
-    letter-spacing: 0.05em;
-    text-align: left;
-    padding: 0.75rem 1rem;
-    border-bottom: 1px solid #262626;
-    border-right: 1px solid #1f1f1f;
-  }
-  .prose-blueprint td {
-    padding: 0.75rem 1rem;
-    border-bottom: 1px solid #1a1a1a;
-    border-right: 1px solid #1f1f1f;
-    color: #a3a3a3;
-  }
-  .prose-blueprint tr:last-child td {
-    border-bottom: none;
-  }
-  .prose-blueprint tr:nth-child(even) td {
-    background-color: #0f0f0f;
-  }
-  .prose-blueprint tr:hover td {
-    background-color: #141414;
-    color: #f5f5f5;
+  @media (prefers-reduced-motion: reduce) {
+    /* SVG SMIL pulses run independently of CSS animation preferences. */
+    .demo :global(#dag-svg circle:has(animate)),
+    .demo :global(#point-pulse) {display:none}
   }
 </style>

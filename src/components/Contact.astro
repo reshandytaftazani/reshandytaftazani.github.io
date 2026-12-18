@@ -1,198 +1,73 @@
 ---
-// Contact.astro (Daniele Buser exact Section 3 "Say Hello." layout with tactile Quick-Copy Email & easter egg dot micro-interactions)
+const email = 'reshandy.taftazani@ui.ac.id';
 ---
-
-<section id="contacts" class="w-full bg-background text-foreground relative flex min-h-dvh flex-col justify-center px-4 sm:px-6 lg:px-8 border-t border-grid-line-dark">
-  <div class="relative mx-auto flex w-full max-w-[120rem] flex-1 flex-col justify-center py-20 md:py-28">
-    
-    <!-- Dark Grid Lines for Contact Section (Crisp single hairlines) -->
-    <div class="pointer-events-none absolute inset-0 z-0" aria-hidden="true">
-      <div class="grid size-full grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 xl:grid-cols-12 border-l border-grid-line-dark">
-        <div class="relative h-full border-r border-solid border-grid-line-dark"></div>
-        <div class="relative h-full border-r border-solid border-grid-line-dark"></div>
-        <div class="relative h-full border-r border-solid border-grid-line-dark"></div>
-        <div class="relative h-full border-r border-solid border-grid-line-dark"></div>
-        <div class="relative h-full border-r border-solid border-grid-line-dark hidden sm:block"></div>
-        <div class="relative h-full border-r border-solid border-grid-line-dark hidden sm:block"></div>
-        <div class="relative h-full border-r border-solid border-grid-line-dark hidden md:block"></div>
-        <div class="relative h-full border-r border-solid border-grid-line-dark hidden md:block"></div>
-        <div class="relative h-full border-r border-solid border-grid-line-dark hidden lg:block"></div>
-        <div class="relative h-full border-r border-solid border-grid-line-dark hidden lg:block"></div>
-        <div class="relative h-full border-r border-solid border-grid-line-dark hidden xl:block"></div>
-        <div class="relative h-full border-r border-solid border-grid-line-dark hidden xl:block"></div>
-      </div>
+<section id="contacts" aria-labelledby="contact-title">
+  <div class="site-frame">
+    <div class="location">
+      <span>Depok, Indonesia · WIB</span>
+      <span id="dot-ping-badge" role="status"></span>
     </div>
-
-    <div class="relative z-10 flex flex-col gap-16 md:gap-24">
-      
-      <!-- Giant Heading (Daniele Buser Say Hello. text-display-xl with interactive period dot) -->
-      <div class="space-y-2">
-        <h2 class="reveal-hero text-display-xl text-foreground leading-[0.92] tracking-tight md:leading-[0.85] select-none" aria-label="Say Hello - Contact section heading">
-          Say <br class="md:hidden"/>Hello<span 
-            id="contact-period-dot" 
-            class="text-accent inline-block hover:scale-125 active:scale-90 transition-transform duration-200 cursor-pointer select-none" 
-            title="Click for Depok ping"
-            aria-label="Interactive orange accent dot"
-          >.</span>
-        </h2>
-        <div id="dot-ping-badge" class="font-mono text-caption text-accent opacity-0 transition-opacity duration-300 h-4">
-          [SIGNAL // DEPOK_WIB ACTIVE]
-        </div>
-      </div>
-
-      <!-- Sub-grid with narrative & large clickable email -->
-      <div class="grid w-full grid-cols-4 items-start gap-8 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 xl:grid-cols-12">
-        
-        <!-- Left narrative paragraph (text-section) -->
-        <div class="reveal-init col-span-4 sm:col-span-5 md:col-span-6 lg:col-span-5 space-y-4" style="transition-delay: 150ms;">
-          <p class="text-section leading-snug font-normal text-neutral">
-            Interested in machine learning systems, reproducible data pipelines, or prospective engineering roles? Feel free to reach out.
-          </p>
-          <p class="text-caption font-mono text-neutral-dark">
-            Faculty of Computer Science, <a href="https://cs.ui.ac.id/" target="_blank" rel="noopener noreferrer" class="group text-neutral hover:text-accent underline underline-offset-4 decoration-accent/60 hover:decoration-accent transition-colors">Universitas Indonesia</a> (Depok, West Java).
-          </p>
-        </div>
-
-        <!-- Right big email & professional links -->
-        <div class="reveal-init col-span-4 sm:col-span-6 md:col-span-8 lg:col-span-5 lg:col-start-6 xl:col-span-6 xl:col-start-7 lg:justify-self-start" style="transition-delay: 250ms;">
-          
-          <a 
-            href="mailto:reshandy.taftazani@ui.ac.id" 
-            class="group relative inline-block max-w-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent pb-1" 
-            aria-label="Send email to reshandy.taftazani@ui.ac.id"
-          >
-            <h3 class="text-display-sm text-foreground group-hover:text-accent transition-colors duration-300 font-bold tracking-tight">
-              reshandy.taftazani<wbr/>@ui.ac.id
-            </h3>
-            <!-- Prominent Swiss sweep underline micro-interaction -->
-            <span class="absolute bottom-0 left-0 w-full h-[2.5px] bg-accent scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-300 ease-out" aria-hidden="true"></span>
-          </a>
-
-          <!-- Tactile Swiss Quick-Copy Button -->
-          <div class="mt-4 flex items-center gap-3">
-            <button 
-              type="button" 
-              id="copy-email-btn"
-              class="group relative inline-flex items-center gap-2 px-3.5 py-1.5 rounded-sm border border-neutral-dark/40 hover:border-accent bg-card-dark hover:bg-accent text-neutral hover:text-black font-mono font-bold text-caption transition-all duration-300 shadow-sm cursor-pointer select-none active:scale-95"
-              aria-label="Copy email address to clipboard"
-            >
-              <span class="text-neutral-dark group-hover:text-black transition-transform duration-200 group-hover:-translate-x-0.5">[</span>
-              <span id="copy-btn-label" class="text-foreground group-hover:text-black tracking-wider transition-colors duration-200">COPY ADDRESS</span>
-              <span id="copy-btn-icon" class="inline-flex items-center text-accent group-hover:text-black transition-transform duration-200" aria-hidden="true"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="1" ry="1"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg></span>
-              <span class="text-neutral-dark group-hover:text-black transition-transform duration-200 group-hover:translate-x-0.5">]</span>
-            </button>
-            
-            <span id="copy-feedback-sr" class="sr-only" aria-live="polite"></span>
-            <span class="text-[11px] font-mono text-neutral-dark hidden sm:inline">DEP-WIB // FAST RESPONSE</span>
-          </div>
-
-          <!-- Professional Links (High-visibility Swiss micro-interactions & directional arrow leap) -->
-          <nav class="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3 text-body md:text-body-lg font-medium" aria-label="Social and professional links">
-            <a 
-              href="https://linkedin.com/in/reshandy-taftazani-aulya" 
-              target="_blank" 
-              rel="noopener noreferrer" 
-              class="group relative inline-flex items-center gap-1.5 py-1 text-foreground hover:text-accent transition-colors duration-200"
-            >
-              <span class="relative">
-                <span>LinkedIn</span>
-                <span class="absolute -bottom-0.5 left-0 w-full h-[1.5px] bg-accent scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-300 ease-out" aria-hidden="true"></span>
-              </span>
-              <span class="text-accent font-bold text-sm transition-transform duration-200 ease-out group-hover:translate-x-1 group-hover:-translate-y-1">↗</span>
-            </a>
-
-            <span class="text-neutral-dark/80 select-none" aria-hidden="true">|</span>
-
-            <a 
-              href="https://github.com/reshandytaftazani" 
-              target="_blank" 
-              rel="noopener noreferrer" 
-              class="group relative inline-flex items-center gap-1.5 py-1 text-foreground hover:text-accent transition-colors duration-200"
-            >
-              <span class="relative">
-                <span>GitHub</span>
-                <span class="absolute -bottom-0.5 left-0 w-full h-[1.5px] bg-accent scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-300 ease-out" aria-hidden="true"></span>
-              </span>
-              <span class="text-accent font-bold text-sm transition-transform duration-200 ease-out group-hover:translate-x-1 group-hover:-translate-y-1">↗</span>
-            </a>
-
-            <span class="text-neutral-dark/80 select-none" aria-hidden="true">|</span>
-
-            <a 
-              href="https://cs.ui.ac.id/" 
-              target="_blank" 
-              rel="noopener noreferrer" 
-              class="group relative inline-flex items-center gap-1.5 py-1 text-foreground hover:text-accent transition-colors duration-200"
-            >
-              <span class="relative">
-                <span>Universitas Indonesia</span>
-                <span class="absolute -bottom-0.5 left-0 w-full h-[1.5px] bg-accent scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-300 ease-out" aria-hidden="true"></span>
-              </span>
-              <span class="text-accent font-bold text-sm transition-transform duration-200 ease-out group-hover:translate-x-1 group-hover:-translate-y-1">↗</span>
-            </a>
-          </nav>
-        </div>
-
-      </div>
-
+    <div class="invitation">
+      <h2 id="contact-title">Let’s talk<button type="button" id="contact-period-dot" aria-label="Show local time in Depok" title="Show local time in Depok"></button></h2>
+      <p>Working on an ML experiment or a backend service? I’d like to hear what you’re building.</p>
     </div>
-
+    <div class="address">
+      <a href={'mailto:' + email}>{email}</a>
+      <button id="copy-email-btn" type="button">
+        <svg id="copy-btn-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <rect x="6" y="6" width="10" height="10"/><path d="M3 12H2V2H12V3"/>
+        </svg>
+        <span id="copy-btn-label">Copy email</span>
+      </button>
+    </div>
+    <p role="status" id="copy-feedback-sr"></p>
+    <div class="profiles">
+      <a href="https://github.com/reshandytaftazani" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      <a href="https://linkedin.com/in/reshandy-taftazani-aulya" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+      <a href="https://cs.ui.ac.id/" target="_blank" rel="noopener noreferrer">Fasilkom UI ↗</a>
+    </div>
   </div>
 </section>
-
-<!-- Tactile Copy Email & Period Ping Script -->
 <script>
-  function setupContactInteractions() {
-    // 1. Copy Email
-    const copyBtn = document.getElementById("copy-email-btn");
-    const label = document.getElementById("copy-btn-label");
-    const icon = document.getElementById("copy-btn-icon");
-    const srFeedback = document.getElementById("copy-feedback-sr");
-
-    if (copyBtn && label && icon) {
-      const emailAddress = "reshandy.taftazani@ui.ac.id";
-      let resetTimeout: NodeJS.Timeout | null = null;
-
-      copyBtn.addEventListener("click", () => {
-        navigator.clipboard.writeText(emailAddress).then(() => {
-          if (resetTimeout) clearTimeout(resetTimeout);
-
-          label.textContent = "COPIED TO CLIPBOARD";
-          icon.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
-          copyBtn.classList.remove("bg-card-dark", "text-neutral");
-          copyBtn.classList.add("bg-accent", "text-black", "border-accent");
-          if (srFeedback) srFeedback.textContent = "Email address copied to clipboard";
-
-          resetTimeout = setTimeout(() => {
-            label.textContent = "COPY ADDRESS";
-            icon.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="1" ry="1"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>`;
-            copyBtn.classList.remove("bg-accent", "text-black", "border-accent");
-            copyBtn.classList.add("bg-card-dark", "text-neutral");
-            if (srFeedback) srFeedback.textContent = "";
-          }, 2500);
-        });
-      });
+  const email = document.querySelector<HTMLAnchorElement>('#contacts .address a')!.textContent!.trim();
+  const feedback = document.getElementById('copy-feedback-sr')!;
+  document.getElementById('copy-email-btn')!.addEventListener('click', async () => {
+    feedback.textContent = '';
+    try {
+      await navigator.clipboard.writeText(email);
+      feedback.textContent = 'Email address copied.';
+    } catch {
+      feedback.textContent = 'Copy failed. Select the email address above and copy it manually.';
     }
-
-    // 2. Period Dot Micro-interaction
-    const dot = document.getElementById("contact-period-dot");
-    const badge = document.getElementById("dot-ping-badge");
-    if (dot && badge) {
-      dot.addEventListener("click", () => {
-        badge.classList.remove("opacity-0");
-        badge.classList.add("opacity-100");
-        setTimeout(() => {
-          badge.classList.remove("opacity-100");
-          badge.classList.add("opacity-0");
-        }, 2000);
-      });
-    }
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", setupContactInteractions);
-  } else {
-    setupContactInteractions();
-  }
-  document.addEventListener("astro:page-load", setupContactInteractions);
+  });
+  const ping = document.getElementById('dot-ping-badge')!;
+  let timer: number;
+  document.getElementById('contact-period-dot')!.addEventListener('click', () => {
+    clearTimeout(timer);
+    ping.textContent = new Date().toLocaleTimeString('en-GB', {timeZone:'Asia/Jakarta'}) + ' WIB';
+    timer = window.setTimeout(() => ping.textContent = '', 4000);
+  });
 </script>
+<style>
+  #contacts { color:var(--paper); background:var(--ink); padding-block:clamp(4rem,9vw,9rem); min-height:calc(100svh - var(--header-height) - 7rem); display:grid; align-items:center }
+  .site-frame { min-width:0 }
+  .location,.invitation,.address,.profiles { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem 1rem }
+  .location { font:var(--text-code) var(--font-mono); text-transform:uppercase; color:var(--color-neutral-200) }
+  .invitation { margin:clamp(2rem,5vw,5rem) 0; gap:1.75rem }
+  h2 { font-size:clamp(3rem,11.8vw,10.5rem); letter-spacing:-.08em; line-height:1; display:flex; align-items:baseline }
+  button,a { display:inline-flex; align-items:center; gap:.6rem; min-height:44px; cursor:pointer; transition:color var(--motion-fast) }
+  #contact-period-dot { width:max(44px,.35em); height:max(44px,.35em); align-self:flex-end; position:relative }
+  #contact-period-dot::after { content:''; position:absolute; bottom:.18em; left:.07em; width:.12em; height:.12em; background:var(--color-accent); transition:transform var(--motion-fast) }
+  #contact-period-dot:is(:hover,:focus-visible)::after { transform:scale(1.3) }
+  a:hover, button:hover, #dot-ping-badge { color:var(--color-accent) }
+  .invitation p { max-width:31ch; font-size:clamp(1.125rem,1.55vw,1.375rem); color:var(--color-neutral-200); line-height:1.45; letter-spacing:-.02em }
+  .address { border-block:1px solid var(--rule-dark); padding-block:1rem }
+  .address a { font-size:clamp(1.1rem,3vw,2.75rem); letter-spacing:-.04em; user-select:text; overflow-wrap:anywhere }
+  #copy-feedback-sr { min-height:2.5rem; padding-top:.5rem; font-size:.9375rem; color:var(--color-neutral-200) }
+  .profiles { justify-content:flex-start; gap:0 1.5rem }
+  @media(max-width:45rem){
+    h2 { font-size:18vw }
+    .address a { font-size:6vw }
+    .profiles { font-size:.9rem; column-gap:1rem }
+  }
+</style>

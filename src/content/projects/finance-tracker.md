@@ -1,56 +1,52 @@
 ---
 title: "Finance Tracker"
-subtitle: "Single-Owner Personal Finance Application with Integer-Rupiah Accounting"
+subtitle: "Personal finance with integer rupiah amounts"
+summary: "Track spending and monthly budgets in whole rupiah."
+type: "project"
+order: 3
 category: "SYSTEMS & DATA"
-status: "v1.0.0 // SELF-HOSTED // CI-VERIFIED"
+status: "Self-hosted"
+role: "Developer"
 timeline: "Oct 2026"
-role: "Solo Developer (Full-Stack)"
-techStack: ["Python", "FastAPI", "SQLModel", "SQLite", "Alembic", "React", "TypeScript", "TanStack Query", "Docker"]
-metrics:
-  - label: "Monetary Model"
-    value: "Integer Rupiah"
-    detail: "BIGINT column with a CHECK constraint; amounts cross the API as digit strings, so no floating point is involved"
-  - label: "Authentication"
-    value: "Argon2id + Session"
-    detail: "Optional owner mode with HttpOnly cookies; session tokens stored as SHA-256 hashes"
-  - label: "Safe Migrations"
-    value: "Alembic + Backup"
-    detail: "A verified SQLite backup snapshot is taken before upgrades; the migration aborts if the backup fails"
+checkedAt: "2026-12-17"
+skills: ["react","sqlite","python","typescript","bash","fastapi","clean-architecture","pydantic-v2","docker","pytest","git","cicd","defensive-programming"]
+techStack: ["Python","FastAPI","SQLite","Alembic","React","TypeScript"]
+problem: "Transactions need exact amounts and queries scoped to their owner."
+flow: "React → FastAPI → owner filter → SQLite"
+cv: "Built a personal finance app with integer rupiah accounting, owner-scoped transaction filters and explicit database migrations."
 githubUrl: "https://github.com/reshandytaftazani/finance-tracker"
 runCommand: "cd backend && python -m scripts.migrate && python -m scripts.seed && python -m app"
-featured: true
+revision: "23d3a4b6d885fb2e4e09172d169cc16faed8135b"
+evidence: ["README.md","backend/app/api/transactions.py","backend/scripts/migrate.py","backend/scripts/seed.py","backend/app/__main__.py","backend/app/api/budgets.py"]
+metrics:
+  - label: "Amounts"
+    value: "Integer IDR"
+    detail: "Transaction amounts use whole rupiah."
+  - label: "Access"
+    value: "Owner ID"
+    detail: "Transaction lookups filter by owner and transaction ID."
 ---
 
 ## 1. Overview
 
-Finance Tracker is a personal finance application for a single owner, designed to run locally or on a private host. It covers transactions, categories, wallets, transfers, monthly budgets and spending analytics, with a React interface in Indonesian and IDR as the currency.
+A React client and FastAPI backend support a local personal ledger.
 
 ## 2. Problem
 
-Personal finance tools commonly store money as floating-point numbers, accumulating rounding drift, and accept loosely validated input. For a ledger that someone relies on, correctness has to be enforced by the data model, not by careful callers.
+A transaction ID alone does not establish ownership. The API also checks the current owner when retrieving a record.
 
 ## 3. Approach
 
-- **Backend:** FastAPI with SQLModel on SQLite; routers (`app/api`) call services (`app/services`) that operate on typed models and schemas.
-- **Frontend:** React + TypeScript + Vite, styled with Tailwind CSS v4 and shadcn/ui; TanStack Query handles server-state caching and invalidation after mutations.
-- **Delivery:** multi-stage Docker build (frontend builder, Python runtime) serving the SPA and API from one origin, with persistent volumes for the database and backups, a health check and a single-instance constraint suited to SQLite.
+The transaction API represents amounts as integers. It rejects a minimum amount greater than the maximum.
 
 ## 4. Engineering Decisions
 
-| Concern | Decision |
-|---|---|
-| Money representation | Integer rupiah with `CHECK typeof(amount_rupiah) = 'integer'` and bounded range; API amounts are digit strings; ids beyond `Number.MAX_SAFE_INTEGER` are rejected in the browser instead of being silently rounded |
-| Data isolation | The server assigns the owner; clients cannot submit `owner_id` or `normalized_name`; categories in use cannot be deleted or retyped |
-| Authentication | Default local mode, or owner mode with Argon2id; no public registration endpoint (password is set through a local CLI); HttpOnly session cookie |
-| Request safety | Host and origin checks on mutating requests |
-| Schema evolution | Alembic with transactional DDL; databases with unrecognized legacy schemas are refused rather than overwritten; automatic pre-upgrade snapshot via the SQLite backup API with an integrity check |
-| Operations | Routine backup and restore scripts, health endpoint, containerized deployment bound to loopback by default |
-| Quality gates | CI runs Ruff and pytest for the backend, and type-check, lint and tests for the frontend |
+Schema upgrades and local bootstrap are explicit steps. The seed script creates the initial owner and categories in local mode and leaves an existing owner unchanged.
 
 ## 5. Features
 
-Transaction CRUD with month/category/type filters, pagination and partial updates · wallets and transfers · monthly category budgets with 80% and 100% alerts · dashboard with income, expense, net cash flow and category breakdown · analytics with forecast and backtest evaluation · safe CSV export.
+The transaction list supports amount filters. The application also tracks monthly category budgets.
 
 ## 6. Scope & Status
 
-Released as **v1.0.0**. Built for one owner on one machine. PostgreSQL migrations have been checked as offline DDL only and not yet on a live server, and full 64-bit id support in the UI is not available. No load benchmarks have been run, so no throughput or latency figures are claimed.
+The command starts the local backend. From the repository root use a shell supporting && such as PowerShell 7, activate the backend environment, install its requirements and configure backend/.env for local use first. The frontend starts separately. The shared DAG below is an illustrative exercise.

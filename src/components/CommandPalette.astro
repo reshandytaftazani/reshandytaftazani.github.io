@@ -1,4 +1,5 @@
 ---
+import SoundToggle from './SoundToggle.astro';
 // CommandPalette.astro — Global Swiss Terminal Command Palette (Ctrl + K / Cmd + K)
 // High-precision keyboard-driven navigation, system telemetry, and quick actions
 ---
@@ -19,13 +20,14 @@
       <span class="text-accent font-bold text-sm select-none">&gt;</span>
       <input 
         type="text" 
-        id="command-input"
+        id="command-input" aria-label="Search commands and projects" role="combobox" aria-expanded="true" aria-controls="command-results"
         placeholder="Type a command, project name, or action... (ESC to exit)" 
         class="w-full bg-transparent text-foreground placeholder-neutral-500 font-mono text-xs sm:text-sm focus:outline-none tracking-wide"
         autocomplete="off"
         spellcheck="false"
       />
       <div class="flex items-center gap-1.5 shrink-0 select-none text-[10px] text-neutral-500">
+        <SoundToggle />
         <kbd class="px-1.5 py-0.5 rounded-xs border border-[#333] bg-[#0a0a0a] text-neutral-400 font-mono">ESC</kbd>
       </div>
     </div>
@@ -34,7 +36,7 @@
     <div 
       id="command-results" 
       class="max-h-[60vh] overflow-y-auto p-2 divide-y divide-[#1a1a1a]"
-      role="listbox"
+      role="listbox" aria-label="Commands"
     >
       <!-- Results injected & filtered via JavaScript -->
     </div>
@@ -54,6 +56,7 @@
 </div>
 
 <script>
+  import { projectCatalog } from '../utils/projectCatalog';
   interface CommandItem {
     id: string;
     label: string;
@@ -68,6 +71,7 @@
     const dialog = document.getElementById("swiss-command-dialog");
     const container = document.getElementById("swiss-command-container");
     const input = document.getElementById("command-input") as HTMLInputElement | null;
+    const muteButton = dialog?.querySelector<HTMLButtonElement>("[data-mute]");
     const resultsContainer = document.getElementById("command-results");
 
     if (!dialog || !container || !input || !resultsContainer) return;
@@ -75,63 +79,8 @@
     let selectedIndex = 0;
     let filteredCommands: CommandItem[] = [];
 
-    // Continuous upward wipe transition helper for cross-page navigation
     function navigateWithCurtain(targetPath: string) {
-      // Instantly dismiss palette to prevent overlap with curtain
-      dialog.classList.remove("flex", "is-open", "is-closing");
-      dialog.classList.add("hidden");
-      document.body.style.overflow = "";
-
-      const targetUrl = new URL(targetPath, window.location.origin);
-      const normalizePath = (p: string) => p.replace(/\/$/, "") || "/";
-      const isSamePath = normalizePath(targetUrl.pathname) === normalizePath(window.location.pathname);
-
-      // If already on the destination page, smooth scroll to anchor
-      if (isSamePath) {
-        if (targetUrl.hash) {
-          const el = document.querySelector(targetUrl.hash);
-          if (el) {
-            el.scrollIntoView({ behavior: "smooth" });
-          } else {
-            window.location.hash = targetUrl.hash;
-          }
-        }
-        return;
-      }
-
-      // Pre-flag destination page for instant black curtain cover before first paint
-      sessionStorage.setItem("swiss_nav_transition", "fast");
-
-      const shutter = document.getElementById("swiss-shutter");
-      if (!shutter) {
-        window.location.href = targetUrl.href;
-        return;
-      }
-
-      // Wipe shutter upwards from bottom to center (100% -> 0%)
-      shutter.style.display = "block";
-      shutter.style.transform = "translate3d(0, 100%, 0)";
-      void shutter.offsetHeight; // force reflow
-
-      shutter.style.transition = "transform 0.4s cubic-bezier(0.85, 0, 0.15, 1)";
-      shutter.style.transform = "translate3d(0, 0, 0)";
-
-      let hasNavigated = false;
-      const onCoverComplete = () => {
-        if (hasNavigated) return;
-        hasNavigated = true;
-        shutter.removeEventListener("transitionend", onCoverComplete);
-        window.location.href = targetUrl.href;
-      };
-
-      shutter.addEventListener("transitionend", onCoverComplete);
-
-      // Failsafe timer: ensures page navigates even if animation is interrupted
-      setTimeout(() => {
-        if (hasNavigated) return;
-        hasNavigated = true;
-        window.location.href = targetUrl.href;
-      }, 500);
+      (window as any).navigateWithCurtain(targetPath);
     }
 
     // Static registry of all commands and actions
@@ -154,6 +103,17 @@
         icon: "⊞",
         action: () => navigateWithCurtain("/projects"),
         keywords: "projects directory archive systems catalog all",
+      },
+      {
+        id: "nav-lab",
+        label: "Open Interactive Lab",
+        category: "NAVIGATION",
+        icon: "∿",
+        action: () => {
+          navigateWithCurtain("/#lab");
+          document.getElementById("lab")?.focus({ preventScroll: true });
+        },
+        keywords: "interactive lab simulations explorer",
       },
       {
         id: "nav-notes",
@@ -239,15 +199,15 @@
       },
 
       // Systems Deep Dives
-      {
-        id: "sys-modelarena",
-        label: "Case Study: ModelArena (ML Experimentation)",
+      ...projectCatalog().map((p): CommandItem => ({
+        id: "sys-" + p.id,
+        label: (p.type === "concept" ? "Concept: " : "Case Study: ") + p.title + " (" + p.status + ")",
         category: "SYSTEMS",
         shortcut: "SPEC",
         icon: "●",
-        action: () => navigateWithCurtain("/projects/modelarena"),
-        keywords: "modelarena ml experimentation evaluation fold local preprocessing sqlite worker",
-      },
+        action: () => navigateWithCurtain("/projects/" + p.id),
+        keywords: [p.id, p.subtitle, p.role, p.category, ...p.techStack].join(" ").toLowerCase(),
+      })),
       {
         id: "sys-roofline",
         label: "Roofline Model: Hardware Intensity Simulator",
@@ -266,33 +226,7 @@
         action: () => navigateWithCurtain("/projects/modelarena#architecture-dag"),
         keywords: "topology dag directed acyclic graph pipeline event ingestion purge embargo arbitration dataflow",
       },
-      {
-        id: "sys-finance",
-        label: "Case Study: Finance Tracker (Personal Finance)",
-        category: "SYSTEMS",
-        shortcut: "SPEC",
-        icon: "●",
-        action: () => navigateWithCurtain("/projects/finance-tracker"),
-        keywords: "finance tracker accounting integer rupiah sqlite alembic pydantic fastapi react",
-      },
-      {
-        id: "sys-savebite",
-        label: "Case Study: SaveBite (Food Rescue Platform)",
-        category: "SYSTEMS",
-        shortcut: "SPEC",
-        icon: "●",
-        action: () => navigateWithCurtain("/projects/savebite"),
-        keywords: "savebite food rescue platform django postgresql pbp ui coursework request board",
-      },
-      {
-        id: "sys-leakguard",
-        label: "Case Study: LeakGuard ML (Concept / Planned)",
-        category: "SYSTEMS",
-        shortcut: "SPEC",
-        icon: "●",
-        action: () => navigateWithCurtain("/projects/leakguard-ml"),
-        keywords: "leakguard ml lookahead leakage feature store temporal evaluation concept planned",
-      },
+
       {
         id: "note-posix",
         label: "Field Note: POSIX Signal Traps in Async Python",
@@ -331,7 +265,7 @@
       },
       {
         id: "sim-modelarena",
-        label: "Live Simulator: ModelArena Dynamic VRAM Arbiter",
+        label: "Conceptual Simulator: Dynamic VRAM Arbiter",
         category: "SYSTEMS",
         shortcut: "SIM",
         icon: "►",
@@ -347,8 +281,10 @@
         shortcut: "COPY",
         icon: "@",
         action: () => {
-          navigator.clipboard.writeText("reshandy.taftazani@ui.ac.id");
-          alertFeedback("EMAIL COPIED: reshandy.taftazani@ui.ac.id");
+          navigator.clipboard?.writeText("reshandy.taftazani@ui.ac.id").then(
+            () => alertFeedback("EMAIL COPIED: reshandy.taftazani@ui.ac.id"),
+            () => alertFeedback("COPY FAILED — USE: reshandy.taftazani@ui.ac.id")
+          ) ?? alertFeedback("COPY FAILED — USE: reshandy.taftazani@ui.ac.id");
         },
         keywords: "copy email mail contact reshandy taftazani ui ac id",
       },
@@ -431,19 +367,20 @@
           )
         : commands;
 
+      const categories: CommandItem["category"][] = ["NAVIGATION", "SYSTEMS", "ACTIONS"];
+      filteredCommands = categories.flatMap(category => filteredCommands.filter(item => item.category === category));
       selectedIndex = Math.min(selectedIndex, Math.max(0, filteredCommands.length - 1));
 
       if (filteredCommands.length === 0) {
-        resultsContainer.innerHTML = `
-          <div class="py-8 text-center text-neutral-500 font-mono text-xs">
-            NO MATCHING COMMANDS FOUND FOR "${query.toUpperCase()}"
-          </div>
-        `;
+        input.removeAttribute("aria-activedescendant");
+        const empty = document.createElement("div");
+        empty.className = "py-8 text-center text-neutral-400 font-mono text-xs";
+        empty.textContent = 'NO MATCHING COMMANDS FOUND FOR "' + query.toUpperCase() + '"';
+        resultsContainer.replaceChildren(empty);
         return;
       }
 
       // Group by category
-      const categories: ("NAVIGATION" | "SYSTEMS" | "ACTIONS")[] = ["NAVIGATION", "SYSTEMS", "ACTIONS"];
       let html = "";
       let itemIdx = 0;
 
@@ -463,7 +400,7 @@
           const isSelected = itemIdx === selectedIndex;
           html += `
             <div 
-              data-command-idx="${itemIdx}"
+              id="command-option-${itemIdx}" data-command-idx="${itemIdx}"
               class="command-item flex items-center justify-between px-3 py-2 rounded-xs cursor-pointer select-none transition-colors duration-100 ${
                 isSelected 
                   ? "bg-accent text-black font-bold" 
@@ -494,6 +431,7 @@
       });
 
       resultsContainer.innerHTML = html;
+      input.setAttribute("aria-activedescendant", "command-option-" + selectedIndex);
 
       // Click listener for items
       document.querySelectorAll(".command-item").forEach((el) => {
@@ -511,9 +449,11 @@
       item.action();
     }
 
+    let returnFocus: HTMLElement | null = null;
     let closeTimeout: ReturnType<typeof setTimeout> | null = null;
 
     function openPalette() {
+      returnFocus = document.activeElement as HTMLElement;
       if (closeTimeout) {
         clearTimeout(closeTimeout);
         closeTimeout = null;
@@ -522,6 +462,7 @@
       dialog.classList.add("flex", "is-open");
       document.body.style.overflow = "hidden";
 
+      selectedIndex = 0;
       input.value = "";
       input.focus();
       renderResults("");
@@ -532,6 +473,7 @@
       dialog.classList.remove("is-open");
       dialog.classList.add("is-closing");
       document.body.style.overflow = "";
+      returnFocus?.focus({ preventScroll: true });
 
       if (closeTimeout) clearTimeout(closeTimeout);
       closeTimeout = setTimeout(() => {
@@ -543,11 +485,20 @@
 
     // Input live filter
     input.addEventListener("input", () => {
+      selectedIndex = 0;
       renderResults(input.value);
     });
 
     // Keyboard navigation
     window.addEventListener("keydown", (e) => {
+      if (dialog.classList.contains("hidden") && (document.querySelector('dialog[open], #project-spec-dialog:not(.hidden), #terminal-drawer.is-open') ||
+          (e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]')))) return;
+      if (e.key === 'Tab' && dialog.classList.contains('is-open')) {
+        e.preventDefault();
+        if (muteButton && document.activeElement === input) muteButton.focus();
+        else input.focus();
+        return;
+      }
       // Toggle palette: Ctrl+K or Cmd+K
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -559,8 +510,8 @@
         return;
       }
 
-      // Close on ESC
-      if (e.key === "Escape" && !dialog.classList.contains("hidden")) {
+      // A closing palette may already have handed focus to the terminal.
+      if (e.key === "Escape" && dialog.classList.contains("is-open")) {
         e.preventDefault();
         e.stopPropagation();
         e.stopImmediatePropagation();
@@ -569,7 +520,7 @@
       }
 
       // Inside open palette: Arrow navigation & Enter execution
-      if (!dialog.classList.contains("hidden")) {
+      if (dialog.classList.contains("is-open") && e.target === input) {
         if (e.key === "ArrowDown") {
           e.preventDefault();
           selectedIndex = (selectedIndex + 1) % Math.max(1, filteredCommands.length);
