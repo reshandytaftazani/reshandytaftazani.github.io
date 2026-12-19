@@ -1,107 +1,278 @@
 ---
 import SoundToggle from './SoundToggle.astro';
 
-const links = [
+const primaryLinks = [
   ['projects', 'Projects', '/#projects'],
   ['lab', 'Lab', '/#lab'],
-  ['notes', 'Notes', '/notes'],
+  ['notes', 'Notes', '/#notes'],
   ['contacts', 'Contact', '/#contacts'],
-  ['experience', 'Education', '/#experience'],
-  ['principles', 'Principles', '/#principles'],
-  ['skills', 'Skills', '/#skills'],
+];
+
+const menuIndex = [
+  { num: '01', id: 'about', name: 'Home', url: '/#about', meta: 'SURFACE' },
+  { num: '02', id: 'projects', name: 'Projects', url: '/#projects', meta: '04 PROJECTS' },
+  { num: '03', id: 'lab', name: 'Interactive Lab', url: '/#lab', meta: '04 INSTRUMENTS' },
+  { num: '04', id: 'principles', name: 'Principles', url: '/#principles', meta: '03 TESTS' },
+  { num: '05', id: 'skills', name: 'Skills', url: '/#skills', meta: 'IN PRACTICE' },
+  { num: '06', id: 'notes', name: 'Notes', url: '/#notes', meta: '03 ARTICLES' },
+  { num: '07', id: 'contacts', name: 'Contact', url: '/#contacts', meta: 'DEPOK   /   UTC +7' },
 ];
 ---
+
 <header class="masthead no-print">
   <div class="site-frame bar">
     <a href="/" id="brand-home-link" class="brand" aria-label="Reshandy home">
       <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Reshandy
     </a>
-    <div id="nav-clock-wrapper">Depok · <time id="nav-live-clock"></time></div>
+    <div id="nav-clock-wrapper">DEPOK, ID &nbsp; / &nbsp; UTC +7</div>
     <nav aria-label="Primary">
-      {links.slice(0, 4).map(([id, name, url]) => (
+      {primaryLinks.map(([id, name, url]) => (
         <a href={url} data-nav-link={id}>{name}</a>
       ))}
-      <a href="/resume" class="resume">Résumé <span aria-hidden="true">↗</span></a>
+      <a href="/resume" class="resume">Résumé <span aria-hidden="true">→</span></a>
     </nav>
-    <div class="tools">
-      <button data-open-command-palette aria-label="Command palette" title="Command palette (Ctrl or Cmd + K)">
-        <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8H5a3 3 0 1 1 3-3v14a3 3 0 1 1-3-3h14a3 3 0 1 1-3 3V5a3 3 0 1 1 3 3H8Z"/></svg>
-      </button>
-      <button data-open-terminal aria-label="Open terminal" title="Terminal (Ctrl or Cmd + J)">
-        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 7 7-7 7m9 0h9"/></svg>
-      </button>
-      <SoundToggle />
-    </div>
-    <button id="mobile-menu-toggle-btn" aria-expanded="false" aria-controls="mobile-menu-drawer" aria-haspopup="dialog">
-      <span>Menu</span><svg width="20" height="18" viewBox="0 0 20 18" aria-hidden="true"><path d="M0 5h20M0 13h20"/></svg>
+    <button id="mobile-menu-toggle-btn" type="button" aria-expanded="false" aria-controls="mobile-menu-drawer" aria-haspopup="dialog">
+      <span>Menu</span>
+      <svg width="20" height="18" viewBox="0 0 20 18" aria-hidden="true"><path d="M0 3.5h20M0 9h20M0 14.5h20"/></svg>
     </button>
   </div>
 </header>
 
-<dialog id="mobile-menu-drawer" aria-label="Navigation" class="no-print">
-  <div class="menu-top">
-    <time id="mobile-live-clock"></time>
-    <button id="mobile-menu-close-btn" autofocus>Close <span aria-hidden="true">×</span></button>
-  </div>
-  <nav aria-label="All sections">
-    {links.map(([id, name, url]) => <a href={url} data-mobile-nav-link={id}>{name}</a>)}
-    <a href="/resume">Résumé ↗</a>
-  </nav>
-  <div class="menu-tools">
-    <button data-open-command-palette>Commands</button>
-    <button data-open-terminal>Terminal</button>
-    <SoundToggle />
-  </div>
-  <div class="social">
-    <a href="https://github.com/reshandytaftazani" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-    <a href="https://linkedin.com/in/reshandy-taftazani-aulya" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+<dialog id="mobile-menu-drawer" aria-label="Site index navigation" class="no-print">
+  <div class="site-frame menu-shell">
+    <div class="menu-top">
+      <span class="menu-brand" aria-hidden="true">
+        <span class="mark"><i></i><i></i><i></i></span>Reshandy
+      </span>
+      <time id="mobile-live-clock"></time>
+      <button id="mobile-menu-close-btn" type="button" autofocus>Close <span aria-hidden="true">×</span></button>
+    </div>
+
+    <nav class="menu-index" aria-label="All sections">
+      {menuIndex.map((item) => (
+        <a href={item.url} data-mobile-nav-link={item.id} class="menu-row">
+          <span class="menu-num">{item.num}</span>
+          <span class="menu-title">{item.name}</span>
+          <span class="menu-meta">{item.meta}</span>
+          <span class="menu-arrow" aria-hidden="true">→</span>
+        </a>
+      ))}
+    </nav>
+
+    <div class="menu-footer">
+      <div class="menu-extra-links">
+        <a href="/#experience" data-mobile-nav-link="experience">Education</a>
+        <a href="/projects/">Archive ↗</a>
+        <a href="/notes/">All notes ↗</a>
+        <a href="/resume">Résumé →</a>
+      </div>
+      <div class="menu-tools">
+        <button type="button" data-open-command-palette>Commands</button>
+        <button type="button" data-open-terminal>Terminal</button>
+        <SoundToggle />
+      </div>
+      <div class="social">
+        <span class="menu-foot-tag">RESHANDY TAFTAZANI &nbsp; / &nbsp; INDEX</span>
+        <div class="social-links">
+          <a href="https://github.com/reshandytaftazani" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+          <a href="https://linkedin.com/in/reshandy-taftazani-aulya" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+        </div>
+      </div>
+    </div>
   </div>
 </dialog>
 
 <style>
-  .masthead { position:fixed; inset:0 0 auto; z-index:30; background:var(--paper); color:var(--ink) }
-  .bar,.brand,nav,.tools,.menu-top,.menu-tools,.social,button,a { display:flex; align-items:center }
-  .bar { height:var(--header-height); border-bottom:1px solid var(--rule); gap:clamp(1rem,2vw,2rem) }
-  button,a { min-height:44px; cursor:pointer; transition:color var(--motion-fast); gap:.35rem }
-  button { justify-content:center; min-width:44px }
-  svg { fill:none; stroke:currentColor; stroke-width:1.7 }
-  :is(button,a):hover, a[aria-current] { color:var(--accent-ink) }
-  .brand { font-size:1.3125rem; letter-spacing:-.05em; gap:.75rem }
-  .mark { display:flex; gap:3px; transform:skew(-21deg); margin-left:4px }
-  i { width:7px; height:25px; background:var(--ink) }
-  i:last-child { background:var(--color-accent) }
-  #nav-clock-wrapper,time { font: .75rem var(--font-mono); color:var(--muted); font-variant-numeric:tabular-nums }
-  .bar nav { margin-left:auto; gap:clamp(1rem,2vw,2rem) }
-  .bar a[aria-current] { text-decoration:underline; text-underline-offset:6px }
-  .resume { padding-left:clamp(1rem,2vw,2rem); border-left:1px solid var(--rule) }
-  .tools { margin-right:-1.25rem }
-  #mobile-menu-toggle-btn { gap:.625rem }
-  dialog { position:fixed; inset:0 0 auto auto; margin:0; width:min(100%,29rem); max-width:100%; max-height:100dvh; padding:0 clamp(1.25rem,5vw,2.5rem) 1rem; overflow:auto; overscroll-behavior:contain; background:var(--paper); color:var(--ink) }
-  dialog::backdrop { background:rgb(25 25 21 / .48) }
-  dialog[open] { animation:menu-in var(--motion-fast) ease-out }
-  @keyframes menu-in { from { transform:translateY(-.75rem); opacity:0 } }
-  .menu-top,.menu-tools { justify-content:space-between; border-bottom:1px solid var(--rule); min-height:4rem }
-  .menu-top span { font-size:1.5rem }
-  dialog nav { display:grid; padding-block:.75rem; border-bottom:1px solid var(--rule) }
-  dialog nav a { font-size:clamp(1.5rem,4vh,2rem); letter-spacing:-.045em; min-height:max(44px,6.5dvh) }
-  .social { font-size:.875rem; gap:1.5rem; padding-top:.5rem }
-  @media(max-width:68rem){ .tools {display:none} }
-  @media(max-width:57rem){ #nav-clock-wrapper {display:none} }
-  @media(max-width:45rem){
-    .brand { font-size:1.125rem; gap:.625rem }
-    .bar {gap:1rem; font-size:.9375rem}
-    .bar nav a:not([data-nav-link="notes"]) {display:none}
+  .masthead { position: fixed; inset: 0 0 auto; z-index: 30; background: var(--paper); color: var(--ink) }
+  .bar, .brand, .menu-brand, nav, .menu-top, .menu-tools, .social, .social-links, .menu-extra-links, button, a { display: flex; align-items: center }
+  .bar { height: var(--header-height); border-bottom: 1px solid var(--rule); gap: clamp(1rem, 2vw, 2rem) }
+  button, a {
+    min-height: 44px;
+    cursor: pointer;
+    gap: .35rem;
+    transition: color var(--motion-hover) var(--ease-studio), transform var(--motion-press) var(--ease-studio);
   }
-  @media(max-width:22rem){ .bar nav {display:none} #mobile-menu-toggle-btn {margin-left:auto} }
+  button { justify-content: center; min-width: 44px }
+  @media (prefers-reduced-motion: no-preference) {
+    :is(button, a):active { transform: scale(.98) }
+  }
+  svg { fill: none; stroke: currentColor; stroke-width: 1.7 }
+  :is(button, a):hover, a[aria-current] { color: var(--accent-ink) }
+  .brand, .menu-brand { font-size: 1.3125rem; letter-spacing: -.05em; gap: .75rem }
+  .mark { display: flex; gap: 3px; transform: skew(-21deg); margin-left: 4px }
+  @media (prefers-reduced-motion: no-preference) {
+    :global([data-home-intro]) .mark i {
+      transform-origin: bottom;
+      animation: draw-mark 280ms var(--ease-studio) backwards;
+    }
+    .mark i:nth-child(2) { animation-delay: 55ms }
+    .mark i:nth-child(3) { animation-delay: 110ms }
+  }
+  @keyframes draw-mark { from { transform: scaleY(0) } }
+  i { width: 7px; height: 25px; background: var(--ink) }
+  i:last-child { background: var(--color-accent) }
+  #nav-clock-wrapper, time { font: .75rem var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums }
+  .bar nav { margin-left: auto; gap: clamp(1rem, 2vw, 2rem) }
+  .bar nav a, .menu-extra-links a, .social a {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-position: 0 calc(50% + .72em);
+    background-repeat: no-repeat;
+    background-size: 0% 1px;
+    transition:
+      color var(--motion-hover) var(--ease-studio),
+      background-size var(--motion-hover) var(--ease-studio),
+      transform var(--motion-press) var(--ease-studio);
+  }
+  @media (hover: hover) {
+    .bar nav a:hover, .bar nav a:focus-visible,
+    .menu-extra-links a:hover, .menu-extra-links a:focus-visible,
+    .social a:hover, .social a:focus-visible {
+      background-size: 100% 1px;
+    }
+  }
+  .bar a[aria-current] { background-size: 100% 1px }
+  .resume { padding-left: clamp(1rem, 2vw, 2rem); border-left: 1px solid var(--rule); background-position: clamp(1rem, 2vw, 2rem) calc(50% + .72em) }
+  #mobile-menu-toggle-btn { gap: .625rem }
+
+  /* Full-Width Numbered Swiss Menu Overlay (Frame 24) */
+  dialog {
+    position: fixed;
+    inset: 0;
+    margin: 0;
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    padding: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--paper);
+    color: var(--ink);
+    border: none;
+  }
+  dialog::backdrop {
+    background: rgb(25 25 21 / .55);
+    transition: opacity var(--motion-expand) var(--ease-studio);
+  }
+  dialog[open] {
+    animation: menu-open var(--motion-expand) var(--ease-studio) both;
+  }
+  dialog[open]::backdrop {
+    animation: backdrop-in var(--motion-expand) var(--ease-studio) both;
+  }
+  dialog.is-closing {
+    animation: menu-close var(--motion-expand) var(--ease-studio) both;
+    pointer-events: none;
+  }
+  dialog.is-closing::backdrop {
+    animation: backdrop-out var(--motion-expand) var(--ease-studio) both;
+  }
+  @keyframes menu-open {
+    from { clip-path: inset(0 0 100% 0); opacity: 0; transform: translateY(-6px) }
+    to { clip-path: inset(0 0 0 0); opacity: 1; transform: none }
+  }
+  @keyframes menu-close {
+    from { clip-path: inset(0 0 0 0); opacity: 1; transform: none }
+    to { clip-path: inset(0 0 100% 0); opacity: 0; transform: translateY(-6px) }
+  }
+  @keyframes backdrop-in { from { opacity: 0 } to { opacity: 1 } }
+  @keyframes backdrop-out { from { opacity: 1 } to { opacity: 0 } }
+
+  .menu-shell {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 1.5rem;
+  }
+  .menu-top {
+    justify-content: space-between;
+    height: var(--header-height);
+    border-bottom: 1px solid var(--rule);
+    gap: 1rem;
+  }
+  .menu-top span { font-size: 1.35rem }
+  #mobile-menu-close-btn { font-size: 1rem }
+
+  .menu-index {
+    display: grid;
+    margin-block: clamp(.5rem, 2vh, 1.5rem);
+  }
+  .menu-row {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr) minmax(0, 22rem) 3rem;
+    align-items: center;
+    padding-block: clamp(.55rem, 1.5vh, 1rem);
+    border-bottom: 1px solid var(--rule);
+    min-height: 54px;
+    transition: color var(--motion-hover) var(--ease-studio), border-color var(--motion-hover) var(--ease-studio);
+  }
+  .menu-row:first-child { border-top: 1px solid var(--rule) }
+  .menu-num {
+    font: .8125rem var(--font-mono);
+    color: var(--accent-ink);
+  }
+  .menu-title {
+    font-size: clamp(1.75rem, 3.6vw, 3.25rem);
+    letter-spacing: -.05em;
+    line-height: 1.08;
+  }
+  .menu-meta {
+    font: .8125rem var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--muted);
+  }
+  .menu-arrow {
+    justify-self: end;
+    font-size: clamp(1.4rem, 2.5vw, 2.25rem);
+    transition: transform var(--motion-hover) var(--ease-studio);
+  }
+  .menu-row:hover, .menu-row:focus-visible { color: var(--accent-ink) }
+  .menu-row:hover .menu-arrow, .menu-row:focus-visible .menu-arrow { transform: translateX(6px) }
+
+  .menu-footer {
+    margin-top: auto;
+    padding-top: 1rem;
+    display: grid;
+    gap: .65rem;
+  }
+  .menu-extra-links, .menu-tools, .social {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: .5rem 1.5rem;
+  }
+  .menu-extra-links { font-size: .95rem }
+  .menu-tools { border-block: 1px solid var(--rule); padding-block: .35rem }
+  .menu-foot-tag { font: .72rem var(--font-mono); text-transform: uppercase; color: var(--muted) }
+  .social-links { gap: 1.25rem; font-size: .875rem }
+
+  @media(max-width:57rem) {
+    #nav-clock-wrapper { display: none }
+    .menu-row { grid-template-columns: 3rem minmax(0, 1fr) 2.5rem }
+    .menu-meta { display: none }
+  }
+  @media(max-width:45rem) {
+    .brand, .menu-brand { font-size: 1.125rem; gap: .625rem }
+    .bar { gap: 1rem; font-size: .9375rem }
+    .bar nav { display: none }
+    #mobile-menu-toggle-btn { margin-left: auto }
+    .menu-brand { display: none }
+    .menu-row { grid-template-columns: 2.35rem minmax(0, 1fr) 2.25rem; padding-block: .65rem }
+    .menu-title { font-size: clamp(1.45rem, 7vw, 2.15rem) }
+  }
+  @media(max-width:22rem) {
+    .bar nav { display: none }
+    #mobile-menu-toggle-btn { margin-left: auto }
+  }
 </style>
 
 <script>
   const menu = document.querySelector<HTMLDialogElement>('#mobile-menu-drawer')!;
   const toggle = document.getElementById('mobile-menu-toggle-btn')!;
-  const clock = new Intl.DateTimeFormat('en-GB', { timeZone:'Asia/Jakarta', timeStyle:'medium' });
+  const clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', timeStyle: 'medium' });
   function updateTime() {
     const now = new Date();
-    for (const el of document.querySelectorAll<HTMLTimeElement>('#nav-live-clock, #mobile-live-clock')) {
+    for (const el of document.querySelectorAll<HTMLTimeElement>('#mobile-live-clock')) {
       el.dateTime = now.toISOString();
       el.textContent = clock.format(now) + ' WIB';
     }
@@ -109,32 +280,75 @@ const links = [
   updateTime();
   setInterval(updateTime, 1000);
 
-  function dismiss() {
-    if (!menu.open) return;
-    menu.close();
-    toggle.setAttribute('aria-expanded','false');
-    toggle.focus({preventScroll:true});
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let closeTimer = 0;
+
+  function finishClose(restoreFocus: boolean) {
+    window.clearTimeout(closeTimer);
+    closeTimer = 0;
+    menu.classList.remove('is-closing');
+    if (menu.open) menu.close();
+    toggle.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) toggle.focus({ preventScroll: true });
   }
+
+  function dismiss(options: { restoreFocus?: boolean; immediate?: boolean } = {}) {
+    const { restoreFocus = true, immediate = false } = options;
+    if (!menu.open) return;
+    if (immediate || reducedMotion.matches) {
+      finishClose(restoreFocus);
+      return;
+    }
+    if (menu.classList.contains('is-closing')) return;
+    menu.classList.add('is-closing');
+    toggle.setAttribute('aria-expanded', 'false');
+    closeTimer = window.setTimeout(() => finishClose(restoreFocus), 320);
+  }
+
   toggle.addEventListener('click', () => {
+    if (menu.classList.contains('is-closing')) {
+      finishClose(false);
+    }
     menu.showModal();
-    toggle.setAttribute('aria-expanded','true');
+    toggle.setAttribute('aria-expanded', 'true');
   });
-  menu.addEventListener('cancel', e => { e.preventDefault(); dismiss(); });
+  menu.addEventListener('cancel', e => {
+    e.preventDefault();
+    dismiss({ restoreFocus: true });
+  });
   menu.addEventListener('click', e => {
     const target = e.target as Element;
-    if (target.closest('a, #mobile-menu-close-btn, [data-open-command-palette], [data-open-terminal]')) dismiss();
-    if (target === menu && (e.clientX < menu.getBoundingClientRect().left || e.clientY > menu.getBoundingClientRect().bottom)) dismiss();
+    if (target.closest('#mobile-menu-close-btn')) {
+      dismiss({ restoreFocus: true });
+      return;
+    }
+    if (target.closest('[data-open-command-palette], [data-open-terminal]')) {
+      dismiss({ restoreFocus: false, immediate: true });
+      return;
+    }
+    if (target.closest('a')) {
+      dismiss({ restoreFocus: false, immediate: true });
+      return;
+    }
+    if (target === menu) {
+      dismiss({ restoreFocus: true });
+    }
   }, true);
   menu.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      dismiss({ restoreFocus: true });
+      return;
+    }
     if (e.key !== 'Tab') return;
     const controls = menu.querySelectorAll<HTMLElement>('a,button');
-    const first = controls[0], last = controls[controls.length-1];
+    const first = controls[0], last = controls[controls.length - 1];
     if (document.activeElement === (e.shiftKey ? first : last)) {
       e.preventDefault();
       (e.shiftKey ? last : first).focus();
     }
   });
-  window.addEventListener('pagehide', dismiss);
+  window.addEventListener('pagehide', () => dismiss({ restoreFocus: false, immediate: true }));
   const anchors = document.querySelectorAll<HTMLAnchorElement>('[data-nav-link], [data-mobile-nav-link]');
   const sections = document.querySelectorAll('main section[id], #contacts');
   function scrollSpy() {
@@ -143,10 +357,10 @@ const links = [
       if (section.getBoundingClientRect().top <= 145) active = section.id;
     }
     for (const link of anchors) {
-      if (link.hash === '#' + active) link.setAttribute('aria-current','location');
+      if (link.hash === '#' + active) link.setAttribute('aria-current', 'location');
       else link.removeAttribute('aria-current');
     }
   }
-  window.addEventListener('scroll',scrollSpy,{passive:true});
-  window.addEventListener('pageshow',scrollSpy);
+  window.addEventListener('scroll', scrollSpy, { passive: true });
+  window.addEventListener('pageshow', scrollSpy);
 </script>

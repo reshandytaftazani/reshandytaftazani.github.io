@@ -41,11 +41,35 @@
     let trigger: HTMLElement | undefined;
     const resetCopy = enableCopy(dialog.querySelector<HTMLButtonElement>('#copy-spec-cli-btn')!, () => element('cli').textContent ?? '');
 
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let closeTimer = 0;
+
+    function finishClose() {
+      window.clearTimeout(closeTimer);
+      closeTimer = 0;
+      dialog.classList.remove('is-closing');
+      if (dialog.open) dialog.close();
+      dialog.classList.add('hidden');
+      trigger?.focus({ preventScroll: true });
+    }
+
+    function dismissSpec(immediate = false) {
+      if (!dialog.open) return;
+      if (immediate || reducedMotion.matches) {
+        finishClose();
+        return;
+      }
+      if (dialog.classList.contains('is-closing')) return;
+      dialog.classList.add('is-closing');
+      closeTimer = window.setTimeout(finishClose, 320);
+    }
+
     document.querySelectorAll<HTMLElement>('[data-open-spec]').forEach(button => {
       button.addEventListener('click', () => {
         if ((window as any).isAnyOverlayOpen?.()) return;
         const spec = catalog.find(p => p.id === button.dataset.openSpec);
         if (!spec) return;
+        if (dialog.classList.contains('is-closing')) finishClose();
         trigger = button;
         resetCopy();
         element('title').textContent = spec.title;
@@ -67,18 +91,24 @@
         repo.hidden = !spec.githubUrl;
         if (spec.githubUrl) repo.href = spec.githubUrl;
         else repo.removeAttribute('href');
-        study.href = '/projects/' + spec.id;
+        study.href = '/projects/' + spec.id + '/';
         study.textContent = spec.type === 'concept' ? 'Read proposal →' : 'Full case study →';
         dialog.classList.remove('hidden');
         dialog.showModal();
         dialog.scrollTop = 0;
       });
     });
-    close.addEventListener('click', () => dialog.close());
+    close.addEventListener('click', () => dismissSpec());
+    dialog.addEventListener('cancel', e => {
+      e.preventDefault();
+      dismissSpec();
+    });
     dialog.addEventListener('click', e => {
-      if (e.target === dialog || (e.target instanceof HTMLAnchorElement && !e.target.target)) dialog.close();
+      if (e.target === dialog) dismissSpec();
+      else if (e.target instanceof HTMLAnchorElement && !e.target.target) dismissSpec(true);
     });
     dialog.addEventListener('close', () => {
+      dialog.classList.remove('is-closing');
       dialog.classList.add('hidden');
       trigger?.focus({preventScroll:true});
     });
@@ -98,6 +128,10 @@
 <style>
   dialog {margin:auto;width:min(92vw,46rem);max-height:90dvh;overflow:auto;overscroll-behavior:contain;
     background:var(--paper);color:var(--ink);padding:0;border:0;overflow-wrap:anywhere}
+  dialog[open] {animation:spec-open var(--motion-expand) var(--ease-studio) both}
+  dialog.is-closing {animation:spec-close var(--motion-expand) var(--ease-studio) both;pointer-events:none}
+  @keyframes spec-open {from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+  @keyframes spec-close {from{opacity:1;transform:none}to{opacity:0;transform:translateY(10px) scale(.985)}}
   dialog::backdrop {background:rgb(25 25 21 / .56)}
   #spec-modal-container {padding:0 clamp(1.125rem,4vw,2.5rem) 1rem}
   header,footer {display:flex;align-items:center;gap:0 1.5rem}

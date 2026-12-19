@@ -3,6 +3,7 @@ import Layout from '../../layouts/Layout.astro';
 import { render } from 'astro:content';
 import ProjectNav from '../../components/ProjectNav.astro';
 import ProjectActions from '../../components/ProjectActions.astro';
+import ProjectExperiment from '../../components/ProjectExperiment.astro';
 import ProjectImage from '../../components/ProjectImage.astro';
 import { getProjects, twoDigits } from '../../utils/projects';
 import ModelArenaVramSimulator from '../../components/ModelArenaVramSimulator.astro';
@@ -43,6 +44,7 @@ const entry = {id:project.id,...p};
         <div><dt>Technology</dt><dd>{p.techStack.join(', ')}</dd></div>
       </dl>
       <ProjectActions project={entry} detail />
+      <ProjectExperiment project={entry} sharedHero />
       <div class="reading">
         <aside>
           <h2>{p.type === 'concept' ? 'Proposal' : 'Implementation'}</h2>
@@ -100,13 +102,58 @@ const entry = {id:project.id,...p};
 
 
       <nav aria-label="Case studies" class="pager">
-        <a rel="prev" href={'/projects/' + prevProject.id}><span>← Previous</span>{prevProject.data.title}</a>
-        <a href="/projects">Archive</a>
-        <a rel="next" href={'/projects/' + nextProject.id}><span>Next →</span>{nextProject.data.title}</a>
+        <a rel="prev" href={'/projects/' + prevProject.id + '/'}><span>← Previous</span>{prevProject.data.title}</a>
+        <a href="/projects/">Archive</a>
+        <a rel="next" href={'/projects/' + nextProject.id + '/'}><span>Next →</span>{nextProject.data.title}</a>
       </nav>
     </article>
   </main>
 </Layout>
+<script>
+  // 07 Shared Element Transition FLIP fallback (450ms) when native cross-document View Transition did not run.
+  (() => {
+    const hero = document.querySelector<HTMLElement>('[data-shared-visual]');
+    if (!hero) return;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let nativeHandled = false;
+
+    window.addEventListener('pagereveal', (event: Event) => {
+      if ((event as Event & { viewTransition?: unknown }).viewTransition) {
+        nativeHandled = true;
+        try { sessionStorage.removeItem('swiss_shared_rect'); } catch {}
+      }
+    }, { once: true });
+
+    requestAnimationFrame(() => {
+      if (nativeHandled || reduced) {
+        try { sessionStorage.removeItem('swiss_shared_rect'); } catch {}
+        return;
+      }
+      try {
+        const raw = sessionStorage.getItem('swiss_shared_rect');
+        sessionStorage.removeItem('swiss_shared_rect');
+        if (!raw) return;
+        const stored = JSON.parse(raw) as { id: string; left: number; top: number; width: number; height: number; ts: number };
+        if (stored.id !== hero.dataset.sharedVisual || Date.now() - stored.ts > 2500 || !stored.width || !stored.height) return;
+        const target = hero.getBoundingClientRect();
+        if (!target.width || !target.height) return;
+        const dx = stored.left - target.left;
+        const dy = stored.top - target.top;
+        const sx = Math.max(0.4, Math.min(1.8, stored.width / target.width));
+        const sy = Math.max(0.4, Math.min(1.8, stored.height / target.height));
+        hero.animate(
+          [
+            { transformOrigin: 'top left', transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: 0.92 },
+            { transformOrigin: 'top left', transform: 'none', opacity: 1 },
+          ],
+          { duration: 450, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        );
+      } catch {
+        // Ignore invalid storage data
+      }
+    });
+  })();
+</script>
 <style>
   main {background:var(--paper);color:var(--ink)}
   header {padding:clamp(2rem,5vw,5rem) 0 clamp(1.5rem,3vw,3rem)}

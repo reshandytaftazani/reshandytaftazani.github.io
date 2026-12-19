@@ -19,125 +19,354 @@ const groups = domains.map(group => ({
 }));
 const initial = groups[0].skills[0];
 ---
-<section id="skills" aria-labelledby="skills-heading">
-  <h2 id="skills-heading">Technical skills</h2>
-  <div role="tablist" aria-label="Skills by discipline">
-    {groups.map((group,i) => (
-      <button id={'tab-btn-'+group.code} role="tab" aria-selected={i===0} tabindex={i===0?0:-1}
-        aria-controls={'panel-'+group.code}>{group.title}</button>
-    ))}
-  </div>
-  {groups.map((group,i) => (
-    <div class="discipline" id={'panel-'+group.code} role="tabpanel" aria-labelledby={'tab-btn-'+group.code} hidden={i!==0}>
-      {group.skills.map((skill,j) => (
-        <button type="button" class="skill-row" data-skill-id={skill.id} data-title={skill.title}
-          data-example={skill.example} data-source={skill.source} data-project={skill.project}
-          data-examples={skill.examples} data-name={skill.name} aria-controls="desktop-inspector-panel">
-          <span>{String(j+1).padStart(2,'0')}</span>{skill.name}<span class="symbol" aria-hidden="true"></span>
-        </button>
+
+<section id="skills" class="reveal-init" aria-labelledby="skills-heading" tabindex="-1">
+  <header class="skills-head">
+    <div>
+      <p class="skills-eyebrow">05 &nbsp; / &nbsp; Skills</p>
+      <h2 id="skills-heading">Technical skills</h2>
+    </div>
+    <a class="jump-link studio-underline" href="#notes">Notes <span aria-hidden="true">→</span></a>
+  </header>
+
+  <div class="skills-stage">
+    <div class="skills-list-col">
+      {groups.map((group, i) => (
+        <div
+          class="discipline"
+          id={'panel-' + group.code}
+          role="tabpanel"
+          aria-labelledby={'tab-btn-' + group.code}
+          hidden={i !== 0}
+        >
+          {group.skills.map((skill, j) => (
+            <button
+              type="button"
+              class="skill-row"
+              data-skill-id={skill.id}
+              data-title={skill.title}
+              data-example={skill.example}
+              data-source={skill.source}
+              data-project={skill.project}
+              data-examples={skill.examples}
+              data-name={skill.name}
+              data-nodes={skill.nodes.join('|')}
+              aria-pressed={i === 0 && j === 0 ? 'true' : 'false'}
+              aria-controls="desktop-inspector-panel"
+            >
+              <span class="row-num">{String(j + 1).padStart(2, '0')}</span>
+              <span class="row-name">{skill.name}</span>
+              <span class="symbol" aria-hidden="true"></span>
+            </button>
+          ))}
+        </div>
       ))}
     </div>
-  ))}
-  <div id="desktop-inspector-panel" aria-labelledby="inspector-parameter-name" role="region">
-    <div class="caption">
-      <span id="inspector-category-code">{groups[0].title}</span>
-      <span id="inspector-category-class">In practice</span>
-    </div>
-    <h3 id="inspector-parameter-name">{initial.name}</h3>
-    <p id="inspector-system-invariant">{initial.example}</p>
-    <p id="inspector-production-telemetry">{initial.examples}</p>
-    <div class="evidence">
-      <a id="inspector-blueprint-btn" href={'/projects/'+initial.project+'/'}>
-        <span id="inspector-blueprint-label">{initial.title}</span> ↗
-      </a>
-      <a id="inspector-bus-channel" href={initial.source} target="_blank" rel="noopener noreferrer">View source ↗</a>
+
+    <div id="desktop-inspector-panel" class="skills-inspector" aria-labelledby="inspector-parameter-name" role="region">
+      <div class="caption">
+        <span id="inspector-category-code">IN PRACTICE &nbsp; / &nbsp; {initial.name}</span>
+      </div>
+      <h3 id="inspector-parameter-name">{initial.title}</h3>
+      <div class="rel-diagram" id="inspector-rel-diagram" role="img" aria-label={`Architecture flow: ${initial.nodes.join(' to ')}`}>
+        <div class="rel-node" data-rel-node="0">{initial.nodes[0]}</div>
+        <div class="rel-node is-focus" data-rel-node="1">{initial.nodes[1]}</div>
+        <div class="rel-node" data-rel-node="2">{initial.nodes[2]}</div>
+      </div>
+      <p id="inspector-system-invariant">{initial.example}</p>
+      <p id="inspector-production-telemetry">Used in {initial.examples}</p>
+      <div class="evidence">
+        <a id="inspector-bus-channel" class="studio-underline" href={initial.source} target="_blank" rel="noopener noreferrer">
+          View source <span aria-hidden="true">→</span>
+        </a>
+        <a id="inspector-blueprint-btn" class="studio-underline" href={'/projects/' + initial.project + '/'}>
+          <span id="inspector-blueprint-label">{initial.title}</span> <span aria-hidden="true">↗</span>
+        </a>
+      </div>
     </div>
   </div>
+
+  <div class="skills-cats" role="tablist" aria-label="Skills by discipline">
+    {groups.map((group, i) => (
+      <button
+        type="button"
+        id={'tab-btn-' + group.code}
+        role="tab"
+        aria-selected={i === 0 ? 'true' : 'false'}
+        tabindex={i === 0 ? 0 : -1}
+        aria-controls={'panel-' + group.code}
+      >
+        {group.title}
+      </button>
+    ))}
+  </div>
+
   <div class="study">
     <h3>In my coursework</h3>
     <p>I study linear algebra, calculus and computer architecture as part of my computer science degree.</p>
-    <a href="#experience">Coursework ↑</a>
+    <a class="studio-underline" href="#experience">Coursework ↑</a>
   </div>
 </section>
 
 <script>
   import { sectionTabs } from '../utils/sectionTabs';
-  const root = document.getElementById('skills')!;
-  const get = (id:string) => document.getElementById(id)!;
-  const inspector = get('desktop-inspector-panel');
-  const rows = root.querySelectorAll<HTMLButtonElement>('.skill-row');
-  const narrow = matchMedia('(max-width:45rem)');
-  let selected = rows[0];
 
-  function inspect(row: HTMLButtonElement, open = true) {
-    selected = row;
-    for (const item of rows) {
-      item.removeAttribute(narrow.matches ? 'aria-pressed' : 'aria-expanded');
-      item.setAttribute(narrow.matches ? 'aria-expanded' : 'aria-pressed', String(open && item === row));
+  const root = document.getElementById('skills');
+  if (root) {
+    const get = (id: string) => document.getElementById(id)!;
+    const inspector = get('desktop-inspector-panel');
+    const relDiagram = get('inspector-rel-diagram');
+    const relNodes = Array.from(relDiagram.querySelectorAll<HTMLElement>('[data-rel-node]'));
+    const rows = Array.from(root.querySelectorAll<HTMLButtonElement>('.skill-row'));
+    const finePointer = matchMedia('(pointer:fine) and (hover:hover)');
+    let selected = rows[0];
+
+    function inspect(row: HTMLButtonElement) {
+      selected = row;
+      for (const item of rows) {
+        item.setAttribute('aria-pressed', String(item === row));
+      }
+      const data = row.dataset;
+      inspector.dataset.activeSkill = data.skillId || '';
+      get('inspector-category-code').textContent = `IN PRACTICE   /   ${(data.name || '').toUpperCase()}`;
+      get('inspector-parameter-name').textContent = data.title || '';
+      get('inspector-system-invariant').textContent = data.example || '';
+      get('inspector-production-telemetry').textContent = 'Used in ' + (data.examples || '');
+      get('inspector-blueprint-label').textContent = data.title || '';
+      get('inspector-blueprint-btn').setAttribute('href', '/projects/' + (data.project || '') + '/');
+      get('inspector-bus-channel').setAttribute('href', data.source || '#');
+
+      const nodes = (data.nodes || '').split('|');
+      relNodes.forEach((el, idx) => {
+        el.textContent = nodes[idx] || '';
+      });
+      relDiagram.setAttribute('aria-label', `Architecture flow: ${nodes.join(' to ')}`);
     }
-    inspector.hidden = !open;
-    if (!open) return;
-    if (row.nextElementSibling !== inspector) row.after(inspector);
-    const data = row.dataset;
-    inspector.dataset.accordionId = data.skillId;
-    get('inspector-category-code').textContent = get(row.parentElement!.getAttribute('aria-labelledby')!).textContent;
-    get('inspector-parameter-name').textContent = data.name!;
-    get('inspector-system-invariant').textContent = data.example!;
-    get('inspector-production-telemetry').textContent = 'Used in ' + data.examples;
-    get('inspector-blueprint-label').textContent = data.title!;
-    get('inspector-blueprint-btn').setAttribute('href', '/projects/' + data.project + '/');
-    get('inspector-bus-channel').setAttribute('href', data.source!);
+
+    sectionTabs(root, () => {
+      const firstVisible = root.querySelector<HTMLButtonElement>('.discipline:not([hidden]) .skill-row');
+      if (firstVisible) inspect(firstVisible);
+    });
+
+    for (const row of rows) {
+      row.addEventListener('pointerenter', (event) => {
+        if (event.pointerType !== 'mouse' || !finePointer.matches || selected === row) return;
+        inspect(row);
+      });
+      row.addEventListener('focus', () => inspect(row));
+      row.addEventListener('click', () => inspect(row));
+    }
+
+    inspect(selected);
+  }
+</script>
+
+<style>
+  #skills {
+    position: relative;
+    background: var(--paper);
+    color: var(--ink);
+    border-top: 1px solid var(--ink);
+    padding-block: clamp(2.5rem, 4.5vw, 4rem) clamp(3.5rem, 7vw, 6rem);
+  }
+  .skills-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: clamp(1.75rem, 3.5vw, 3rem);
+  }
+  .skills-eyebrow {
+    font: .75rem/1.4 var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--accent-ink);
+    margin-bottom: .65rem;
+  }
+  h2 {
+    font-size: clamp(2.25rem, 4.6vw, 4.5rem);
+    letter-spacing: -.055em;
+    line-height: 1.05;
+  }
+  .jump-link {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 44px;
+    font-size: clamp(1.05rem, 1.5vw, 1.45rem);
+  }
+  .jump-link:hover { color: var(--accent-ink) }
+
+  .skills-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 44%) minmax(0, 56%);
+    gap: clamp(1.75rem, 4.5vw, 4rem);
+    align-items: start;
+  }
+  .skills-list-col { min-width: 0 }
+  .discipline:not([hidden]) { display: grid }
+
+  .skill-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    width: 100%;
+    min-height: 4.5rem;
+    padding: .9rem 0;
+    border-top: 1px solid var(--rule);
+    text-align: left;
+    cursor: pointer;
+    transition: color var(--motion-hover) var(--ease-studio), border-color var(--motion-hover) var(--ease-studio);
+  }
+  .skill-row:last-child { border-bottom: 1px solid var(--rule) }
+  .row-num {
+    font: .78rem var(--font-mono);
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .row-name {
+    font-size: clamp(1.45rem, 2.35vw, 2.35rem);
+    letter-spacing: -.045em;
+    line-height: 1.1;
+  }
+  .symbol {
+    margin-left: auto;
+    font-size: 1.65rem;
+    line-height: 1;
+    color: var(--ink);
+  }
+  .symbol::after { content: '+' }
+  .skill-row[aria-pressed='true'] {
+    border-top-color: var(--color-accent);
+    color: var(--accent-ink);
+  }
+  .skill-row[aria-pressed='true'] .row-num,
+  .skill-row[aria-pressed='true'] .symbol { color: var(--accent-ink) }
+  .skill-row[aria-pressed='true'] .symbol::after { content: '−' }
+  .skill-row:hover { color: var(--accent-ink) }
+
+  /* Dark Inline Inspector (Frame 23 — no floating card) */
+  .skills-inspector {
+    background: #141411;
+    color: var(--paper);
+    padding: clamp(1.25rem, 2.6vw, 2.25rem);
+    display: grid;
+    gap: 1.35rem;
+    min-width: 0;
+  }
+  .caption {
+    font: .75rem/1.3 var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--color-accent);
+  }
+  #inspector-parameter-name {
+    font-size: clamp(1.5rem, 2.5vw, 2.35rem);
+    letter-spacing: -.045em;
+    line-height: 1.1;
+  }
+  .rel-diagram {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-block: .25rem;
+  }
+  .rel-node {
+    display: flex;
+    align-items: center;
+    min-height: 3.4rem;
+    padding: .65rem .75rem;
+    background: #2f2f2b;
+    color: var(--paper);
+    font: .875rem/1.2 var(--font-mono);
+    overflow-wrap: anywhere;
+  }
+  .rel-node.is-focus {
+    background: var(--color-accent);
+    color: var(--ink);
+    font-weight: 500;
+  }
+  #inspector-system-invariant {
+    font-size: .975rem;
+    line-height: 1.5;
+    color: var(--color-neutral-200);
+    max-width: 48ch;
+  }
+  #inspector-production-telemetry {
+    font: .75rem/1.4 var(--font-mono);
+    text-transform: uppercase;
+    color: var(--color-neutral);
+  }
+  .evidence {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem 1.75rem;
+    padding-top: .25rem;
+  }
+  .evidence a {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    min-height: 44px;
+    font-size: clamp(1rem, 1.25vw, 1.1875rem);
+    color: var(--paper);
+  }
+  .evidence a:hover { color: var(--color-accent) }
+
+  /* Category Tabs Strip (retains all 5 disciplines) */
+  .skills-cats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem 1.5rem;
+    margin-top: clamp(2rem, 4vw, 3rem);
+    padding-top: .85rem;
+    border-top: 1px solid var(--rule);
+  }
+  .skills-cats [role="tab"] {
+    min-height: 44px;
+    font: .75rem/1.4 var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    transition: color var(--motion-hover) var(--ease-studio), border-color var(--motion-hover) var(--ease-studio);
+  }
+  .skills-cats [role="tab"]:hover { color: var(--ink) }
+  .skills-cats [role="tab"][aria-selected="true"] {
+    color: var(--accent-ink);
+    border-bottom-color: var(--color-accent);
   }
 
-  sectionTabs(root, () => inspect(root.querySelector<HTMLButtonElement>('.discipline:not([hidden]) button')!, !narrow.matches));
-  for (const row of rows) {
-    // Layout changes can fire mouseenter under a stationary pointer.
-    row.addEventListener('pointermove', event => {
-      if (event.pointerType === 'touch' || narrow.matches || selected === row) return;
-      if (!inspector.contains(document.activeElement) && !root.querySelector(':focus-visible')) inspect(row);
-    });
-    row.addEventListener('focus', () => { if (!narrow.matches) inspect(row); });
-    row.addEventListener('click', () => inspect(row, !narrow.matches || selected !== row || inspector.hidden));
+  .study {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem 2rem;
+    margin-top: 1.5rem;
+    padding-top: 1.15rem;
+    border-top: 1px solid var(--ink);
   }
-  narrow.addEventListener('change', () => inspect(selected, !narrow.matches || !inspector.hidden));
-  inspect(selected, !narrow.matches);
-</script>
-<style>
-  #skills { position:relative; background:var(--paper); padding-bottom:clamp(4rem,8vw,8rem); border-top:1px solid }
-  h2 { font-size:clamp(2rem,3.4vw,3.375rem); letter-spacing:-.06em; line-height:1.15; padding-block:clamp(1.25rem,2vw,2rem) }
-  [role=tablist],.caption,.evidence,.study { display:flex; gap:0 clamp(1rem,3vw,3rem); flex-wrap:wrap; align-items:center }
-  [role=tablist] { border-block:1px solid var(--rule); margin-bottom:1.5rem }
-  button,a { min-height:44px; cursor:pointer; transition:color var(--motion-fast) }
-  [role=tab] { min-height:54px; border-bottom:2px solid transparent }
-  [aria-selected=true] { border-color:var(--color-accent); color:var(--accent-ink) }
-  button:hover,a:hover { color:var(--accent-ink) }
-  .discipline:not([hidden]) { display:grid; grid-template-columns:45% 1fr; column-gap:8%; align-content:start }
-  .skill-row { display:flex; align-items:center; gap:1.25rem; grid-column:1; font-size:clamp(1.125rem,1.65vw,1.5rem); letter-spacing:-.035em; border-bottom:1px solid var(--rule); min-height:3.75rem; text-align:left }
-  .skill-row span:first-child,.caption,.study h3 { font:var(--text-code) var(--font-mono); text-transform:uppercase; color:var(--muted); letter-spacing:normal }
-  .symbol { margin-left:auto }
-  [aria-pressed=true] .symbol::after { content:'→'; color:var(--accent-ink) }
-  [aria-pressed=true] { color:var(--accent-ink) }
-  #desktop-inspector-panel { grid-column:2; grid-row:1 / span 5; padding-block:1rem; min-width:0 }
-  .caption { justify-content:space-between }
-  #inspector-category-class::before { content:''; display:inline-block; width:.55rem; height:.55rem; background:var(--color-accent); margin-right:.6rem }
-  #inspector-parameter-name { font-size:clamp(1.875rem,3vw,3rem); letter-spacing:-.055em; line-height:1.1; margin:1.5rem 0 .75rem }
-  #inspector-system-invariant { font-size:1.125rem; max-width:48ch; line-height:1.45 }
-  #inspector-production-telemetry { font-size:.9375rem; color:var(--muted); margin:1rem 0 .4rem }
-  a { display:inline-flex; align-items:center; gap:.35rem; font-weight:500 }
-  .study { margin-top:2.75rem; padding-top:1.25rem; border-top:1px solid var(--ink); justify-content:space-between }
-  .study p { max-width:56ch; color:var(--muted); flex:1 }
-  @media(max-width:45rem){
-    h2 { font-size:clamp(1.55rem,8vw,2rem) }
-    [role=tablist] { font-size:.9rem; margin-bottom:.5rem }
-    [role=tab] { min-height:44px }
-    .discipline:not([hidden]) { display:block }
-    .skill-row { width:100%; min-height:3.25rem; gap:.85rem }
-    .symbol::after { content:'+' }
-    [aria-expanded=true] .symbol::after { content:'−' }
-    [aria-expanded=true] { color:var(--accent-ink) }
-    #desktop-inspector-panel { border-bottom:1px solid var(--ink) }
-    #inspector-parameter-name { font-size:1.5rem; margin-top:1rem }
-    #inspector-system-invariant { font-size:1rem }
-    .study { display:grid; gap:.5rem; margin-top:2rem }
+  .study h3 {
+    font: var(--text-code) var(--font-mono);
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .study p { max-width: 56ch; color: var(--muted); flex: 1 }
+  .study a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500 }
+  .study a:hover { color: var(--accent-ink) }
+
+  @media (max-width: 58rem) {
+    .skills-stage { grid-template-columns: minmax(0, 1fr) }
+  }
+  @media (max-width: 45rem) {
+    .skill-row { min-height: 3.75rem; gap: .85rem }
+    .rel-node { min-height: 2.6rem; padding: .45rem .5rem; font-size: .72rem }
+    .study { display: grid; gap: .5rem }
   }
 </style>

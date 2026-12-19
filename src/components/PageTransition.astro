@@ -29,10 +29,21 @@
     try {
       if (!sessionStorage.getItem('swiss_boot_seen')) {
         sessionStorage.setItem('swiss_boot_seen','1');
-        show(boot);
+        if (location.pathname !== '/') show(boot);
       }
     } catch { /* Skip the intro if storage is unavailable. */ }
-    window.addEventListener('pagehide', clear);
+    const root = document.documentElement;
+    try {
+      if (location.pathname === '/' && !location.hash && !motion.matches &&
+          !sessionStorage.getItem('home_intro_seen')) {
+        sessionStorage.setItem('home_intro_seen', '1');
+        root.dataset.homeIntro = '';
+      }
+    } catch { /* Keep the standard entrance when storage is blocked. */ }
+    window.addEventListener('pagehide', () => {
+      delete root.dataset.homeIntro;
+      clear();
+    });
     window.addEventListener('pageshow', e => {
       if (e.persisted) clear();
       window.dispatchEvent(new CustomEvent('swiss:page-unveiled'));
@@ -43,8 +54,8 @@
       if (target.pathname.replace(/\/$/,'') === location.pathname.replace(/\/$/,'') && target.search === location.search) {
         const anchor = document.getElementById(target.hash.slice(1));
         if (target.hash !== location.hash) history.pushState(null, '', target.href);
-        if (anchor) anchor.scrollIntoView();
-        else scrollTo(0,0);
+        if (anchor) anchor.scrollIntoView({ behavior: motion.matches ? 'auto' : 'smooth' });
+        else scrollTo({ top: 0, behavior: motion.matches ? 'auto' : 'smooth' });
         return;
       }
       show(shutter);
@@ -54,6 +65,8 @@
       const link = e.target.closest('a[href]');
       if (!link || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey ||
           link.target || link.hasAttribute('download') || link.origin !== location.origin || link.pathname === location.pathname) return;
+      // Skip the generic shutter bar when a 450ms shared project visual transition is active.
+      if (link.hasAttribute('data-shared-case-link')) return;
       show(shutter);
     });
   })();

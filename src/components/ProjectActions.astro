@@ -2,17 +2,23 @@
 import type { ProjectSpec } from '../utils/projects';
 interface Props { project: ProjectSpec; detail?: boolean }
 const { project: p, detail = false } = Astro.props;
-const url = detail ? '' : '/projects/' + p.id;
+const url = detail ? '' : '/projects/' + p.id + '/';
+const hasSims = p.id === 'modelarena' || p.id === 'finance-tracker';
 ---
 <div class="actions">
-  {!detail && <a class="study" href={url}>{p.type === 'concept' ? 'Read proposal' : 'Full case study'} →</a>}
+  {!detail && <a class="study" href={url} data-shared-case-link={p.id}>{p.type === 'concept' ? 'Read proposal' : 'Full case study'} <span aria-hidden="true">→</span></a>}
   {p.githubUrl && <a href={p.githubUrl} target="_blank" rel="noopener noreferrer">GitHub ↗</a>}
   <button type="button" data-open-spec={p.id} aria-haspopup="dialog">Quick Spec</button>
-  {p.id === 'modelarena' && <>
-    <a href={url + '#interactive-simulator'}>VRAM simulator</a>
-    <a href={url + '#hardware-roofline'}>Roofline model</a>
-  </>}
-  {(p.id === 'modelarena' || p.id === 'finance-tracker') && <a href={url + '#architecture-dag'}>Architecture DAG</a>}
+  {hasSims && (
+    <span class="sim-links">
+      <span class="sim-label">Simulations:</span>
+      {p.id === 'modelarena' && <>
+        <a href={url + '#interactive-simulator'}>VRAM simulator</a>
+        <a href={url + '#hardware-roofline'}>Roofline model</a>
+      </>}
+      <a href={url + '#architecture-dag'}>Architecture DAG</a>
+    </span>
+  )}
   {p.runCommand && !detail && <button type="button" class="copy-run-cmd-btn" data-run-cmd={p.runCommand} aria-live="polite">Copy run command</button>}
 </div>
 {p.runCommand && detail && <div class="command">
@@ -21,12 +27,25 @@ const url = detail ? '' : '/projects/' + p.id;
 </div>}
 <style>
   .actions,.command {display:flex;align-items:center;flex-wrap:wrap;gap:0 clamp(1rem,2vw,2rem);font-size:.9375rem}
+  .sim-links {display:inline-flex;align-items:center;flex-wrap:wrap;gap:0 clamp(.75rem,1.5vw,1.25rem)}
+  .sim-label {font:.6875rem/1.4 var(--font-mono);text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
   .command {border-top:1px solid var(--rule);padding:.625rem 0;justify-content:space-between}
   code {font:.8125rem/1.6 var(--font-mono);overflow-wrap:anywhere;user-select:all}
-  button,a {min-height:44px;display:inline-flex;align-items:center;cursor:pointer;text-decoration:underline;
-    text-decoration-color:var(--rule);text-underline-offset:5px;transition:color var(--motion-fast)}
-  .study {font-weight:500;text-decoration-color:var(--color-accent)}
-  button:hover,a:hover {color:var(--accent-ink);text-decoration-color:currentColor}
+  button,a {
+    min-height:44px;display:inline-flex;align-items:center;gap:.25rem;cursor:pointer;
+    background-image:linear-gradient(currentColor,currentColor);
+    background-position:0 calc(50% + .72em);
+    background-repeat:no-repeat;
+    background-size:100% 1px;
+    transition:color var(--motion-hover) var(--ease-studio),background-size var(--motion-hover) var(--ease-studio),transform var(--motion-press) var(--ease-studio);
+  }
+  .study {font-weight:500;background-image:linear-gradient(var(--color-accent),var(--color-accent))}
+  .study span {display:inline-block;transition:transform var(--motion-hover) var(--ease-studio)}
+  .study:is(:hover,:focus-visible) span {transform:translateX(3px)}
+  button:hover,a:hover {color:var(--accent-ink);background-image:linear-gradient(currentColor,currentColor)}
+  @media (prefers-reduced-motion: no-preference) {
+    :is(button,a):active {transform:scale(.98)}
+  }
 </style>
 <script>
   import { enableCopy } from '../utils/copyCommand';

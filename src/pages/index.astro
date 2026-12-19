@@ -20,7 +20,7 @@ import Footer from '../components/Footer.astro';
     <div class="site-frame relative z-0 flex flex-col gap-0">
       
       <!-- 12-Column Swiss Grid lines in Light Mode (Offset below fixed header with crisp single hairlines) -->
-      <div class="pointer-events-none absolute inset-x-0 bottom-0 top-20 sm:top-24 md:top-28 z-0" aria-hidden="true">
+      <div class="swiss-grid-lines pointer-events-none absolute inset-x-0 bottom-0 top-20 sm:top-24 md:top-28 z-0" aria-hidden="true">
         <div class="grid size-full grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 xl:grid-cols-12 border-l border-grid-line-light">
           <div class="relative h-full border-r border-solid border-grid-line-light"></div>
           <div class="relative h-full border-r border-solid border-grid-line-light"></div>
@@ -40,10 +40,10 @@ import Footer from '../components/Footer.astro';
       <Hero />
       <Projects />
       <InteractiveLab />
+      <NoteList />
       <Experience />
       <Principles />
       <Skills />
-      <NoteList />
     </div>
   </main>
 
@@ -52,3 +52,22 @@ import Footer from '../components/Footer.astro';
   
   <Footer />
 </Layout>
+
+<style>
+  @media (prefers-reduced-motion: no-preference) {
+    :global([data-home-intro]) .swiss-grid-lines {
+      transform-origin: top center;
+      animation: swiss-grid-draw 320ms var(--ease-studio) both;
+    }
+  }
+  @keyframes swiss-grid-draw {
+    from {
+      opacity: 0;
+      transform: scaleY(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+</style>

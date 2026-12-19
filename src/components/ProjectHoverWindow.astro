@@ -1,593 +1,214 @@
 ---
 import type { ProjectSpec } from '../utils/projects';
+import { twoDigits } from '../utils/projects';
 
 interface Props {
-  projects: Array<{ id: string; data: ProjectSpec }>;
+  project: ProjectSpec;
+  inline?: boolean;
+  count: number;
 }
-
-const { projects } = Astro.props;
+const { project: p, inline = false, count } = Astro.props;
+const labels: Record<string, [string, string, string]> = {
+  modelarena: ['5-fold CV', 'Fixed splits · Three model seeds', 'Python / scikit-learn'],
+  threadcap: ['Windows', 'Terminal session overview', 'Rust / Tauri'],
+  'finance-tracker': ['Ledger', 'Monthly budget · Sample data', 'FastAPI / SQLite'],
+  savebite: ['Requests', 'Ingredient requests and offers', 'Python / Django'],
+};
+const [label, caption, stack] = labels[p.id] ?? [p.status, p.subtitle, p.techStack.slice(0, 2).join(' / ')];
 ---
-
-<div id="project-hover-window" class="phw no-print" aria-hidden="true" data-visible="false">
-  <div class="phw-shell">
-    <div class="phw-stage">
-      {projects.map(({ id, data: p }) => (
-        <div class="phw-slide" data-phw-slide={id} data-active="false">
-          {/* Blurred grayscale atmospheric backdrop */}
-          {p.screenshot ? (
-            <div class="phw-backdrop phw-backdrop--img" style={`background-image:url('/projects/images/${p.screenshot.file}')`}></div>
-          ) : (
-            <div class={`phw-backdrop phw-backdrop--editorial phw-backdrop--${id}`}>
-              <span class="phw-bokeh phw-bokeh-a"></span>
-              <span class="phw-bokeh phw-bokeh-b"></span>
-              <span class="phw-band"></span>
-            </div>
-          )}
-
-          {/* Floating inner dark presentation canvas with dot-grid matrix */}
-          <div class="phw-canvas">
-            {p.screenshot ? (
-              <div class={`phw-shot-frame phw-shot-frame--${id}`}>
-                <img
-                  src={`/projects/images/${p.screenshot.file}`}
-                  alt=""
-                  width={p.screenshot.width}
-                  height={p.screenshot.height}
-                  loading="eager"
-                  decoding="async"
-                />
-              </div>
-            ) : id === 'modelarena' ? (
-              <div class="phw-mock phw-mock--arena">
-                <div class="phw-mock-bar">
-                  <span>MODELARENA // 5-FOLD CV</span>
-                  <span class="phw-accent">Δ 0.000000</span>
-                </div>
-                <div class="phw-folds">
-                  <div class="phw-fold"><span>F01</span><i><b style="--w:84%;--accent:1"></b></i></div>
-                  <div class="phw-fold"><span>F02</span><i><b style="--w:92%"></b></i></div>
-                  <div class="phw-fold"><span>F03</span><i><b style="--w:88%"></b></i></div>
-                  <div class="phw-fold"><span>F04</span><i><b style="--w:95%"></b></i></div>
-                  <div class="phw-fold"><span>F05</span><i><b style="--w:90%"></b></i></div>
-                </div>
-                <div class="phw-mock-foot">
-                  <span>SEEDS 42 · 43 · 44</span>
-                  <span>TOL 1e-6 PASS</span>
-                </div>
-              </div>
-            ) : id === 'finance-tracker' ? (
-              <div class="phw-mock phw-mock--ledger">
-                <div class="phw-ledger-top">
-                  <span class="phw-ledger-brand"><i></i>LEDGER // OCT 2026</span>
-                  <span class="phw-ledger-badge"><i></i>OWNER SCOPED</span>
-                </div>
-                <div class="phw-ledger-hero">
-                  <div>
-                    <span class="phw-ledger-kicker">BALANCE (INTEGER IDR)</span>
-                    <strong class="phw-ledger-balance">Rp 4.820.000</strong>
-                  </div>
-                  <div class="phw-ledger-budget">
-                    <div class="phw-ledger-bmeta"><span>BUDGET</span><span class="phw-accent">62%</span></div>
-                    <div class="phw-ledger-btrack"><b></b></div>
-                  </div>
-                </div>
-                <div class="phw-ledger-rows">
-                  <div class="phw-ledger-row">
-                    <span>Groceries · Pasar Minggu <em>FOOD</em></span>
-                    <span>-Rp 185.000</span>
-                  </div>
-                  <div class="phw-ledger-row">
-                    <span>Commuter · KRL UI <em>TRANSIT</em></span>
-                    <span>-Rp 42.000</span>
-                  </div>
-                </div>
-                <div class="phw-ledger-foot">
-                  <span>SQLite · Alembic</span>
-                  <span class="phw-accent">0 FLOAT DRIFT</span>
-                </div>
-              </div>
-            ) : (
-              <div class="phw-mock phw-mock--leak">
-                <div class="phw-mock-bar">
-                  <span>LEAKGUARD // CUTOFF</span>
-                  <span class="phw-accent">PROPOSAL</span>
-                </div>
-                <div class="phw-leak-timeline">
-                  <span></span><span></span><span></span><span></span>
-                  <span class="is-gate"></span><span class="is-gate"></span>
-                  <span class="is-future"></span><span class="is-future"></span>
-                </div>
-                <div class="phw-mock-foot">
-                  <span>t_feat &lt;= t_pred</span>
-                  <span>0 LOOKAHEAD</span>
-                </div>
-              </div>
-            )}
-          </div>
+<div class:list={['preview-card', { 'in-row': inline }]} data-phw-slide={inline ? undefined : p.id} data-phw-kind={p.id}>
+  {!inline && <div class="head"><span>{twoDigits(p.order)}</span><strong>{p.title}</strong>{label}</div>}
+  <div class="art">
+    {p.id === 'threadcap' && p.screenshot ? (
+      <div class="shot-wrap status-preview">
+        <img src={'/projects/images/' + p.screenshot.file} alt={p.screenshot.caption} width={p.screenshot.width} height={p.screenshot.height} />
+        <span class="status-pill" aria-hidden="true"><i></i>Awaiting input</span>
+      </div>
+    ) : p.id === 'savebite' && p.screenshot ? (
+      <div class="shot-wrap match-preview">
+        <img src={'/projects/images/' + p.screenshot.file} alt={p.screenshot.caption} class="board" width={p.screenshot.width} height={p.screenshot.height} />
+        <div class="match-strip" aria-hidden="true">
+          <span>Request</span><span class="arrow">→</span><span class="matched">Match</span>
         </div>
-      ))}
-    </div>
-
-    {/* Bottom Metadata Bar: Title Left — Center Dot — Stacked Uppercase Tags Right */}
-    <div class="phw-meta">
-      <div class="phw-title" data-phw-title></div>
-      <span class="phw-dot" aria-hidden="true"></span>
-      <div class="phw-tags" data-phw-tags></div>
-    </div>
+      </div>
+    ) : p.screenshot ? (
+      <img src={'/projects/images/' + p.screenshot.file} alt={p.screenshot.caption} width={p.screenshot.width} height={p.screenshot.height} />
+    ) : p.id === 'modelarena' ? (
+      <div class="folds" role="img" aria-label="Five folds. Each partition is tested once. Split seed 42.">
+        <div><span>Test ■</span>Train ■ <span>Split seed 42</span></div>
+        {Array.from({ length: 5 }, (_, i) => (
+          <div>
+            F0{i + 1}
+            {Array.from({ length: 5 }, (_, j) => (
+              <i class:list={{ test: i === j }} style={i === j ? `--fold-i:${i}` : undefined} />
+            ))}
+          </div>
+        ))}
+      </div>
+    ) : p.id === 'finance-tracker' ? (
+      <div class="ledger">
+        Balance / Oct 2026
+        <div><strong>Rp 4.820.000</strong><span>Budget 62%</span></div>
+        <div class="meter"><span class="meter-fill"></span></div>
+        <div>Groceries · Pasar Minggu <small>−Rp 185.000</small></div>
+        <div>Commuter · KRL UI <small>−Rp 42.000</small></div>
+      </div>
+    ) : (
+      <div class="concept">{p.flow}</div>
+    )}
   </div>
+  <div class="caption">{caption}</div>
+  <div class="foot">
+    <span>{stack}</span>
+    <span class="dots" aria-hidden="true">{Array.from({ length: count }, (_, i) => <i class:list={{ test: i + 1 === p.order }} />)}</span>
+  </div>
+  <div class="accent-bar" aria-hidden="true"><span style={`--order-pct:${Math.round((p.order / Math.max(1, count)) * 100)}%`}></span></div>
 </div>
 
 <style>
-  .phw {
-    position: fixed;
-    top: 0;
-    left: 0;
-    z-index: 60;
-    width: clamp(390px, 33vw, 510px);
-    pointer-events: none;
-    opacity: 0;
-    visibility: hidden;
-    will-change: transform, opacity;
-    transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1), visibility 220ms step-end;
-  }
-
-  .phw[data-visible="true"] {
-    opacity: 1;
-    visibility: visible;
-    transition: opacity 240ms cubic-bezier(0.16, 1, 0.3, 1), visibility 0ms;
-  }
-
-  .phw-shell {
+  .preview-card {
+    container-type: inline-size;
     background: var(--color-card-dark);
-    border: 1px solid rgba(248, 247, 242, 0.1);
-    padding: 16px 16px 18px;
-    box-shadow: 0 32px 72px rgba(10, 10, 8, 0.44), 0 10px 24px rgba(10, 10, 8, 0.28);
-    transform: scale(0.95) translateY(8px);
-    transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .phw[data-visible="true"] .phw-shell {
-    transform: scale(1) translateY(0);
-  }
-
-  .phw-stage {
+    color: var(--paper);
+    padding: 0 3.43% 3.2%;
+    border-radius: 6px;
+    overflow: hidden;
     position: relative;
-    width: 100%;
-    aspect-ratio: 16 / 10.6;
+  }
+  .in-row { padding-top: 3.43% }
+  .head, .foot, .folds, .ledger { font: clamp(.65rem, 2.65cqw, .8rem)/1.3 var(--font-mono); text-transform: uppercase }
+  .head, .foot, .ledger div, .folds div { display: flex; align-items: center; justify-content: space-between }
+  .head { height: 15cqw; gap: 5cqw }
+  .head span::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 9px; background: var(--color-accent) }
+  .head strong { margin-right: auto; font: 400 6.5cqw/1 var(--font-sans); letter-spacing: -.045em; text-transform: none }
+  .art {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    aspect-ratio: 434/221;
+    background: var(--ink);
+    border: 1px solid var(--rule-dark);
+    border-radius: 3px;
     overflow: hidden;
-    background: #22221e;
-  }
-
-  .phw-slide {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    transform: scale(1.03);
-    transition: opacity 260ms cubic-bezier(0.16, 1, 0.3, 1), transform 340ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .phw-slide[data-active="true"] {
-    opacity: 1;
-    transform: scale(1);
-    z-index: 1;
-  }
-
-  /* Blurred grayscale atmospheric background */
-  .phw-backdrop {
-    position: absolute;
-    inset: -18%;
-    pointer-events: none;
-  }
-
-  .phw-backdrop--img {
-    background-size: cover;
-    background-position: center;
-    filter: grayscale(1) blur(16px) brightness(0.74) contrast(1.1);
-    transform: scale(1.12);
-  }
-
-  .phw-slide[data-phw-slide="threadcap"] .phw-backdrop--img {
-    background-color: #3d3d38;
-    background-blend-mode: screen;
-    filter: grayscale(1) blur(18px) brightness(1.35) contrast(0.95);
-  }
-
-  .phw-backdrop--editorial {
-    background: linear-gradient(135deg, #32322d 0%, #585852 46%, #1f1f1c 100%);
-    filter: blur(22px) contrast(1.1);
-  }
-
-  .phw-backdrop--finance-tracker {
-    background: linear-gradient(145deg, #3c3c37 0%, #64645d 42%, #1d1d1a 100%);
-  }
-
-  .phw-bokeh {
-    position: absolute;
-    border-radius: 50%;
-    background: rgba(248, 247, 242, 0.28);
-  }
-
-  .phw-bokeh-a {
-    width: 58%;
-    height: 55%;
-    top: -6%;
-    left: -8%;
-  }
-
-  .phw-bokeh-b {
-    width: 52%;
-    height: 50%;
-    bottom: -10%;
-    right: -6%;
-    background: rgba(236, 235, 228, 0.22);
-  }
-
-  .phw-band {
-    position: absolute;
-    width: 34%;
-    height: 120%;
-    top: -10%;
-    left: 34%;
-    transform: rotate(-16deg);
-    background: rgba(14, 14, 12, 0.52);
-  }
-
-  /* Floating pitch-black inner presentation canvas with dot-grid */
-  .phw-canvas {
-    position: absolute;
-    inset: 10.5% 8%;
-    background-color: #090908;
-    background-image: radial-gradient(circle, rgba(248, 247, 242, 0.22) 1px, transparent 1px);
-    background-size: 28px 28px;
-    background-position: 14px 12px;
-    border: 1px solid rgba(248, 247, 242, 0.08);
-    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.72);
     display: grid;
-    place-items: center;
-    padding: 16px;
-    overflow: hidden;
+    position: relative;
   }
+  .shot-wrap { position: relative; width: 100%; height: 100%; display: grid }
+  img { width: 100%; height: 100%; min-width: 0; object-fit: contain; min-height: 0 }
+  .board { background: #f0efdd }
 
-  /* Screenshot frames (Threadcap & SaveBite) */
-  .phw-shot-frame {
-    width: 84%;
-    max-height: 88%;
-    border-radius: 7px;
-    overflow: hidden;
-    border: 1px solid rgba(248, 247, 242, 0.2);
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
-    background: #0d0d0c;
-  }
-
-  .phw-shot-frame img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: top center;
-  }
-
-  .phw-shot-frame--savebite {
-    width: 78%;
-    aspect-ratio: 16 / 10.5;
-  }
-
-  /* Bespoke mockups */
-  .phw-mock {
-    font-family: var(--font-mono);
-    color: var(--color-foreground);
-  }
-
-  /* ModelArena 5-fold comparator */
-  .phw-mock--arena {
-    width: 74%;
-    background: #111110;
-    border: 1px solid rgba(248, 247, 242, 0.22);
-    border-radius: 8px;
-    padding: 11px 13px;
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.6);
-  }
-
-  .phw-mock-bar,
-  .phw-mock-foot {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 0.5625rem;
-    letter-spacing: 0.04em;
-    color: var(--color-neutral);
-  }
-
-  .phw-mock-bar span:first-child {
-    color: var(--color-foreground);
-  }
-
-  .phw-accent {
-    color: var(--color-accent) !important;
-  }
-
-  .phw-folds {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-  }
-
-  .phw-fold {
-    display: grid;
-    grid-template-columns: 24px 1fr;
-    align-items: center;
-    gap: 7px;
-    font-size: 0.52rem;
-    color: var(--color-neutral);
-  }
-
-  .phw-fold i {
-    display: block;
-    height: 6px;
-    background: #232320;
-    border-radius: 1.5px;
-    overflow: hidden;
-  }
-
-  .phw-fold b {
-    display: block;
-    height: 100%;
-    width: var(--w);
-    background: rgba(248, 247, 242, 0.8);
-    border-radius: 1.5px;
-    transform-origin: left center;
-    transform: scaleX(0.35);
-    transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .phw-fold:first-child b {
-    background: var(--color-accent);
-  }
-
-  .phw-slide[data-active="true"] .phw-fold b {
-    transform: scaleX(1);
-  }
-
-  /* Finance Tracker Desktop Web Ledger Card (React + FastAPI) */
-  .phw-mock--ledger {
-    width: 82%;
-    background: #121210;
-    border: 1px solid rgba(248, 247, 242, 0.18);
-    border-radius: 8px;
-    padding: 12px 14px 11px;
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.62);
-  }
-
-  .phw-ledger-top,
-  .phw-ledger-foot,
-  .phw-ledger-row,
-  .phw-ledger-bmeta {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .phw-ledger-brand {
+  /* Threadcap status pill */
+  .status-pill {
+    position: absolute;
+    right: 2.5cqw;
+    bottom: 2.5cqw;
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    font-size: 0.5rem;
-    letter-spacing: 0.04em;
-    color: var(--color-neutral);
-  }
-
-  .phw-ledger-brand i {
-    display: inline-block;
-    width: 5px;
-    height: 5px;
-    background: var(--color-accent);
-  }
-
-  .phw-ledger-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 2px 6px;
-    border-radius: 999px;
-    background: rgba(188, 223, 186, 0.12);
-    border: 1px solid rgba(188, 223, 186, 0.32);
-    color: #bcdfba;
-    font-size: 0.45rem;
-    letter-spacing: 0.04em;
-    white-space: nowrap;
-  }
-
-  .phw-ledger-badge i {
-    display: inline-block;
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
-    background: #bcdfba;
-  }
-
-  .phw-ledger-hero {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 12px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid rgba(248, 247, 242, 0.1);
-  }
-
-  .phw-ledger-kicker {
-    display: block;
-    font-size: 0.45rem;
-    letter-spacing: 0.04em;
-    color: var(--color-neutral);
-    margin-bottom: 2px;
-  }
-
-  .phw-ledger-balance {
-    display: block;
-    font-family: var(--font-sans);
-    font-size: 1.15rem;
-    font-weight: 500;
-    letter-spacing: -0.03em;
-    line-height: 1.05;
-    font-variant-numeric: tabular-nums;
-    color: var(--color-foreground);
-    white-space: nowrap;
-  }
-
-  .phw-ledger-budget {
-    width: 92px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    flex-shrink: 0;
-  }
-
-  .phw-ledger-bmeta {
-    font-size: 0.45rem;
-    color: var(--color-neutral);
-  }
-
-  .phw-ledger-btrack {
-    height: 4px;
-    background: #262622;
-    border-radius: 2px;
-    overflow: hidden;
-  }
-
-  .phw-ledger-btrack b {
-    display: block;
-    height: 100%;
-    width: 62%;
-    background: var(--color-accent);
-    border-radius: 2px;
-    transform-origin: left center;
-    transform: scaleX(0.35);
-    transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .phw-slide[data-active="true"] .phw-ledger-btrack b {
-    transform: scaleX(1);
-  }
-
-  .phw-ledger-rows {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .phw-ledger-row {
-    font-size: 0.5625rem;
-    color: var(--color-foreground);
-    white-space: nowrap;
-  }
-
-  .phw-ledger-row span:first-child {
-    font-family: var(--font-sans);
-    color: rgba(248, 247, 242, 0.92);
-  }
-
-  .phw-ledger-row em {
-    font-style: normal;
-    font-family: var(--font-mono);
-    font-size: 0.44rem;
-    color: rgba(170, 169, 161, 0.72);
-    margin-left: 4px;
-  }
-
-  .phw-ledger-row span:last-child {
-    font-variant-numeric: tabular-nums;
-    color: var(--color-foreground);
-  }
-
-  .phw-ledger-foot {
-    padding-top: 6px;
-    border-top: 1px solid rgba(248, 247, 242, 0.08);
-    font-size: 0.46rem;
-    letter-spacing: 0.04em;
-    color: var(--color-neutral);
-  }
-
-  /* LeakGuard ML proposal card */
-  .phw-mock--leak {
-    width: 74%;
-    background: #111110;
-    border: 1px solid rgba(248, 247, 242, 0.22);
-    border-radius: 8px;
-    padding: 12px 13px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .phw-leak-timeline {
-    display: grid;
-    grid-template-columns: repeat(8, 1fr);
-    gap: 4px;
-    height: 36px;
-    align-items: stretch;
-  }
-
-  .phw-leak-timeline span {
-    background: rgba(248, 247, 242, 0.7);
-    border-radius: 1.5px;
-  }
-
-  .phw-leak-timeline span.is-gate {
-    background: var(--color-accent);
-  }
-
-  .phw-leak-timeline span.is-future {
-    background: #2b2b27;
-  }
-
-  /* Bottom Metadata Bar (Title left — Dot center — Stacked tags right) */
-  .phw-meta {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-    gap: 14px;
-    padding-top: 15px;
-  }
-
-  .phw-title {
-    font-family: var(--font-sans);
-    font-size: clamp(1.3rem, 1.7vw, 1.65rem);
-    font-weight: 400;
-    letter-spacing: -0.04em;
-    line-height: 1.1;
-    color: var(--color-foreground);
-    white-space: nowrap;
-  }
-
-  .phw-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--color-accent);
-    box-shadow: 0 0 0 3px rgba(255, 82, 27, 0.16);
-  }
-
-  .phw-tags {
-    font-family: var(--font-mono);
-    font-size: 0.625rem;
-    line-height: 1.42;
-    letter-spacing: 0.04em;
+    gap: 1.4cqw;
+    padding: 1.1cqw 2.4cqw;
+    background: rgb(22 22 22 / .9);
+    border: 1px solid var(--rule-dark);
+    color: var(--paper);
+    font: 2.3cqw/1 var(--font-mono);
     text-transform: uppercase;
-    text-align: right;
-    color: var(--color-neutral);
-    white-space: pre-line;
+    border-radius: 2px;
+  }
+  .status-pill i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--color-accent);
   }
 
-  @media (hover: none), (pointer: coarse), (max-width: 60rem), (prefers-reduced-motion: reduce) {
-    .phw {
-      display: none !important;
+  /* SaveBite request -> match strip */
+  .match-strip {
+    position: absolute;
+    left: 2.5cqw;
+    right: 2.5cqw;
+    bottom: 2.5cqw;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2.5cqw;
+    padding: 1.2cqw 2.5cqw;
+    background: rgb(25 25 21 / .92);
+    border: 1px solid var(--rule-dark);
+    font: 2.35cqw/1 var(--font-mono);
+    text-transform: uppercase;
+    color: var(--paper);
+    border-radius: 2px;
+  }
+  .match-strip .matched { color: var(--color-accent) }
+
+  .folds, .ledger { padding: 4cqw 5cqw; display: grid; gap: 1.3cqw }
+  .folds div { gap: 1cqw }
+  .folds div:first-child { gap: 4cqw; margin-bottom: 2cqw }
+  .folds span:last-child { margin-left: auto }
+  .folds i { flex: 1; height: 100%; background: #62625c }
+  .folds i:first-child { margin-left: 3cqw }
+  .folds .test, .foot .test { background: var(--color-accent) }
+  .folds span:first-child, .ledger span { color: var(--color-accent) }
+  .ledger strong { font: 400 8.6cqw/1 var(--font-sans); letter-spacing: -.05em; text-transform: none }
+  .meter { height: 1.6cqw; background: var(--rule-dark); align-self: center; overflow: hidden }
+  .meter-fill { display: block; width: 62%; height: 100%; background: var(--color-accent); transform-origin: left center }
+  .ledger div:nth-last-child(-n+2), .concept, .caption { font: 400 clamp(.8rem, 3.6cqw, 1rem)/1.3 var(--font-sans); text-transform: none }
+  small { font: 3cqw var(--font-mono) }
+  .concept { margin: auto; padding: 6cqw }
+  .caption { margin: 2cqw 0 1.4cqw }
+  .foot { color: var(--color-neutral-200) }
+  .foot .dots { display: flex; gap: 4px }
+  .foot i { width: 3cqw; height: 3px; background: var(--rule-dark) }
+  .accent-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: rgb(255 255 255 / .08);
+  }
+  .accent-bar span {
+    display: block;
+    height: 100%;
+    width: var(--order-pct, 25%);
+    background: var(--color-accent);
+    transform-origin: left center;
+  }
+
+  /* Unique one-shot hover animations per project (Frame 20) */
+  @media (prefers-reduced-motion: no-preference) {
+    .preview-card[data-active='true'] .folds i.test {
+      animation: phw-fold-sweep 340ms var(--ease-studio) calc(var(--fold-i, 0) * 55ms) both;
     }
+    .preview-card[data-active='true'] .status-pill {
+      animation: phw-status-pop 320ms var(--ease-studio) both;
+    }
+    .preview-card[data-active='true'] .meter-fill {
+      animation: phw-budget-fill 420ms var(--ease-studio) both;
+    }
+    .preview-card[data-active='true'] .match-strip {
+      animation: phw-match-slide 340ms var(--ease-studio) both;
+    }
+    .preview-card[data-active='true'] .accent-bar span {
+      animation: phw-bar-grow 360ms var(--ease-studio) both;
+    }
+  }
+  @keyframes phw-fold-sweep {
+    from { opacity: .28; transform: scaleX(.4); transform-origin: left }
+    to { opacity: 1; transform: none }
+  }
+  @keyframes phw-status-pop {
+    from { opacity: 0; transform: translateY(6px) }
+    to { opacity: 1; transform: none }
+  }
+  @keyframes phw-budget-fill {
+    from { transform: scaleX(0) }
+    to { transform: scaleX(1) }
+  }
+  @keyframes phw-match-slide {
+    from { opacity: 0; transform: translateY(6px) }
+    to { opacity: 1; transform: none }
+  }
+  @keyframes phw-bar-grow {
+    from { transform: scaleX(0) }
+    to { transform: scaleX(1) }
   }
 </style>

@@ -1,433 +1,835 @@
 ---
 const arena = '/projects/modelarena/';
-const experiments = [
-  {
-    id: 'vram',
-    topic: 'Memory Allocation', name: 'VRAM Simulator',
-    description: 'Step through a training run and see how four agents share GPU memory as their losses change.',
-    links: [['Run simulator', arena + '#interactive-simulator']],
-  },
-  {
-    id: 'roofline',
-    topic: 'Hardware Performance', name: 'Roofline Model',
-    description: 'Change batch size and precision to see when memory bandwidth limits GPU performance.',
-    links: [['Explore limits', arena + '#hardware-roofline']],
-  },
-  {
-    id: 'temporal',
-    topic: 'Data Integrity', name: 'Temporal Splitter',
-    description: 'Move the training cutoff and see how overlapping labels can leak future data into a backtest.',
-    links: [['Adjust split', '/notes/eliminating-lookahead-bias/#interactive-simulator']],
-  },
-  {
-    id: 'dag',
-    topic: 'System Architecture', name: 'Architecture Explorer',
-    description: 'Trace a request through six nodes. Both case studies use the same example pipeline.',
-    links: [['ModelArena', arena + '#architecture-dag'], ['Finance Tracker', '/projects/finance-tracker/#architecture-dag']],
-  },
+const tabs = [
+  { id: 'split', num: '01', label: 'Temporal splitter', short: 'Split' },
+  { id: 'vram', num: '02', label: 'VRAM arbiter', short: 'VRAM' },
+  { id: 'roofline', num: '03', label: 'Roofline model', short: 'Roofline' },
+  { id: 'dag', num: '04', label: 'Architecture', short: 'DAG' },
+];
+const dagStages = [
+  { num: '01', name: 'API', action: 'Validate request' },
+  { num: '02', name: 'Queue', action: 'Enqueue job' },
+  { num: '03', name: 'Worker', action: 'Execute job' },
+  { num: '04', name: 'Result', action: 'Return result' },
 ];
 ---
-<section id="lab" aria-labelledby="lab-title" tabindex="-1">
-  <header>
-    <h2 id="lab-title">Interactive Lab</h2>
-    <p>These simulations use illustrative data. For measured results, see the project evidence.</p>
+
+<section id="lab" class="studio-band reveal-init" aria-labelledby="lab-title" tabindex="-1">
+  <header class="lab-top">
+    <span class="lab-eyebrow">02 &nbsp; / &nbsp; Interactive Lab</span>
+    <span class="lab-counter" data-lab-counter>01 / 04</span>
   </header>
-  <div class="instruments">
-    {experiments.map(({id, topic, name, description, links}, index) => (
-      <article class="lab-card" data-lab-card={id}>
-        <div class="topic">
-          <div class="topic-label"><span>{String(index + 1).padStart(2, '0')}</span>{topic}</div>
-          <span class="pulse-dot" aria-hidden="true"></span>
+
+  <div class="lab-panels">
+    <!-- 01: Temporal Splitter -->
+    <div
+      id="lab-panel-split"
+      role="tabpanel"
+      aria-labelledby="lab-tab-split"
+      class="experiment"
+    >
+      <div class="lab-copy">
+        <h2 id="lab-title">Data leakage</h2>
+        <p>Move the cutoff to see when training data overlaps with evaluation.</p>
+        <a class="lab-link studio-underline" href="/notes/eliminating-lookahead-bias/#interactive-simulator">
+          Temporal splitter <span aria-hidden="true">→</span>
+        </a>
+      </div>
+      <div class="instrument">
+        <div class="inst-head">
+          <span>Train &nbsp; <strong data-train>45%</strong></span>
+          <span>Eval &nbsp; 45%</span>
         </div>
-        <div class="diagram-stage">
-          <svg viewBox="0 0 240 112" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" class={`lab-svg lab-svg--${id}`}>
-            {index === 0 && (
-              <>
-                <g stroke="var(--paper)" stroke-width="2" data-vram-rows>
-                  {[60,78,96,114].map((width,i) => (
-                    <g transform={`translate(0 ${14+i*22})`} data-vram-row={i}>
-                      <rect data-seg="0" x="0" width={width} height="18" fill="var(--color-accent)" />
-                      <rect data-seg="1" x={width} width={60-i*3} height="18" fill="currentColor" />
-                      <rect data-seg="2" x={width+60-i*3} width={60-i*6} height="18" fill="var(--muted)" />
-                      <rect data-seg="3" x={width+120-i*9} width={120-width+i*9} height="18" fill="var(--rule)" />
-                    </g>
-                  ))}
-                </g>
-                <line data-vram-scan x1="96" y1="6" x2="96" y2="106" stroke="var(--color-accent)" stroke-width="1.5" stroke-dasharray="3 3" opacity="0" />
-              </>
-            )}
-            {index === 1 && (
-              <>
-                <path stroke="var(--rule)" d="M8 20H236M8 46H236M8 72H236M64 8V98M120 8V98M176 8V98M232 8V98"/>
-                <path d="M8 6V98H238"/>
-                <path d="M8 98L120 20H236" stroke-width="3"/>
-                <path data-roof-trail d="M8 98L83 46" stroke="var(--color-accent)" stroke-width="3" opacity="0.35"/>
-                <path data-roof-guide stroke="var(--color-accent)" stroke-dasharray="4 3" d="M8 46H83V98"/>
-                <circle data-roof-halo cx="83" cy="46" r="11" fill="var(--color-accent)" fill-opacity="0" stroke="none"/>
-                <circle data-roof-dot cx="83" cy="46" r="6" fill="var(--color-accent)" stroke="none"/>
-              </>
-            )}
-            {index === 2 && (
-              <>
-                <path d="M0 86H240M0 26H240" stroke="var(--rule)"/>
-                <rect data-temp-band x="120" y="26" width="48" height="60" fill="var(--color-accent)" fill-opacity="0" stroke="none"/>
-                {Array.from({length:20},(_,i) => (
-                  <path data-temp-bar={i} d={`M${6+i*12} 36v40`} stroke-width="9"
-                    stroke={i>=10 && i<14 ? 'var(--color-accent)' : i>=6 && i<16 ? 'var(--rule)' : 'currentColor'}/>
-                ))}
-                <path data-temp-outer d="M72 13V99M192 13V99" stroke-dasharray="4 3"/>
-                <path data-temp-inner d="M120 17V95M168 17V95" stroke="var(--color-accent)" stroke-width="1.75"/>
-              </>
-            )}
-            {index === 3 && (
-              <>
-                <path class="dag-loop" d="M14 49H226M226 63V91H14V63" stroke-dasharray="4 3"/>
-                <path data-dag-progress d="M14 49H98" stroke="var(--color-accent)" stroke-width="2.25" opacity="0"/>
-                <path d="M20 80l-6-6-6 6"/>
-                {Array.from({length:6},(_,i) => (
-                  <g transform={`translate(${2+i*42} 32)`} data-dag-node={i}>
-                    <rect data-dag-box width="24" height="34" fill={i===2?'var(--color-accent)':'var(--paper)'}/>
-                    <path d="M0 10H24M6 18H18M6 24H13"/>
-                  </g>
-                ))}
-                <circle data-dag-packet cx="98" cy="49" r="4.5" fill="var(--color-accent)" stroke="var(--paper)" stroke-width="1.5" opacity="0"/>
-              </>
-            )}
-          </svg>
-        </div>
-        <h3>{name}</h3>
-        <p>{description}</p>
-        <div class="targets">
-          {links.map(([label,href]) => (
-            <a href={href}>{label}<span aria-hidden="true">↗</span></a>
+
+        <div class="ruler" aria-hidden="true">
+          {Array.from({ length: 41 }, (_, i) => (
+            <i class:list={{ major: i % 5 === 0 }}></i>
           ))}
         </div>
-      </article>
+
+        <div class="timeline" data-split-timeline>
+          <div class="overlap-hatch" data-overlap-hatch aria-hidden="true"></div>
+          <input
+            type="range"
+            id="lab-cutoff-slider"
+            min="0"
+            max="100"
+            value="45"
+            aria-label="Training cutoff percentage"
+            aria-valuetext="45%, 10 percentage points gap, no overlap"
+          />
+        </div>
+
+        <div class="scale-ticks" aria-hidden="true">
+          <span>0</span><span>25</span><span>50</span><span>75</span><span>100</span>
+        </div>
+
+        <div class="readout-row">
+          <output class="big-metric" data-split-metric>10 pp gap</output>
+          <span class="state-label" data-split-state>No overlap</span>
+        </div>
+
+        <div class="inst-foot">
+          <span class="illustrative">Illustrative data</span>
+          <div class="inst-actions">
+            <button type="button" class="mini-btn" data-split-preset="64">Test 64%</button>
+            <button type="button" class="mini-btn" data-split-reset>Reset</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 02: VRAM Arbiter -->
+    <div
+      id="lab-panel-vram"
+      role="tabpanel"
+      aria-labelledby="lab-tab-vram"
+      class="experiment"
+      hidden
+    >
+      <div class="lab-copy">
+        <h2>VRAM arbiter</h2>
+        <p>Split a 16 GB memory pool between two competing workloads.</p>
+        <a class="lab-link studio-underline" href={arena + '#interactive-simulator'}>
+          Memory allocation <span aria-hidden="true">→</span>
+        </a>
+      </div>
+      <div class="instrument">
+        <div class="inst-head">
+          <span>GPU pool &nbsp; / &nbsp; 16 GB</span>
+          <span>Round &nbsp; <strong data-vram-round>01</strong></span>
+        </div>
+
+        <div class="vram-grid" role="group" aria-label="16 GB memory pool blocks. Select a block to set Training allocation.">
+          {Array.from({ length: 16 }, (_, i) => {
+            const idx = i + 1;
+            const label = String(idx).padStart(2, '0');
+            return (
+              <button
+                type="button"
+                class:list={['vram-cell', { 'is-train': idx <= 10 }]}
+                data-vram-cell={String(idx)}
+                aria-label={`Allocate ${idx} GB to Training and ${16 - idx} GB to Inference`}
+                aria-pressed={idx === 10 ? 'true' : 'false'}
+              >
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div class="readout-row">
+          <output class="big-metric" data-vram-metric>10 GB &nbsp; / &nbsp; 6 GB</output>
+        </div>
+        <div class="vram-legend">
+          <span><i class="swatch-a"></i> A &nbsp; Training</span>
+          <span><i class="swatch-b"></i> B &nbsp; Inference</span>
+        </div>
+
+        <div class="inst-foot">
+          <span class="illustrative">Illustrative data</span>
+          <div class="inst-actions">
+            <button type="button" class="mini-btn" data-vram-step>Step round</button>
+            <button type="button" class="mini-btn" data-vram-reset>Reset</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 03: Roofline Model -->
+    <div
+      id="lab-panel-roofline"
+      role="tabpanel"
+      aria-labelledby="lab-tab-roofline"
+      class="experiment"
+      hidden
+    >
+      <div class="lab-copy">
+        <h2>Roofline model</h2>
+        <p>Compare compute throughput with the memory bandwidth limit.</p>
+        <a class="lab-link studio-underline" href={arena + '#hardware-roofline'}>
+          Performance limits <span aria-hidden="true">→</span>
+        </a>
+      </div>
+      <div class="instrument">
+        <div class="inst-head">
+          <span data-roof-hw>FP16 &nbsp; / &nbsp; A100 SXM4</span>
+          <span data-roof-mem>80 GB</span>
+        </div>
+
+        <div class="roof-stage">
+          <svg viewBox="0 0 600 220" class="roof-svg" role="img" aria-label="Hardware roofline chart showing memory bandwidth slope and compute ceiling">
+            <g stroke="#383833" stroke-width="1">
+              <line x1="0" y1="38" x2="600" y2="38" />
+              <line x1="0" y1="84" x2="600" y2="84" />
+              <line x1="0" y1="130" x2="600" y2="130" />
+              <line x1="0" y1="176" x2="600" y2="176" />
+            </g>
+            <line x1="0" y1="10" x2="0" y2="206" stroke="#6f6e67" stroke-width="1.2" />
+            <line x1="0" y1="206" x2="600" y2="206" stroke="#f8f7f2" stroke-width="1.2" />
+            <polyline
+              data-roof-line
+              fill="none"
+              stroke="#ff521b"
+              stroke-width="3"
+              points="0,206 324,38 600,38"
+            />
+            <text data-roof-peak x="334" y="24" fill="#f8f7f2" font-size="13" font-family="FK Mono, ui-monospace, monospace">312 TFLOP/s</text>
+            <rect data-roof-dot x="184" y="103" width="11" height="11" fill="#f8f7f2" />
+          </svg>
+
+          <label class="roof-control">
+            <span>Intensity <strong data-roof-ai>64 FLOP/B</strong></span>
+            <input
+              type="range"
+              min="1"
+              max="100"
+              value="36"
+              data-roof-slider
+              aria-label="Operational intensity along roofline"
+            />
+          </label>
+        </div>
+
+        <div class="readout-row roof-status">
+          <output class="state-label is-accent" data-roof-bound>Memory bound</output>
+          <span class="roof-bw" data-roof-bw>1,555 GB/s</span>
+        </div>
+
+        <div class="inst-foot">
+          <span class="illustrative">Illustrative data</span>
+          <div class="inst-actions" role="group" aria-label="Hardware target">
+            <button type="button" class="mini-btn is-active" data-roof-gpu="a100">A100</button>
+            <button type="button" class="mini-btn" data-roof-gpu="4090">4090</button>
+            <button type="button" class="mini-btn" data-roof-gpu="t4">T4</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 04: Architecture / Data Flow DAG -->
+    <div
+      id="lab-panel-dag"
+      role="tabpanel"
+      aria-labelledby="lab-tab-dag"
+      class="experiment"
+      hidden
+    >
+      <div class="lab-copy">
+        <h2>Data flow</h2>
+        <p>Follow one request from the API to a worker and back.</p>
+        <a class="lab-link studio-underline" href={arena + '#architecture-dag'}>
+          Architecture explorer <span aria-hidden="true">→</span>
+        </a>
+      </div>
+      <div class="instrument">
+        <div class="inst-head">
+          <span>Request &nbsp; / &nbsp; <strong data-dag-req>01</strong></span>
+          <span>DAG</span>
+        </div>
+
+        <div class="dag-grid" role="group" aria-label="Pipeline stages">
+          {dagStages.map((stage, idx) => (
+            <button
+              type="button"
+              class:list={['dag-node', { 'is-active': idx === 2 }]}
+              data-dag-stage={String(idx)}
+              data-dag-action={stage.action}
+              aria-pressed={idx === 2 ? 'true' : 'false'}
+            >
+              <span class="dag-num">{stage.num}</span>
+              <span class="dag-box">{stage.name}</span>
+            </button>
+          ))}
+        </div>
+
+        <div class="readout-row">
+          <output class="big-metric" data-dag-readout>03 &nbsp; Execute job</output>
+        </div>
+
+        <div class="inst-foot">
+          <span class="illustrative">Illustrative data</span>
+          <div class="inst-actions">
+            <button type="button" class="mini-btn" data-dag-step>Next hop →</button>
+            <button type="button" class="mini-btn" data-dag-reset>Reset</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="lab-tabs" role="tablist" aria-label="Interactive Lab instruments">
+    {tabs.map((tab, i) => (
+      <button
+        type="button"
+        id={'lab-tab-' + tab.id}
+        role="tab"
+        aria-selected={i === 0 ? 'true' : 'false'}
+        aria-controls={'lab-panel-' + tab.id}
+        tabindex={i === 0 ? 0 : -1}
+      >
+        <span class="tab-full"><span>{tab.num}</span> {tab.label}</span>
+        <span class="tab-short" aria-hidden="true">{tab.short}</span>
+      </button>
     ))}
   </div>
 </section>
 
 <script>
-  const labRoot = document.getElementById('lab');
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  import { sectionTabs } from '../utils/sectionTabs';
+  import { playClick } from '../utils/audio';
 
-  if (labRoot) {
-    const cards = labRoot.querySelectorAll<HTMLElement>('[data-lab-card]');
+  const lab = document.querySelector<HTMLElement>('#lab');
+  if (lab) {
+    const counter = lab.querySelector<HTMLElement>('[data-lab-counter]')!;
+    sectionTabs(lab, (index) => {
+      counter.textContent = `0${index + 1} / 04`;
+      playClick();
+    });
 
-    cards.forEach((card) => {
-      const type = card.dataset.labCard;
-      let rafId = 0;
-      let startTime = 0;
-      let active = false;
+    // === 01 Temporal splitter ===
+    const cutoff = lab.querySelector<HTMLInputElement>('#lab-cutoff-slider')!;
+    const trainVal = lab.querySelector<HTMLElement>('[data-train]')!;
+    const splitMetric = lab.querySelector<HTMLOutputElement>('[data-split-metric]')!;
+    const splitState = lab.querySelector<HTMLElement>('[data-split-state]')!;
+    const hatch = lab.querySelector<HTMLElement>('[data-overlap-hatch]')!;
+    const evaluationStart = 55;
 
-      // 01: VRAM Simulator — live multi-agent GPU memory rebalancing + scanning cursor
-      const vramRows = Array.from(card.querySelectorAll<SVGGElement>('[data-vram-row]'));
-      const vramScan = card.querySelector<SVGLineElement>('[data-vram-scan]');
-      const vramBase = [60, 78, 96, 114];
-      const setVramFrame = (t: number, hoverMix: number) => {
-        const phases = [0, 1.55, 3.1, 4.65];
-        vramRows.forEach((row, i) => {
-          const segs = row.querySelectorAll<SVGRectElement>('[data-seg]');
-          if (segs.length < 4) return;
-          const wave = Math.sin(t * 2.1 + phases[i]) * 28 + Math.cos(t * 1.15 - i * 0.9) * 14;
-          const w0 = Math.max(26, Math.min(148, vramBase[i] + wave * hoverMix));
-          const w1 = Math.max(26, 60 - i * 3 + Math.sin(t * 1.7 + i * 1.2) * 12 * hoverMix);
-          const w2 = Math.max(20, 60 - i * 6 + Math.cos(t * 2.3 + i) * 10 * hoverMix);
-          const w3 = Math.max(8, 240 - (w0 + w1 + w2));
-          segs[0].setAttribute('x', '0');
-          segs[0].setAttribute('width', w0.toFixed(1));
-          segs[1].setAttribute('x', w0.toFixed(1));
-          segs[1].setAttribute('width', w1.toFixed(1));
-          segs[2].setAttribute('x', (w0 + w1).toFixed(1));
-          segs[2].setAttribute('width', w2.toFixed(1));
-          segs[3].setAttribute('x', (w0 + w1 + w2).toFixed(1));
-          segs[3].setAttribute('width', w3.toFixed(1));
-        });
-        if (vramScan) {
-          const sx = 32 + ((Math.sin(t * 1.65 - 0.6) + 1) * 0.5) * 176;
-          vramScan.setAttribute('x1', sx.toFixed(1));
-          vramScan.setAttribute('x2', sx.toFixed(1));
-          vramScan.setAttribute('opacity', (0.85 * hoverMix).toFixed(2));
-        }
-      };
+    function updateSplit() {
+      const end = cutoff.valueAsNumber;
+      const gap = evaluationStart - end;
+      const isLeak = gap < 0;
+      const overlap = isLeak ? -gap : 0;
 
-      // 02: Roofline Model — operating point glides along slope up onto compute ceiling
-      const roofDot = card.querySelector<SVGCircleElement>('[data-roof-dot]');
-      const roofHalo = card.querySelector<SVGCircleElement>('[data-roof-halo]');
-      const roofGuide = card.querySelector<SVGPathElement>('[data-roof-guide]');
-      const roofTrail = card.querySelector<SVGPathElement>('[data-roof-trail]');
-      const setRoofFrame = (t: number, hoverMix: number) => {
-        if (!roofDot || !roofHalo || !roofGuide || !roofTrail) return;
-        // u in [0, 1]: 0..0.48 climbs memory-bound slope (8,98 -> 120,20), 0.48..1.0 runs along compute ceiling (120,20 -> 216,20)
-        const baseU = 0.32;
-        const oscU = 0.16 + ((Math.sin(t * 1.65 - 0.8) + 1) * 0.5) * 0.78;
-        const u = baseU + (oscU - baseU) * hoverMix;
-        let x: number;
-        let y: number;
-        let trailD: string;
-        if (u <= 0.5) {
-          const s = u / 0.5;
-          x = 8 + (120 - 8) * s;
-          y = 98 + (20 - 98) * s;
-          trailD = `M8 98L${x.toFixed(1)} ${y.toFixed(1)}`;
-        } else {
-          const s = (u - 0.5) / 0.5;
-          x = 120 + (216 - 120) * s;
-          y = 20;
-          trailD = `M8 98L120 20H${x.toFixed(1)}`;
-        }
-        roofDot.setAttribute('cx', x.toFixed(1));
-        roofDot.setAttribute('cy', y.toFixed(1));
-        roofHalo.setAttribute('cx', x.toFixed(1));
-        roofHalo.setAttribute('cy', y.toFixed(1));
-        const pulseR = 9 + ((Math.sin(t * 4.5) + 1) * 0.5) * 5;
-        roofHalo.setAttribute('r', pulseR.toFixed(1));
-        roofHalo.setAttribute('fill-opacity', (0.24 * hoverMix).toFixed(2));
-        roofGuide.setAttribute('d', `M8 ${y.toFixed(1)}H${x.toFixed(1)}V98`);
-        roofTrail.setAttribute('d', trailD);
-        roofTrail.setAttribute('opacity', (0.35 + 0.35 * hoverMix).toFixed(2));
-      };
+      lab.style.setProperty('--cut', end + '%');
+      trainVal.textContent = end + '%';
+      splitMetric.value = isLeak ? `${overlap} pp overlap` : `${gap} pp gap`;
+      splitState.textContent = isLeak ? 'Data leakage' : 'No overlap';
+      splitState.classList.toggle('is-accent', isLeak);
 
-      // 03: Temporal Splitter — sliding cutoff & embargo window dynamically recoloring bars
-      const tempBars = Array.from(card.querySelectorAll<SVGPathElement>('[data-temp-bar]'));
-      const tempBand = card.querySelector<SVGRectElement>('[data-temp-band]');
-      const tempInner = card.querySelector<SVGPathElement>('[data-temp-inner]');
-      const tempOuter = card.querySelector<SVGPathElement>('[data-temp-outer]');
-      const setTemporalFrame = (t: number, hoverMix: number) => {
-        if (!tempBand || !tempInner || !tempOuter) return;
-        const shift = Math.sin(t * 1.75) * 44 * hoverMix;
-        const inL = 120 + shift;
-        const inR = 168 + shift;
-        const outL = Math.max(12, 72 + shift);
-        const outR = Math.min(228, 192 + shift);
+      hatch.style.left = evaluationStart + '%';
+      hatch.style.width = overlap + '%';
+      hatch.hidden = !isLeak;
 
-        tempBand.setAttribute('x', inL.toFixed(1));
-        tempBand.setAttribute('width', (inR - inL).toFixed(1));
-        tempBand.setAttribute('fill-opacity', (0.14 * hoverMix).toFixed(2));
-        tempInner.setAttribute('d', `M${inL.toFixed(1)} 17V95M${inR.toFixed(1)} 17V95`);
-        tempOuter.setAttribute('d', `M${outL.toFixed(1)} 13V99M${outR.toFixed(1)} 13V99`);
+      cutoff.setAttribute(
+        'aria-valuetext',
+        `${end}%, ${isLeak ? `${overlap} percentage points overlap, data leakage` : `${gap} percentage points gap, no overlap`}`
+      );
+    }
+    cutoff.addEventListener('input', updateSplit);
+    lab.querySelector<HTMLButtonElement>('[data-split-preset]')?.addEventListener('click', () => {
+      cutoff.value = '64';
+      updateSplit();
+      playClick();
+    });
+    lab.querySelector<HTMLButtonElement>('[data-split-reset]')?.addEventListener('click', () => {
+      cutoff.value = '45';
+      updateSplit();
+      playClick();
+    });
+    window.addEventListener('pageshow', updateSplit);
+    updateSplit();
 
-        tempBars.forEach((bar, i) => {
-          const cx = 6 + i * 12;
-          let color = 'currentColor';
-          if (cx >= inL && cx <= inR) color = 'var(--color-accent)';
-          else if (cx >= outL && cx <= outR) color = 'var(--rule)';
-          bar.setAttribute('stroke', color);
-        });
-      };
+    // === 02 VRAM arbiter ===
+    const vramCells = Array.from(lab.querySelectorAll<HTMLButtonElement>('[data-vram-cell]'));
+    const vramRoundEl = lab.querySelector<HTMLElement>('[data-vram-round]')!;
+    const vramMetricEl = lab.querySelector<HTMLOutputElement>('[data-vram-metric]')!;
+    const roundSchedule = [10, 12, 8, 14, 6];
+    let vramTrain = 10;
+    let vramRound = 1;
 
-      // 04: Architecture Explorer — packet tracing 6 nodes + feedback loop with sequential lighting
-      const dagNodes = Array.from(card.querySelectorAll<SVGGElement>('[data-dag-node]'));
-      const dagBoxes = dagNodes.map((n) => n.querySelector<SVGRectElement>('[data-dag-box]'));
-      const dagPacket = card.querySelector<SVGCircleElement>('[data-dag-packet]');
-      const dagProgress = card.querySelector<SVGPathElement>('[data-dag-progress]');
-      const setDagFrame = (t: number, hoverMix: number) => {
-        if (!dagPacket || !dagProgress) return;
-        if (hoverMix < 0.02) {
-          dagPacket.setAttribute('opacity', '0');
-          dagProgress.setAttribute('opacity', '0');
-          dagBoxes.forEach((box, i) => {
-            box?.setAttribute('fill', i === 2 ? 'var(--color-accent)' : 'var(--paper)');
-            box?.setAttribute('stroke', 'currentColor');
-          });
-          return;
-        }
-        // 3.2s cycle: 0..0.68 travels forward 14 -> 226 at y=49, 0.68..1.0 loops back via y=91
-        const cycle = (t * 0.34) % 1;
-        let px: number;
-        let py: number;
-        let activeIdx = -1;
-
-        if (cycle < 0.68) {
-          const f = cycle / 0.68;
-          px = 14 + (226 - 14) * f;
-          py = 49;
-          activeIdx = Math.min(5, Math.floor(f * 6));
-          dagProgress.setAttribute('d', `M14 49H${px.toFixed(1)}`);
-          dagProgress.setAttribute('opacity', (0.9 * hoverMix).toFixed(2));
-        } else {
-          const b = (cycle - 0.68) / 0.32;
-          if (b < 0.14) {
-            px = 226;
-            py = 49 + (91 - 49) * (b / 0.14);
-          } else if (b < 0.86) {
-            px = 226 - (226 - 14) * ((b - 0.14) / 0.72);
-            py = 91;
-          } else {
-            px = 14;
-            py = 91 - (91 - 49) * ((b - 0.86) / 0.14);
-          }
-          dagProgress.setAttribute('opacity', (0.25 * hoverMix).toFixed(2));
-        }
-
-        dagPacket.setAttribute('cx', px.toFixed(1));
-        dagPacket.setAttribute('cy', py.toFixed(1));
-        dagPacket.setAttribute('opacity', hoverMix.toFixed(2));
-
-        dagBoxes.forEach((box, i) => {
-          if (!box) return;
-          if (i === activeIdx) {
-            box.setAttribute('fill', 'var(--color-accent)');
-            box.setAttribute('stroke', 'currentColor');
-          } else if (activeIdx > -1 && i === activeIdx - 1) {
-            box.setAttribute('fill', 'var(--paper)');
-            box.setAttribute('stroke', 'var(--color-accent)');
-          } else {
-            box.setAttribute('fill', 'var(--paper)');
-            box.setAttribute('stroke', 'currentColor');
-          }
-        });
-      };
-
-      const render = (t: number, mix: number) => {
-        if (type === 'vram') setVramFrame(t, mix);
-        else if (type === 'roofline') setRoofFrame(t, mix);
-        else if (type === 'temporal') setTemporalFrame(t, mix);
-        else if (type === 'dag') setDagFrame(t, mix);
-      };
-
-      let mix = 0;
-      const step = (now: number) => {
-        if (!startTime) startTime = now;
-        const elapsed = (now - startTime) / 1000;
-        const target = active ? 1 : 0;
-        mix += (target - mix) * (active ? 0.14 : 0.16);
-        if (!active && mix < 0.01) {
-          mix = 0;
-          render(0, 0);
-          rafId = 0;
-          startTime = 0;
-          return;
-        }
-        render(elapsed, mix);
-        rafId = requestAnimationFrame(step);
-      };
-
-      const start = () => {
-        if (reducedMotion.matches) return;
-        active = true;
-        card.dataset.animating = 'true';
-        if (!rafId) rafId = requestAnimationFrame(step);
-      };
-
-      const stop = () => {
-        active = false;
-        card.dataset.animating = 'false';
-      };
-
-      card.addEventListener('pointerenter', (e) => {
-        if (e.pointerType === 'mouse') start();
+    function renderVram() {
+      const infer = 16 - vramTrain;
+      vramRoundEl.textContent = String(vramRound).padStart(2, '0');
+      vramMetricEl.value = `${vramTrain} GB   /   ${infer} GB`;
+      vramCells.forEach((btn) => {
+        const n = Number(btn.dataset.vramCell);
+        btn.classList.toggle('is-train', n <= vramTrain);
+        btn.setAttribute('aria-pressed', String(n === vramTrain));
       });
-      card.addEventListener('pointerleave', stop);
-      card.addEventListener('focusin', start);
-      card.addEventListener('focusout', (e) => {
-        if (!card.contains(e.relatedTarget as Node | null)) stop();
-      });
-      reducedMotion.addEventListener('change', () => {
-        if (reducedMotion.matches) {
-          stop();
-          mix = 0;
-          render(0, 0);
-        }
+    }
+    vramCells.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const n = Number(btn.dataset.vramCell);
+        vramTrain = Math.max(1, Math.min(15, n));
+        vramRound += 1;
+        renderVram();
+        playClick();
       });
     });
+    lab.querySelector<HTMLButtonElement>('[data-vram-step]')?.addEventListener('click', () => {
+      vramRound += 1;
+      vramTrain = roundSchedule[(vramRound - 1) % roundSchedule.length];
+      renderVram();
+      playClick();
+    });
+    lab.querySelector<HTMLButtonElement>('[data-vram-reset]')?.addEventListener('click', () => {
+      vramTrain = 10;
+      vramRound = 1;
+      renderVram();
+      playClick();
+    });
+    renderVram();
+
+    // === 03 Roofline model ===
+    const gpus = {
+      a100: { name: 'FP16   /   A100 SXM4', mem: '80 GB', peak: 312, peakLabel: '312 TFLOP/s', bw: 1555, bwLabel: '1,555 GB/s' },
+      '4090': { name: 'FP16   /   RTX 4090', mem: '24 GB', peak: 82.6, peakLabel: '82.6 TFLOP/s', bw: 1008, bwLabel: '1,008 GB/s' },
+      t4: { name: 'FP16   /   NVIDIA T4', mem: '16 GB', peak: 65, peakLabel: '65 TFLOP/s', bw: 320, bwLabel: '320 GB/s' },
+    } as const;
+    type GpuKey = keyof typeof gpus;
+
+    let currentGpu: GpuKey = 'a100';
+    const roofSlider = lab.querySelector<HTMLInputElement>('[data-roof-slider]')!;
+    const roofHwEl = lab.querySelector<HTMLElement>('[data-roof-hw]')!;
+    const roofMemEl = lab.querySelector<HTMLElement>('[data-roof-mem]')!;
+    const roofLine = lab.querySelector<SVGPolylineElement>('[data-roof-line]')!;
+    const roofPeakEl = lab.querySelector<SVGTextElement>('[data-roof-peak]')!;
+    const roofDot = lab.querySelector<SVGRectElement>('[data-roof-dot]')!;
+    const roofAiEl = lab.querySelector<HTMLElement>('[data-roof-ai]')!;
+    const roofBoundEl = lab.querySelector<HTMLOutputElement>('[data-roof-bound]')!;
+    const roofBwEl = lab.querySelector<HTMLElement>('[data-roof-bw]')!;
+    const roofGpuBtns = Array.from(lab.querySelectorAll<HTMLButtonElement>('[data-roof-gpu]'));
+
+    function renderRoofline() {
+      const spec = gpus[currentGpu];
+      // Operational intensity mapped logarithmically from 4 to 1024 FLOP/Byte
+      const t = (roofSlider.valueAsNumber - 1) / 99;
+      const ai = Math.round(4 * Math.pow(256, t));
+      const ridgeAi = (spec.peak * 1000) / spec.bw; // FLOP/Byte
+      const achievedTflops = Math.min(spec.peak, (ai * spec.bw) / 1000);
+      const isComputeBound = ai >= ridgeAi;
+
+      // Map ridge & current AI onto SVG [0..600] x [206..38]
+      const logX = (val: number) => Math.max(0, Math.min(596, (Math.log2(val / 4) / Math.log2(256)) * 580 + 8));
+      const ridgeX = Math.max(120, Math.min(440, logX(ridgeAi)));
+      const peakY = 38;
+      const dotX = logX(ai);
+      const dotY = dotX < ridgeX ? 206 - ((dotX / ridgeX) * (206 - peakY)) : peakY;
+
+      roofHwEl.textContent = spec.name;
+      roofMemEl.textContent = spec.mem;
+      roofLine.setAttribute('points', `0,206 ${ridgeX.toFixed(1)},${peakY} 600,${peakY}`);
+      roofPeakEl.setAttribute('x', String(Math.min(470, Math.round(ridgeX + 10))));
+      roofPeakEl.textContent = spec.peakLabel;
+      roofDot.setAttribute('x', (dotX - 5.5).toFixed(1));
+      roofDot.setAttribute('y', (dotY - 5.5).toFixed(1));
+
+      roofAiEl.textContent = `${ai} FLOP/B · ${achievedTflops.toFixed(1)} TFLOP/s`;
+      roofBoundEl.value = isComputeBound ? 'Compute bound' : 'Memory bound';
+      roofBoundEl.classList.toggle('is-accent', !isComputeBound);
+      roofBwEl.textContent = spec.bwLabel;
+      roofSlider.setAttribute('aria-valuetext', `${ai} FLOP per byte, ${isComputeBound ? 'compute bound' : 'memory bound'}, ${achievedTflops.toFixed(1)} TFLOP per second`);
+
+      roofGpuBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.roofGpu === currentGpu));
+    }
+    roofSlider.addEventListener('input', renderRoofline);
+    roofGpuBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentGpu = (btn.dataset.roofGpu as GpuKey) || 'a100';
+        renderRoofline();
+        playClick();
+      });
+    });
+    renderRoofline();
+
+    // === 04 Architecture DAG ===
+    const dagNodes = Array.from(lab.querySelectorAll<HTMLButtonElement>('[data-dag-stage]'));
+    const dagReadout = lab.querySelector<HTMLOutputElement>('[data-dag-readout]')!;
+    const dagReqEl = lab.querySelector<HTMLElement>('[data-dag-req]')!;
+    let dagStage = 2;
+    let dagReq = 1;
+
+    function renderDag() {
+      dagReqEl.textContent = String(dagReq).padStart(2, '0');
+      dagNodes.forEach((node, idx) => {
+        const active = idx === dagStage;
+        node.classList.toggle('is-active', active);
+        node.setAttribute('aria-pressed', String(active));
+        if (active) {
+          dagReadout.value = `0${idx + 1}   ${node.dataset.dagAction}`;
+        }
+      });
+    }
+    dagNodes.forEach((node, idx) => {
+      node.addEventListener('click', () => {
+        dagStage = idx;
+        renderDag();
+        playClick();
+      });
+    });
+    lab.querySelector<HTMLButtonElement>('[data-dag-step]')?.addEventListener('click', () => {
+      dagStage = (dagStage + 1) % dagNodes.length;
+      if (dagStage === 0) dagReq += 1;
+      renderDag();
+      playClick();
+    });
+    lab.querySelector<HTMLButtonElement>('[data-dag-reset]')?.addEventListener('click', () => {
+      dagStage = 2;
+      dagReq = 1;
+      renderDag();
+      playClick();
+    });
+    renderDag();
   }
 </script>
 
 <style>
-  #lab { position:relative; background:var(--paper); color:var(--ink); padding-bottom:clamp(4rem,8vw,8rem) }
-  header { display:flex; justify-content:space-between; align-items:center; gap:1rem; padding-block:clamp(1.25rem,2vw,2rem); border-top:1px solid }
-  h2 { font-size:clamp(2rem,3.4vw,3.375rem); letter-spacing:-.06em; line-height:1.15 }
-  header p { max-width:24rem; font-size:.9375rem }
-  p { color:var(--muted); line-height:1.45 }
-  .instruments { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); column-gap:3%; border-bottom:1px solid var(--rule) }
+  section {
+    position: relative;
+    --cut: 45%;
+    padding-block: clamp(2.5rem, 4.5vw, 4rem) clamp(2rem, 3vw, 3rem);
+  }
+  .lab-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font: .75rem/1.4 var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    margin-bottom: clamp(1.5rem, 3vw, 2.75rem);
+  }
+  .lab-eyebrow { color: var(--accent-ink) }
+  .lab-counter { color: var(--paper) }
 
-  .lab-card {
-    position:relative;
-    display:flex;
-    flex-direction:column;
-    border-top:1px solid var(--rule);
-    padding:1.25rem .75rem 1rem;
-    margin-inline:-.75rem;
-    transition:background-color 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  .experiment:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 46%) minmax(0, 54%);
+    gap: clamp(1.5rem, 4vw, 3.5rem);
+    align-items: start;
+    padding-bottom: clamp(2.5rem, 5.5vw, 4.75rem);
   }
-  .lab-card::before {
-    content:"";
-    position:absolute;
-    inset:-1px 0 auto 0;
-    height:2px;
-    background:var(--color-accent);
-    transform:scaleX(0);
-    transform-origin:left center;
-    transition:transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
+  .lab-copy { display: flex; flex-direction: column; align-items: flex-start }
+  h2 {
+    font-size: clamp(2.4rem, 4.6vw, 4.5rem);
+    line-height: 1.06;
+    letter-spacing: -.055em;
   }
-  .lab-card:is(:hover,:focus-within,[data-animating="true"]) {
-    background-color:rgba(25,25,21,.028);
+  .lab-copy p {
+    max-width: 24em;
+    font-size: clamp(1.05rem, 1.55vw, 1.5rem);
+    line-height: 1.38;
+    color: var(--color-neutral-200);
+    margin: clamp(1.25rem, 2.5vw, 2rem) 0 clamp(1.5rem, 3vw, 3.25rem);
   }
-  .lab-card:is(:hover,:focus-within,[data-animating="true"])::before {
-    transform:scaleX(1);
+  .lab-link {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 44px;
+    font-size: clamp(1.05rem, 1.35vw, 1.35rem);
+  }
+  .lab-link:hover { color: var(--accent-ink) }
+
+  .instrument {
+    display: grid;
+    gap: 1.15rem;
+    min-width: 0;
+  }
+  .inst-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    font: .75rem/1.4 var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--color-neutral-200);
+  }
+  .inst-head strong { font-weight: 400; color: var(--paper) }
+
+  /* 01 Temporal Splitter */
+  .ruler {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    height: 16px;
+  }
+  .ruler i {
+    width: 1px;
+    height: 7px;
+    background: #575650;
+  }
+  .ruler i.major {
+    height: 15px;
+    background: var(--color-neutral);
+  }
+  .timeline {
+    position: relative;
+    height: 4.75rem;
+    background: linear-gradient(to right, #393933 55%, var(--paper) 55%);
+  }
+  .timeline::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--color-accent);
+    clip-path: inset(0 calc(100% - var(--cut)) 0 0);
+  }
+  .overlap-hatch {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      repeating-linear-gradient(
+        -45deg,
+        rgb(25 25 21 / .55) 0 5px,
+        transparent 5px 11px
+      ),
+      #c93a0e;
+    border-inline: 1px solid rgb(248 247 242 / .55);
+  }
+  .overlap-hatch[hidden] { display: none }
+  .timeline input {
+    position: absolute;
+    left: -21px;
+    top: -.85rem;
+    z-index: 2;
+    width: calc(100% + 42px);
+    height: calc(100% + 1.7rem);
+    appearance: none;
+    background: transparent;
+    cursor: ew-resize;
+  }
+  .timeline input::-webkit-slider-thumb {
+    appearance: none;
+    width: 42px;
+    height: calc(4.75rem + 1.5rem);
+    background: linear-gradient(90deg, transparent 45.5%, var(--paper) 45.5% 54.5%, transparent 54.5%);
+    filter: drop-shadow(0 0 2px rgb(25 25 21 / .8));
+  }
+  .timeline input::-moz-range-thumb {
+    width: 42px;
+    height: calc(4.75rem + 1.5rem);
+    border: none;
+    background: linear-gradient(90deg, transparent 45.5%, var(--paper) 45.5% 54.5%, transparent 54.5%);
+    filter: drop-shadow(0 0 2px rgb(25 25 21 / .8));
+  }
+  .scale-ticks {
+    display: flex;
+    justify-content: space-between;
+    font: .6875rem/1.3 var(--font-mono);
+    color: var(--color-neutral);
+    font-variant-numeric: tabular-nums;
   }
 
-  .topic { display:flex; align-items:center; justify-content:space-between; gap:.65rem; font:var(--text-code) var(--font-mono); text-transform:uppercase }
-  .topic-label { display:flex; gap:.65rem }
-  .topic-label span { color:var(--accent-ink) }
+  .readout-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .5rem 1rem;
+    margin-top: .35rem;
+  }
+  .big-metric {
+    font: 400 clamp(2rem, 3.3vw, 3.15rem)/1.05 var(--font-sans);
+    letter-spacing: -.045em;
+    color: var(--paper);
+    font-variant-numeric: tabular-nums;
+  }
+  .state-label {
+    font: .75rem/1.4 var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--color-neutral-200);
+  }
+  .state-label.is-accent { color: var(--accent-ink) }
 
-  .pulse-dot {
-    width:7px;
-    height:7px;
-    border-radius:50%;
-    background:var(--color-accent);
-    opacity:0;
-    transform:scale(0.5);
-    transition:opacity 200ms ease, transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
-    flex-shrink:0;
+  /* 02 VRAM Arbiter */
+  .vram-grid {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 5px;
   }
-  .lab-card:is(:hover,:focus-within,[data-animating="true"]) .pulse-dot {
-    opacity:1;
-    transform:scale(1);
-    animation:lab-pulse 1.6s ease-in-out infinite;
+  .vram-cell {
+    aspect-ratio: 1.15;
+    min-height: 44px;
+    padding: 6px 7px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-start;
+    background: var(--paper);
+    color: var(--ink);
+    font: .6875rem/1 var(--font-mono);
+    cursor: pointer;
+    transition: background-color var(--motion-hover) var(--ease-studio), color var(--motion-hover) var(--ease-studio), transform var(--motion-press) var(--ease-studio);
+  }
+  .vram-cell.is-train {
+    background: var(--color-accent);
+    color: var(--ink);
+  }
+  .vram-cell:hover { filter: brightness(1.06) }
+  .vram-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem 1.75rem;
+    font: .75rem/1.3 var(--font-mono);
+    text-transform: uppercase;
+    color: var(--color-neutral-200);
+  }
+  .vram-legend span { display: inline-flex; align-items: center; gap: .5rem }
+  .swatch-a, .swatch-b { width: 9px; height: 9px; display: inline-block }
+  .swatch-a { background: var(--color-accent) }
+  .swatch-b { background: var(--paper) }
+
+  /* 03 Roofline */
+  .roof-stage { display: grid; gap: .85rem }
+  .roof-svg { width: 100%; height: auto; display: block; overflow: visible }
+  .roof-control {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem 1rem;
+    font: .72rem/1.3 var(--font-mono);
+    text-transform: uppercase;
+    color: var(--color-neutral);
+  }
+  .roof-control strong { color: var(--paper); font-weight: 400 }
+  .roof-control input {
+    flex: 1 1 12rem;
+    accent-color: var(--color-accent);
+    min-height: 36px;
+    cursor: ew-resize;
+  }
+  .roof-bw {
+    font: .8125rem/1.4 var(--font-mono);
+    color: var(--paper);
+    font-variant-numeric: tabular-nums;
   }
 
-  @keyframes lab-pulse {
-    0%, 100% { box-shadow:0 0 0 0 rgba(255,82,27,.45); }
-    50% { box-shadow:0 0 0 5px rgba(255,82,27,0); }
+  /* 04 DAG */
+  .dag-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
   }
+  .dag-node {
+    display: grid;
+    gap: .5rem;
+    text-align: left;
+    cursor: pointer;
+    min-height: 44px;
+    padding: 0;
+  }
+  .dag-num {
+    font: .75rem/1.2 var(--font-mono);
+    color: var(--color-neutral);
+  }
+  .dag-box {
+    display: flex;
+    align-items: center;
+    min-height: 5.5rem;
+    padding: .75rem;
+    background: #2f2f2b;
+    color: var(--paper);
+    font-size: clamp(.95rem, 1.4vw, 1.35rem);
+    letter-spacing: -.03em;
+    transition: background-color var(--motion-hover) var(--ease-studio), color var(--motion-hover) var(--ease-studio), transform var(--motion-press) var(--ease-studio);
+  }
+  .dag-node:hover .dag-box { background: #3f3f3a }
+  .dag-node.is-active .dag-num { color: var(--accent-ink) }
+  .dag-node.is-active .dag-box { background: var(--color-accent); color: var(--paper) }
 
-  .diagram-stage { display:flex; align-items:center; justify-content:center }
-  svg { width:100%; height:clamp(7rem,10vw,9rem); margin:1.6rem auto; max-width:16rem; overflow:visible; transition:transform 280ms cubic-bezier(0.16, 1, 0.3, 1) }
-  .lab-card:is(:hover,:focus-within,[data-animating="true"]) svg { transform:translateY(-2px) }
+  /* Instrument footer */
+  .inst-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .65rem 1rem;
+    padding-top: .35rem;
+  }
+  .illustrative {
+    font: .6875rem/1.4 var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--color-neutral);
+  }
+  .inst-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .45rem;
+  }
+  .mini-btn {
+    min-height: 36px;
+    padding: 0 .7rem;
+    border: 1px solid var(--rule-dark);
+    color: var(--color-neutral-200);
+    font: .6875rem/1.2 var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    cursor: pointer;
+    transition: color var(--motion-hover) var(--ease-studio), border-color var(--motion-hover) var(--ease-studio), background-color var(--motion-hover) var(--ease-studio);
+  }
+  .mini-btn:hover { border-color: var(--paper); color: var(--paper) }
+  .mini-btn.is-active { background: var(--color-accent); border-color: var(--color-accent); color: var(--ink) }
 
-  .lab-card:is(:hover,:focus-within,[data-animating="true"]) .dag-loop {
-    animation:dag-dash 1.2s linear infinite;
+  /* Bottom 4-Tab Bar (Frame 21) */
+  .lab-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-top: 1px solid var(--rule-dark);
   }
-  @keyframes dag-dash {
-    from { stroke-dashoffset:0; }
-    to { stroke-dashoffset:-14; }
+  .lab-tabs [role="tab"] {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 54px;
+    padding: 1rem .5rem 0 0;
+    text-align: left;
+    font-size: clamp(1rem, 1.35vw, 1.3125rem);
+    letter-spacing: -.03em;
+    color: var(--color-neutral);
+    cursor: pointer;
+    transition: color var(--motion-hover) var(--ease-studio);
   }
+  .lab-tabs [role="tab"]::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 12px;
+    top: -1px;
+    height: 2px;
+    background: var(--color-accent);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform var(--motion-hover) var(--ease-studio);
+  }
+  .lab-tabs [role="tab"]:last-child::before { right: 0 }
+  .lab-tabs [role="tab"][aria-selected="true"] { color: var(--paper) }
+  .lab-tabs [role="tab"][aria-selected="true"]::before { transform: scaleX(1) }
+  .lab-tabs [role="tab"]:hover { color: var(--paper) }
+  .tab-full span {
+    font: .8rem var(--font-mono);
+    margin-right: .45rem;
+    color: var(--color-neutral);
+  }
+  .lab-tabs [role="tab"][aria-selected="true"] .tab-full span { color: var(--accent-ink) }
+  .tab-short { display: none }
 
-  h3 { font-size:clamp(1.45rem,1.95vw,1.8rem); letter-spacing:-.05em; line-height:1.15; margin-bottom:.65rem; transition:color var(--motion-fast) }
-  .lab-card:is(:hover,:focus-within) h3 { color:var(--ink) }
-  .targets { margin-top:auto; padding-top:1rem; display:flex; flex-wrap:wrap; column-gap:1rem }
-  a { display:inline-flex; gap:.3rem; align-items:center; min-height:44px; font-size:.9375rem; font-weight:500 }
-  a span { color:var(--accent-ink); transition:transform var(--motion-fast) }
-  a:is(:hover,:focus-visible) { color:var(--accent-ink) }
-  @media(prefers-reduced-motion:no-preference){
-    a:is(:hover,:focus-visible) span { transform:translate(2px,-2px) }
+  @media (max-width: 58rem) {
+    .experiment:not([hidden]) {
+      grid-template-columns: minmax(0, 1fr);
+      padding-bottom: 2.25rem;
+    }
+    .lab-copy p { margin: 1rem 0 1.25rem }
   }
-  @media(max-width:74rem){
-    .instruments { grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:6% }
-    h3 { font-size:1.75rem }
+  @media (max-width: 46.25rem) {
+    .tab-full { display: none }
+    .tab-short { display: inline }
+    .lab-tabs [role="tab"] { font-size: 1rem; padding-top: .85rem }
+    .vram-cell { padding: 4px; font-size: .625rem; min-height: 38px }
+    .dag-box { min-height: 4.5rem; padding: .5rem; font-size: .875rem }
+    .timeline input { left: -14px; width: calc(100% + 28px) }
+    .timeline input::-webkit-slider-thumb { width: 28px }
+    .timeline input::-moz-range-thumb { width: 28px }
   }
-  @media(max-width:45rem){
-    header { display:block }
-    h2 { font-size:clamp(1.55rem,8vw,2rem); margin-bottom:.6rem }
-    .instruments { display:block }
-    .lab-card { display:grid; grid-template-columns:1fr 28%; padding-bottom:.65rem; margin-inline:0; padding-inline:0 }
-    .topic { align-self:center; gap:.45rem }
-    .diagram-stage { grid-column:2; grid-row:1/3; align-self:center }
-    svg { margin:0; height:auto }
-    h3 { font-size:clamp(1.25rem,5.9vw,1.65rem); margin:.45rem 0 0 }
-    .lab-card p,.targets { grid-column:1/-1; padding-top:.6rem }
-    .targets { padding-top:.25rem }
+  @media (max-width: 24rem) {
+    .vram-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+    .dag-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+    .lab-tabs [role="tab"] { font-size: .875rem }
   }
 </style>

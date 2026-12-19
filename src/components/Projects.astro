@@ -1,21 +1,54 @@
 ---
 import { getProjects, twoDigits } from '../utils/projects';
 import ProjectActions from './ProjectActions.astro';
+import ProjectExperiment from './ProjectExperiment.astro';
 import ProjectHoverWindow from './ProjectHoverWindow.astro';
-import ProjectImage from './ProjectImage.astro';
 const { archive = false } = Astro.props;
 const entries = (await getProjects()).filter(p => archive || p.data.type === 'project');
 const categories = [...new Set(entries.map(p => p.data.category))];
+const studioLabels: Record<string, string> = {
+  modelarena: 'Machine learning',
+  threadcap: 'Developer tools',
+  'finance-tracker': 'Personal finance',
+  savebite: 'Food sharing',
+};
+const studioHeadlines: Record<string, string> = {
+  modelarena: 'One split. Five folds.',
+  threadcap: 'One view for every session.',
+  'finance-tracker': 'A month in rupiah.',
+  savebite: 'A request meets an offer.',
+};
+const studioCopy: Record<string, string> = {
+  modelarena: 'The same folds keep the comparison fair. Change the model seed to test variation.',
+  threadcap: 'See which coding agent needs input without switching between terminals.',
+  'finance-tracker': 'Compare everyday spending with a monthly budget in whole rupiah.',
+  savebite: 'Match an ingredient request with an offer from another user.',
+};
+const studioStacks: Record<string, string> = {
+  modelarena: 'Python  /  CPU',
+  threadcap: 'Rust  /  Tauri',
+  'finance-tracker': 'FastAPI  /  SQLite',
+  savebite: 'Python  /  Django',
+};
+const studioStatus: Record<string, string> = {
+  modelarena: '01   /   SPLIT 42   ·   FIVE FOLDS',
+  threadcap: '02   /   SESSION STATUS   ·   AWAITING INPUT',
+  'finance-tracker': '03   /   MONTHLY BUDGET   ·   SAMPLE DATA',
+  savebite: '04   /   REQUEST   →   MATCH',
+};
 const groups = archive ? ['project', 'concept'] : ['project'];
 ---
-<section id="projects" aria-labelledby="projects-list-heading">
+<section id="projects" class:list={{ 'reveal-init': !archive }} aria-labelledby="projects-list-heading">
   {archive && <div class="search">
     <label for="directory-search-input">Search</label>
     <input type="search" id="directory-search-input" placeholder="Project, technology or category" />
     <button type="button" id="reset-filter-btn">Reset</button>
   </div>}
   <div class="heading">
-    <h2 id="projects-list-heading">{archive ? 'Results' : 'Selected projects'}</h2>
+    <div class="heading-copy">
+      <h2 id="projects-list-heading">{archive ? 'Results' : 'Selected projects'}</h2>
+      {!archive && <p class="sr-only">Hover to preview · Tap or press Enter to open interactive studio</p>}
+    </div>
     <div class="filters">
       <span role="status"><span class="sr-only">Matching entries </span><span data-count>{twoDigits(entries.length)}</span></span>
       <label>
@@ -30,66 +63,152 @@ const groups = archive ? ['project', 'concept'] : ['project'];
   <div id={archive ? 'directory-table-body' : 'projects-grid'}>
     {groups.map(type => <div data-group={type} id={archive && type === 'project' ? 'directory-mobile-list' : undefined}>
       {type === 'concept' && <h2 class="concept">Research concept</h2>}
-      {entries.filter(p => p.data.type === type).map(({id,data:p}) => {
-        const project = {id,...p};
-        const previewTags = [p.category, ...p.techStack.slice(0, 3)].join('\n');
-        return <article data-project-card data-project-id={id} data-project-title={p.title} data-project-tags={previewTags} data-category={p.category}
-          data-search-terms={archive ? [p.title,p.subtitle,p.summary,p.category,p.role,p.status,p.timeline,...p.techStack].join(' ').toLowerCase() : undefined}>
+      {entries.filter(p => p.data.type === type).map(({ id, data: p }) => {
+        const project = { id, ...p };
+        return <article
+          data-project-card
+          data-project-id={id}
+          data-category={p.category}
+          data-expanded="false"
+          data-status-line={studioStatus[id] ?? `${twoDigits(p.order)}   /   ${p.title.toUpperCase()}`}
+          data-search-terms={archive ? [p.title, p.subtitle, p.summary, p.category, p.role, p.status, p.timeline, ...p.techStack].join(' ').toLowerCase() : undefined}
+        >
           {archive ? <div class="record">
             <span class="num">{twoDigits(p.order)}</span>
-            <div><h3><a href={'/projects/' + id}>{p.title}</a></h3>
+            <div><h3><a href={'/projects/' + id + '/'} data-shared-case-link={id}>{p.title}</a></h3>
               <p class="meta">{p.timeline} · {p.category}</p></div>
             <div><p>{p.subtitle}</p><p class="stack">{p.role} · {p.techStack.join(', ')}</p></div>
             <span class="status">{p.status}</span>
             <ProjectActions project={project} />
           </div> :
-          <details>
-            <summary>
+          <div class="showcase-row">
+            <button
+              type="button"
+              class="project-toggle"
+              id={'project-trigger-' + id}
+              aria-expanded="false"
+              aria-controls={'project-panel-' + id}
+            >
               <span class="num">{twoDigits(p.order)}</span>
               <span class="title">{p.title}</span>
-              <span class="intro">{p.summary ?? p.subtitle}</span>
-              <span class="status">{p.status}</span>
+              <span class="intro">{studioLabels[id] ?? p.category}</span>
               <span class="plus" aria-hidden="true">+</span>
-            </summary>
-            <div class="more">
-              <div class="profile">
-                <p class="meta">{p.timeline} · {p.status}</p>
-                <h3>{p.role}</h3>
-                <p>{p.techStack.join(', ')}</p>
+            </button>
+            <div
+              class="project-drawer"
+              id={'project-panel-' + id}
+              role="region"
+              aria-labelledby={'project-trigger-' + id}
+              data-open="false"
+              inert
+            >
+              <div class="project-drawer-inner">
+                <div class="studio-showcase">
+                  <div class="profile">
+                    <h3>{studioHeadlines[id] ?? p.subtitle}</h3>
+                    <p>{studioCopy[id] ?? p.summary ?? p.problem}</p>
+                    <div class="profile-actions">
+                      <a class="case-cta" href={'/projects/' + id + '/'} data-shared-case-link={id}>
+                        Case study <span aria-hidden="true">→</span>
+                      </a>
+                      <span class="stack-list">{studioStacks[id] ?? p.techStack.slice(0, 2).join('  /  ')}</span>
+                      <span class="mobile-counter" aria-hidden="true">{twoDigits(p.order)} / {twoDigits(entries.length)}</span>
+                    </div>
+                  </div>
+                  <div class="visual-col">
+                    <ProjectExperiment project={project} />
+                  </div>
+                </div>
               </div>
-              <div>
-                <h4>Problem</h4><p>{p.problem}</p>
-                <h4>My contribution</h4><p>{p.cv}</p>
-                <h4>How it works</h4><p>{p.flow}</p>
-                {p.githubUrl && <p class="proof">Implementation · {p.evidence.filter(file => !/^(readme\.md|package\.json)$/i.test(file)).slice(0,2).map(file =>
-                  <a href={p.githubUrl + '/blob/' + p.revision + '/' + file} target="_blank" rel="noopener noreferrer">{file}</a>)}</p>}
-                <ProjectImage shot={p.screenshot} />
-              </div>
-              <ProjectActions project={project} />
             </div>
-          </details>}
-        </article>
+          </div>}
+        </article>;
       })}
     </div>)}
   </div>
-  {archive ? <p id="no-results-state" hidden>No matching projects. Try a different search or reset the filters.</p>
-    : <a class="directory" href="/projects">Project archive &amp; search <span aria-hidden="true">↗</span></a>}
-  <ProjectHoverWindow projects={entries} />
+  {archive ? (
+    <p id="no-results-state" hidden>No matching projects. Try a different search or reset the filters.</p>
+  ) : (
+    <>
+      <a class="directory" href="/projects/">Project archive &amp; search <span aria-hidden="true">↗</span></a>
+      <div class="projects-status-bar">
+        <span data-projects-status>HOVER TO PREVIEW &nbsp; / &nbsp; SELECT TO EXPLORE</span>
+        <button type="button" class="return-index-btn" data-return-index hidden>← &nbsp; Return to project index</button>
+      </div>
+    </>
+  )}
+  <div id="project-hover-window" aria-hidden="true">
+    {entries.map(({ id, data }) => <ProjectHoverWindow project={{ id, ...data }} count={entries.length} />)}
+  </div>
 </section>
 
 <script>
-
   const list = document.querySelector<HTMLElement>('#projects')!;
   const filter = list.querySelector('select')!;
   const search = list.querySelector('input');
-  const rows = list.querySelectorAll<HTMLElement>('[data-project-card]');
+  const rows = Array.from(list.querySelectorAll<HTMLElement>('[data-project-card]'));
   const empty = list.querySelector<HTMLElement>('#no-results-state');
+  const statusEl = list.querySelector<HTMLElement>('[data-projects-status]');
+  const returnIndexBtn = list.querySelector<HTMLButtonElement>('[data-return-index]');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const DEFAULT_STATUS = 'HOVER TO PREVIEW   /   SELECT TO EXPLORE';
+
+  function syncStatusBar(hoveredCard?: HTMLElement | null) {
+    if (!statusEl) return;
+    const expanded = rows.find((r) => r.dataset.expanded === 'true');
+    if (expanded) {
+      statusEl.hidden = true;
+      if (returnIndexBtn) returnIndexBtn.hidden = false;
+      return;
+    }
+    statusEl.hidden = false;
+    if (returnIndexBtn) returnIndexBtn.hidden = true;
+    statusEl.textContent = hoveredCard?.dataset.statusLine || DEFAULT_STATUS;
+  }
+
+  function setCardOpen(card: HTMLElement, open: boolean, restoreFocus = false) {
+    const toggle = card.querySelector<HTMLButtonElement>('.project-toggle');
+    const drawer = card.querySelector<HTMLElement>('.project-drawer');
+    if (!toggle || !drawer) return;
+
+    card.dataset.expanded = String(open);
+    toggle.setAttribute('aria-expanded', String(open));
+    drawer.dataset.open = String(open);
+    if (open) {
+      drawer.removeAttribute('inert');
+    } else {
+      drawer.setAttribute('inert', '');
+      if (restoreFocus) toggle.focus({ preventScroll: true });
+    }
+    syncStatusBar();
+  }
+
+  function keepTitleVisible(card: HTMLElement) {
+    const toggle = card.querySelector<HTMLElement>('.project-toggle');
+    if (!toggle) return;
+    requestAnimationFrame(() => {
+      const header = document.querySelector<HTMLElement>('.masthead');
+      const headerHeight = header ? header.getBoundingClientRect().height : 0;
+      const rect = toggle.getBoundingClientRect();
+      if (rect.top < headerHeight + 8 || rect.bottom > window.innerHeight - 24) {
+        const targetY = window.scrollY + rect.top - headerHeight - 12;
+        window.scrollTo({
+          top: Math.max(0, targetY),
+          behavior: reducedMotion.matches ? 'auto' : 'smooth',
+        });
+      }
+    });
+  }
+
   function update() {
     const text = search?.value.trim().toLowerCase() ?? '';
     let count = 0;
     rows.forEach(row => {
       row.hidden = (!!filter.value && row.dataset.category !== filter.value)
         || !(row.dataset.searchTerms ?? '').includes(text);
+      if (row.hidden && row.dataset.expanded === 'true') {
+        setCardOpen(row, false);
+      }
       if (!row.hidden) count++;
     });
     list.querySelectorAll<HTMLElement>('[data-group]').forEach(group => {
@@ -107,58 +226,76 @@ const groups = archive ? ['project', 'concept'] : ['project'];
     update();
     search?.focus();
   });
+  returnIndexBtn?.addEventListener('click', () => {
+    const expanded = rows.find((r) => r.dataset.expanded === 'true');
+    if (expanded) setCardOpen(expanded, false, true);
+  });
   window.addEventListener('pageshow', update);
   update();
 
-  // Floating Swiss Project Hover Preview Window (Daniele Buser-inspired showcase)
+  // Floating Swiss Project Hover Preview Window (retained on all 4 collapsed rows)
   const preview = document.getElementById('project-hover-window');
-  const titleEl = preview?.querySelector<HTMLElement>('[data-phw-title]');
-  const tagsEl = preview?.querySelector<HTMLElement>('[data-phw-tags]');
   const slides = preview ? Array.from(preview.querySelectorAll<HTMLElement>('[data-phw-slide]')) : [];
-  const canHoverPreview = matchMedia('(pointer:fine) and (hover:hover) and (min-width:60.01rem) and (prefers-reduced-motion:no-preference)');
+  const canHoverPreview = matchMedia('(pointer:fine) and (hover:hover) and (min-width:60.01rem) and (min-height:32rem) and (prefers-reduced-motion:no-preference)');
 
-  if (preview && titleEl && tagsEl) {
+  let hidePreview = () => {};
+
+  if (preview) {
     let activeId = '';
     let visible = false;
     let targetX = 0;
     let targetY = 0;
     let currentX = 0;
     let currentY = 0;
-    let lastX = 0;
+    let previousTime = 0;
+    let cachedBounds: DOMRect;
+    let safeLeft = 0;
+    let safeRight = 0;
+    let width = 0;
+    let height = 0;
     let rafId = 0;
 
+    const measureSafeZone = () => {
+      cachedBounds = list.getBoundingClientRect();
+      width = preview.offsetWidth || 420;
+      height = preview.offsetHeight || 317;
+      let maxTitleRight = cachedBounds.left + cachedBounds.width * 0.34;
+      let minPlusLeft = cachedBounds.right - 56;
+      rows.forEach((row) => {
+        if (row.hidden) return;
+        const t = row.querySelector<HTMLElement>('.title, h3');
+        const p = row.querySelector<HTMLElement>('.plus');
+        if (t) maxTitleRight = Math.max(maxTitleRight, t.getBoundingClientRect().right + 28);
+        if (p) minPlusLeft = Math.min(minPlusLeft, p.getBoundingClientRect().left - 18);
+      });
+      safeLeft = maxTitleRight;
+      safeRight = Math.max(safeLeft, minPlusLeft - width);
+    };
+
     const clampPosition = (clientX: number, clientY: number) => {
-      const w = preview.offsetWidth || 460;
-      const h = preview.offsetHeight || 375;
-      const pad = 24;
-      const offsetX = 56;
-      const listRect = list.getBoundingClientRect();
-      // Keep the left project number + title column (~34% of list width) clear while gliding beside the cursor
-      const titleSafeX = listRect.left + listRect.width * 0.35;
-      let x = clientX < titleSafeX ? Math.max(titleSafeX, clientX + offsetX) : clientX + offsetX;
-      if (x + w + pad > window.innerWidth) {
-        x = Math.max(titleSafeX, window.innerWidth - w - pad);
-      }
-      x = Math.max(pad, Math.min(window.innerWidth - w - pad, x));
-      let y = clientY - h * 0.48;
-      y = Math.max(pad + 64, Math.min(window.innerHeight - h - pad, y));
+      // Continuously track pointer across the safe corridor between project titles and + controls.
+      const ratioX = Math.max(0, Math.min(1, (clientX - cachedBounds.left) / Math.max(1, cachedBounds.width)));
+      const x = safeLeft + ratioX * (safeRight - safeLeft);
+      const y = Math.max(96, Math.min(clientY - height * 0.48, window.innerHeight - height - 24));
       return { x, y };
     };
 
-    const tick = () => {
+    const tick = (time: number) => {
+      const dt = previousTime ? Math.min(time - previousTime, 50) : 16;
+      previousTime = time;
+      const ease = reducedMotion.matches ? 1 : 1 - Math.exp(-dt / 82);
       const dx = targetX - currentX;
       const dy = targetY - currentY;
-      currentX += dx * 0.15;
-      currentY += dy * 0.15;
-      const vx = currentX - lastX;
-      lastX = currentX;
-      const tilt = Math.max(-1.8, Math.min(1.8, vx * 0.08));
+      currentX += dx * ease;
+      currentY += dy * ease;
+      const tilt = Math.max(-1.5, Math.min(1.5, dx * 0.012));
       preview.style.transform = `translate3d(${currentX.toFixed(1)}px, ${currentY.toFixed(1)}px, 0) rotate(${tilt.toFixed(2)}deg)`;
 
-      if (visible || Math.abs(dx) > 0.35 || Math.abs(dy) > 0.35) {
+      if (visible && (Math.abs(dx) > 0.25 || Math.abs(dy) > 0.25)) {
         rafId = requestAnimationFrame(tick);
       } else {
         rafId = 0;
+        previousTime = 0;
       }
     };
 
@@ -169,7 +306,7 @@ const groups = archive ? ['project', 'concept'] : ['project'];
     const showFor = (card: HTMLElement, clientX: number, clientY: number) => {
       const overlayOpen = typeof (window as unknown as { isAnyOverlayOpen?: () => boolean }).isAnyOverlayOpen === 'function'
         && (window as unknown as { isAnyOverlayOpen: () => boolean }).isAnyOverlayOpen();
-      if (!canHoverPreview.matches || overlayOpen) {
+      if (!canHoverPreview.matches || overlayOpen || card.dataset.expanded === 'true') {
         hide();
         return;
       }
@@ -177,19 +314,20 @@ const groups = archive ? ['project', 'concept'] : ['project'];
       const id = card.dataset.projectId ?? '';
       if (!id) return;
 
+      if (!visible) {
+        measureSafeZone();
+      }
       const pos = clampPosition(clientX, clientY);
       if (!visible) {
         currentX = pos.x;
-        currentY = pos.y + 10;
-        lastX = currentX;
+        currentY = pos.y + 8;
+        preview.style.transform = `translate3d(${currentX.toFixed(1)}px, ${currentY.toFixed(1)}px, 0)`;
       }
       targetX = pos.x;
       targetY = pos.y;
 
       if (activeId !== id) {
         activeId = id;
-        titleEl.textContent = card.dataset.projectTitle ?? '';
-        tagsEl.textContent = card.dataset.projectTags ?? '';
         slides.forEach((s) => {
           s.dataset.active = s.dataset.phwSlide === id ? 'true' : 'false';
         });
@@ -198,7 +336,9 @@ const groups = archive ? ['project', 'concept'] : ['project'];
       if (!visible) {
         visible = true;
         preview.dataset.visible = 'true';
+        list.classList.add('previewing');
       }
+      syncStatusBar(card);
       ensureLoop();
     };
 
@@ -206,113 +346,365 @@ const groups = archive ? ['project', 'concept'] : ['project'];
       if (!visible) return;
       visible = false;
       preview.dataset.visible = 'false';
+      list.classList.remove('previewing');
+      syncStatusBar(null);
     };
+    hidePreview = hide;
 
     rows.forEach((card) => {
-      const trigger = card.querySelector<HTMLElement>('summary, .record');
-      const details = card.querySelector<HTMLDetailsElement>('details');
+      const trigger = card.querySelector<HTMLElement>('.project-toggle, .record');
       if (!trigger) return;
 
       trigger.addEventListener('pointerenter', (e) => {
-        if (e.pointerType !== 'mouse' || details?.open) return;
+        if (e.pointerType !== 'mouse' || card.dataset.expanded === 'true') return;
         showFor(card, e.clientX, e.clientY);
       });
 
       trigger.addEventListener('pointermove', (e) => {
-        if (e.pointerType !== 'mouse' || details?.open) {
+        if (e.pointerType !== 'mouse' || card.dataset.expanded === 'true') {
           hide();
           return;
         }
         showFor(card, e.clientX, e.clientY);
       }, { passive: true });
 
-      trigger.addEventListener('pointerleave', () => hide());
-      details?.addEventListener('toggle', () => {
-        if (details.open) hide();
+      trigger.addEventListener('pointerleave', (e) => {
+        if (!(e.relatedTarget instanceof Element && e.relatedTarget.closest('#projects .project-toggle, #projects .record'))) hide();
       });
     });
 
     list.addEventListener('pointerleave', hide);
     window.addEventListener('scroll', hide, { passive: true });
     window.addEventListener('blur', hide);
+    window.addEventListener('resize', hide);
+    window.addEventListener('pagehide', hide);
+    list.addEventListener('focusin', hide);
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') hide();
     });
     canHoverPreview.addEventListener('change', hide);
   }
+
+  // Accordion toggle (tap / click / Enter / Space) + Escape close with focus restoration
+  rows.forEach((card) => {
+    const toggle = card.querySelector<HTMLButtonElement>('.project-toggle');
+    if (!toggle) return;
+
+    toggle.addEventListener('click', () => {
+      const willOpen = card.dataset.expanded !== 'true';
+      rows.forEach((other) => {
+        if (other !== card && other.dataset.expanded === 'true') {
+          setCardOpen(other, false);
+        }
+      });
+      setCardOpen(card, willOpen);
+      if (willOpen) {
+        hidePreview();
+        keepTitleVisible(card);
+      }
+    });
+
+    card.querySelector('.project-drawer')?.addEventListener('transitionend', (event) => {
+      if (event.target === event.currentTarget && card.dataset.expanded === 'true' &&
+          document.activeElement === toggle) keepTitleVisible(card);
+    });
+
+    card.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || card.dataset.expanded !== 'true') return;
+      const overlayOpen = typeof (window as unknown as { isAnyOverlayOpen?: () => boolean }).isAnyOverlayOpen === 'function'
+        && (window as unknown as { isAnyOverlayOpen: () => boolean }).isAnyOverlayOpen();
+      if (overlayOpen) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setCardOpen(card, false, true);
+    });
+  });
+
+  // 07/20 Shared Element Transition (450ms diagram -> case study)
+  list.querySelectorAll<HTMLAnchorElement>('[data-shared-case-link]').forEach((link) => {
+    link.addEventListener('click', () => {
+      if (reducedMotion.matches) return;
+      const id = link.dataset.sharedCaseLink;
+      if (!id) return;
+
+      document.querySelectorAll<HTMLElement>('[data-shared-visual], [data-phw-slide]').forEach((el) => {
+        el.style.viewTransitionName = '';
+      });
+
+      const card = link.closest<HTMLElement>('[data-project-card]');
+      let source: HTMLElement | null = null;
+      if (card?.dataset.expanded === 'true') {
+        source = card.querySelector<HTMLElement>(`[data-shared-visual="${id}"]`);
+      } else if (preview?.dataset.visible === 'true') {
+        source = preview.querySelector<HTMLElement>(`[data-phw-slide="${id}"]`);
+      }
+
+      if (source) {
+        source.style.viewTransitionName = 'project-visual';
+        const rect = source.getBoundingClientRect();
+        try {
+          sessionStorage.setItem(
+            'swiss_shared_rect',
+            JSON.stringify({
+              id,
+              left: rect.left,
+              top: rect.top,
+              width: rect.width,
+              height: rect.height,
+              ts: Date.now(),
+            })
+          );
+        } catch {
+          // Ignore storage blocks
+        }
+      }
+    });
+  });
 </script>
 
 <style>
-  #projects {position:relative;background:var(--paper);color:var(--ink);padding-bottom:clamp(4rem,8vw,8rem)}
-  .heading,.filters,.search {display:flex;align-items:center;gap:1rem}
-  .heading {justify-content:space-between;padding-bottom:clamp(1rem,2vw,2rem)}
-  h2 {font-size:clamp(2rem,3.4vw,3.375rem);line-height:1.15;letter-spacing:-.06em}
-  .filters,.meta,.num,.status,h4,.search label {font: .75rem/1.45 var(--font-mono);text-transform:uppercase}
-  .filters {gap:.65rem;flex-shrink:0}
-  .filters::before {content:"";width:9px;height:9px;background:var(--color-accent)}
-  .filters label {position:relative;display:flex;align-items:center;min-height:44px;gap:.65rem}
-  .filters label::after {content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg);margin-right:3px}
-  select {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-  label:has(select:focus-visible) {outline:2px solid var(--accent-ink);outline-offset:3px}
-  .search {border-block:1px solid var(--ink);padding-block:.75rem;margin-bottom:2rem}
-  input::placeholder {color:var(--muted)}
-  input {min-width:0;flex:1;font-size:clamp(1rem,1.6vw,1.5rem);height:44px}
-  button {cursor:pointer;min-height:44px}
-  article,.directory,#no-results-state {border-top:1px solid var(--rule)}
-  summary,.record {display:grid;grid-template-columns:6% 28% 1fr 16% 44px;align-items:center;padding:1.75rem 0;list-style:none;transition:background-color var(--motion-fast)}
-  summary {cursor:pointer}
-  summary:hover,.record:hover {background-color:rgba(25,25,21,.025)}
-  summary:hover .num,.record:hover .num {color:var(--accent-ink)}
-  summary::-webkit-details-marker {display:none}
-  .title,h3 {font-size:clamp(1.625rem,2.25vw,2.3125rem);letter-spacing:-.05em;line-height:1.15;transition:color var(--motion-fast)}
-  p,.intro,.num,.status,.meta {color:var(--muted)}
-  .intro,p {line-height:1.5;text-wrap:pretty;max-width:58ch}
-  .intro {padding-right:1rem}
-  .status {text-align:right;margin-right:1.25rem;font-size:.6875rem}
-  .plus {display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--rule);
-    font-size:1.5rem;transition:transform var(--motion-fast),background var(--motion-fast)}
-  [open] .plus {transform:rotate(45deg);background:var(--color-accent);border-color:transparent}
-  summary:hover .plus {border-color:var(--ink)}
-  summary:hover .title,a:hover,button:hover,.filters label:hover {color:var(--accent-ink)}
-  .more {margin-left:6%;display:grid;grid-template-columns:29.8% minmax(0,1fr);padding-bottom:1.5rem;row-gap:1.5rem}
-  .profile,.record>div:first-of-type {padding-right:1.5rem}
-  .profile h3 {font-size:1.375rem;margin:.75rem 0}
-  h4 {color:var(--ink);margin-bottom:.4rem}
-  h4:not(:first-child),.proof {margin-top:1.1rem}
-  .proof {font-size:.875rem;overflow-wrap:anywhere}
-  .proof a {display:inline-block;margin-right:.85rem;text-decoration:underline;text-underline-offset:3px;max-width:100%}
-  .more :global(.actions) {grid-column:1/-1;border-top:1px solid var(--rule);padding-top:.75rem}
-  .directory {display:flex;align-items:center;justify-content:space-between;padding:1.5rem 0;font-size:1.175rem}
-  .record {grid-template-columns:6% 28% 1fr 17%;align-items:baseline;padding-bottom:1rem}
-  .record .status {margin:0}
-  .record :global(.actions) {column-gap:1rem;grid-column:3/-1;margin-top:.65rem}
-  .record .meta,.stack {margin-top:.6rem;font-size:.8125rem}
-  .record p:first-child {color:var(--ink);font-size:1.125rem}
-  .concept {border-top:1px solid var(--ink);margin-top:3rem;padding-block:1.5rem}
-  #no-results-state {padding:2rem 0}
+  #project-hover-window {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 35;
+    pointer-events: none;
+    width: min(466px, 38vw, calc((100svh - 8.5rem) * 1.27));
+    aspect-ratio: 466/352;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--motion-hover) var(--ease-studio), visibility 0s var(--motion-hover);
+  }
+  #project-hover-window[data-visible=true] { opacity: 1; visibility: visible; transition-delay: 0s }
+  #project-hover-window :global([data-phw-slide]) {
+    position: absolute;
+    inset: 0 0 auto;
+    opacity: 0;
+    transition: opacity var(--motion-preview) var(--ease-studio);
+    box-shadow: 0 14px 32px #100f0a35;
+  }
+  #project-hover-window :global([data-active=true]) { opacity: 1 }
+  #projects:has(#projects-grid) { padding-top: clamp(1.25rem, 2vw, 2rem) }
+
+  .intro, .status { transition: opacity var(--motion-hover) var(--ease-studio) }
+  .previewing [data-expanded=false] .intro { opacity: 0 }
+
+  #projects { position: relative; background: var(--paper); color: var(--ink); padding-bottom: clamp(4rem, 8vw, 8rem) }
+  .heading, .filters, .search { display: flex; align-items: center; gap: 1rem }
+  .heading { justify-content: space-between; align-items: flex-end; padding-bottom: clamp(1rem, 2vw, 2rem) }
+  .heading-copy { display: grid; gap: .35rem }
+
+  h2 { font-size: clamp(2rem, 3.4vw, 3.375rem); line-height: 1.15; letter-spacing: -.06em }
+  .filters, .meta, .num, .status, h4, .search label { font: .75rem/1.45 var(--font-mono); text-transform: uppercase }
+  .filters { gap: .65rem; flex-shrink: 0 }
+  .filters::before { content: ""; width: 9px; height: 9px; background: var(--color-accent) }
+  .filters label { position: relative; display: flex; align-items: center; min-height: 44px; min-width: 44px; gap: .65rem }
+  .filters label::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1px 1px 0; transform: translateY(-2px) rotate(45deg); margin-right: 3px }
+  select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer }
+  label:has(select:focus-visible) { outline: 3px solid var(--color-accent); outline-offset: 3px; box-shadow: 0 0 0 3px var(--ink) }
+  .search { border-block: 1px solid var(--ink); padding-block: .75rem; margin-bottom: 2rem }
+  input::placeholder { color: var(--muted) }
+  input { min-width: 0; flex: 1; font-size: clamp(1rem, 1.6vw, 1.5rem); height: 44px }
+  button { cursor: pointer; min-height: 44px }
+  article, .directory, #no-results-state { border-top: 1px solid var(--rule) }
+
+  .project-toggle, .record {
+    width: 100%;
+    text-align: left;
+    display: grid;
+    grid-template-columns: 6% 28% 1fr 16% 44px;
+    align-items: center;
+    padding: 1.65rem 0;
+    scroll-margin-top: calc(var(--header-height) + .5rem);
+    transition: background-color var(--motion-hover) var(--ease-studio), transform var(--motion-press) var(--ease-studio);
+  }
+  .project-toggle { cursor: pointer; background: transparent; grid-template-columns: 4.5% 42% 1fr 44px; padding: 1.2rem 0 }
+  #projects:has(#projects-grid) { padding-block: 3rem 1.5rem }
+  #projects-grid article:first-child { border-color: var(--ink) }
+  #projects:has(#projects-grid) .heading { align-items: center; padding-bottom: 2.25rem }
+  #projects:has(#projects-grid) .filters::before { content: "01 —"; width: auto; height: auto; background: none; color: var(--accent-ink) }
+  #projects:has(#projects-grid) .filters { color: var(--accent-ink) }
+  .title { justify-self: start; background: linear-gradient(currentColor, currentColor) left bottom / 0 1px no-repeat; padding-bottom: 3px }
+  .project-toggle[aria-expanded=false]:hover .title { background-size: 100% 1px }
+  .project-toggle:focus-visible { outline: 3px solid var(--color-accent); outline-offset: -3px; box-shadow: none }
+  .project-toggle:active { background: var(--ink) }
+  .project-toggle:active :is(.num, .title, .intro, .plus) { color: var(--paper) !important }
+  .project-toggle .plus { border: none; background: transparent }
+  [data-expanded=true] .project-toggle .plus { color: var(--accent-ink) }
+  [data-expanded=true] .project-toggle .title { color: var(--accent-ink); background-size: 100% 1px }
+  @media(min-width:46.26rem) {
+    #projects:has(#projects-grid) h2 { font-size: clamp(2.4rem, 3.95vw, 3.6rem) }
+  }
+  .record:hover { background-color: rgba(25, 25, 21, .025) }
+  .project-toggle:hover .num, .record:hover .num, [data-expanded=true] .num { color: var(--accent-ink) }
+  .title, h3 { font-size: clamp(1.625rem, 2.25vw, 2.3125rem); letter-spacing: -.05em; line-height: 1.15; transition: background-size var(--motion-hover) var(--ease-studio), color var(--motion-hover) var(--ease-studio) }
+  p, .intro, .num, .status, .meta { color: var(--muted) }
+  .intro, p { line-height: 1.5; text-wrap: pretty; max-width: 58ch }
+  .intro { padding-right: 1rem }
+  .status { text-align: right; margin-right: 1.25rem; font-size: .6875rem }
+  .plus {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid var(--rule);
+    font-size: 0;
+    position: relative;
+    transition: transform var(--motion-press) var(--ease-studio), background-color var(--motion-hover) var(--ease-studio), border-color var(--motion-hover) var(--ease-studio);
+  }
+  .plus::before, .plus::after { content: ''; position: absolute; width: 14px; height: 1.5px; background: currentColor }
+  .plus::after { transform: rotate(90deg); transition: transform var(--motion-expand) var(--ease-studio) }
+  [data-expanded=true] .plus::after { transform: none }
+  .project-toggle:hover .plus { border-color: var(--ink) }
+  .project-toggle:not([aria-expanded=true]):hover .title, a:hover, button:hover, .filters label:hover { color: var(--accent-ink) }
+  @media (prefers-reduced-motion: no-preference) {
+    .project-toggle:active { transform: scale(.98) }
+  }
+
+  /* 320ms Expanding Studio Showcase (Desktop: copy left / visual right; Mobile: visual top / copy below) */
+  .project-drawer {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      grid-template-rows var(--motion-expand) var(--ease-studio),
+      opacity var(--motion-expand) var(--ease-studio),
+      visibility 0s linear var(--motion-expand);
+  }
+  .project-drawer[data-open=true] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    visibility: visible;
+    transition:
+      grid-template-rows var(--motion-expand) var(--ease-studio),
+      opacity var(--motion-expand) var(--ease-studio),
+      visibility 0s linear 0s;
+  }
+  .project-drawer-inner { overflow: hidden; min-height: 0 }
+  .studio-showcase { display: grid; gap: 1.5rem 2.75rem; padding: .5rem 0 2.5rem }
+  .profile { display: flex; flex-direction: column; justify-content: flex-start }
+  .profile h3 { font-size: clamp(1.85rem, 3vw, 2.65rem); margin: .75rem 0 1.25rem; letter-spacing: -.045em; line-height: 1.08 }
+  .profile p { max-width: 28em; line-height: 1.48; color: var(--ink); font-size: clamp(1rem, 1.25vw, 1.25rem) }
+  .profile-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin-top: 2rem }
+  .stack-list { font: .75rem var(--font-mono); text-transform: uppercase; color: var(--muted) }
+  .mobile-counter { display: none; margin-left: auto; font: .6875rem var(--font-mono); color: var(--muted) }
+  .visual-col { min-width: 0 }
+
+  @media(min-width:60rem) {
+    .studio-showcase { grid-template-columns: minmax(0, 44%) minmax(0, 56%); align-items: start }
+    .profile { grid-column: 1; grid-row: 1 }
+    .visual-col { grid-column: 2; grid-row: 1 }
+    .profile-actions { margin-top: 2.75rem }
+  }
+  @media(max-width:59.999rem) {
+    .visual-col { order: -1 }
+    .profile-actions { margin-top: 1rem }
+  }
+
+  .record > div:first-of-type { padding-right: 1rem }
+  .case-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 1.25rem;
+    min-height: 46px;
+    padding: 0 1.15rem;
+    border-radius: 4px;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: .9375rem;
+    font-weight: 500;
+    transition: background-color var(--motion-hover) var(--ease-studio), color var(--motion-hover) var(--ease-studio), transform var(--motion-press) var(--ease-studio);
+  }
+  .case-cta span { display: inline-block; transition: transform var(--motion-hover) var(--ease-studio) }
+  .case-cta:hover { background: var(--color-accent); color: var(--ink) }
+  .case-cta:is(:hover, :focus-visible) span { transform: translateX(3px) }
+  @media (prefers-reduced-motion: no-preference) {
+    .case-cta:active { transform: scale(.98) }
+  }
+
+  .directory {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    padding: 1.5rem 0;
+    font-size: 1.175rem;
+    background-image: linear-gradient(currentColor, currentColor);
+    background-position: 0 calc(100% - 1rem);
+    background-repeat: no-repeat;
+    background-size: 0% 1px;
+    transition: color var(--motion-hover) var(--ease-studio), background-size var(--motion-hover) var(--ease-studio);
+  }
+  @media (hover: hover) {
+    .directory:hover, .directory:focus-visible { background-size: 100% 1px }
+  }
+  .projects-status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid var(--rule);
+    padding-top: 1rem;
+    font: .75rem/1.4 var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--muted);
+    min-height: 2.5rem;
+  }
+  .return-index-btn {
+    font: inherit;
+    text-transform: uppercase;
+    color: var(--ink);
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+  }
+  .return-index-btn[hidden] { display: none }
+
+  .record { grid-template-columns: 6% 28% 1fr 17%; align-items: baseline; padding-bottom: 1rem }
+  .record .status { margin: 0 }
+  .record :global(.actions) { column-gap: 1rem; grid-column: 3/-1; margin-top: .65rem }
+  .record .meta, .stack { margin-top: .6rem; font-size: .8125rem }
+  .record p:first-child { color: var(--ink); font-size: 1.125rem }
+  .concept { border-top: 1px solid var(--ink); margin-top: 3rem; padding-block: 1.5rem }
+  #no-results-state { padding: 2rem 0 }
+
   @media(max-width:60rem) {
-    summary {grid-template-columns:6% 31% 1fr 44px}
-    summary .status {display:none}
-    .record {grid-template-columns:6% 36% 1fr}
-    .record .status {grid-column:2;text-align:left}
-    .more {grid-template-columns:33% minmax(0,1fr)}
+    .project-toggle { grid-template-columns: 6% 31% 1fr 44px }
+    .record { grid-template-columns: 6% 36% 1fr }
+    .record .status { grid-column: 2; text-align: left }
+    .studio-showcase { margin-left: 0 }
+    .projects-status-bar { display: none }
   }
   @media(max-width:46.25rem) {
-    .heading {gap:.25rem;padding-bottom:.8rem;flex-wrap:wrap}
-    h2 {font-size:clamp(1.55rem,8vw,2rem)}
-    .filters {font-size:.6875rem;gap:.45rem}
-    .filters label {gap:.35rem}
-    .filters [data-current] {max-width:6rem}
-    .search {gap:.65rem}
-    .search label {position:absolute;clip-path:inset(50%)}
-    summary,.record {grid-template-columns:2.125rem 1fr 44px;padding:1rem 0;row-gap:.4rem}
-    .intro,.record>div:nth-of-type(2) {grid-column:2/-1;padding-right:0}
-    .plus {grid-area:1/3}
-    .more {display:block;margin-left:2.125rem}
-    .profile {margin-bottom:1.25rem;padding:0}
-    .more :global(.actions) {margin-top:1rem}
-    .record {grid-template-columns:2rem 1fr;row-gap:1rem}
-    .record .status {grid-column:2}
-    .record :global(.actions) {grid-column:2;margin:0}
+    .heading { gap: .45rem; padding-bottom: .8rem; flex-wrap: wrap }
+    h2 { font-size: clamp(1.55rem, 8vw, 2rem) }
+    #projects:has(#projects-grid) { padding-top: 1.75rem }
+    #projects:has(#projects-grid) .heading { padding-bottom: 1rem }
+    .profile h3 { display: none }
+    .profile p { font-size: .95rem; color: var(--muted) }
+    .stack-list { display: none }
+    .mobile-counter { display: inline }
+    .filters { font-size: .6875rem; gap: .45rem }
+    .filters label { gap: .35rem }
+    .filters [data-current] { max-width: 6rem }
+    #projects:has(#projects-grid) .filters { position: relative; min-height: 44px; padding-right: 1rem }
+    #projects:has(#projects-grid) .filters label { position: absolute; inset: 0; justify-content: flex-end }
+    #projects:has(#projects-grid) .filters [data-current] { position: absolute; clip-path: inset(50%) }
+    #projects:has(#projects-grid) .filters label::after { margin-right: 1px }
+    #projects:has(#projects-grid) .heading h2 { font-size: min(8vw, 2rem) }
+    .search { gap: .65rem }
+    .search label { position: absolute; clip-path: inset(50%) }
+    .project-toggle { grid-template-columns: 2rem 1fr 44px; padding: 1rem 0; row-gap: .35rem }
+    .project-toggle .intro { display: none }
+    .title { font-size: clamp(1.25rem, 6vw, 1.5rem) }
+    .plus { grid-area: 1/3 }
+    .record { grid-template-columns: 2rem 1fr; row-gap: 1rem; padding: 1rem 0 }
+    .record > div:nth-of-type(2) { grid-column: 2/-1; padding-right: 0 }
+    .record .status { grid-column: 2 }
+    .record :global(.actions) { grid-column: 2; margin: 0 }
+    .case-cta { min-height: 44px; background: transparent; color: var(--ink); padding: 0; gap: .75rem }
+    .case-cta:hover { background: transparent; color: var(--accent-ink) }
   }
 </style>

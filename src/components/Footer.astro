@@ -10,25 +10,41 @@
     </nav>
   </div>
   <div class="credits">
-    <span>© {new Date().getFullYear()} Reshandy Taftazani</span>
+    <span>RESHANDY TAFTAZANI &nbsp; / &nbsp; {new Date().getFullYear()}</span>
     <span>Depok, ID &nbsp; 06.3627° S &nbsp; 106.8271° E</span>
     <a href="#about" id="back-to-top">Back to top ↑</a>
   </div>
 </footer>
 <style>
-  footer { color:var(--paper); padding-bottom:var(--space-5) }
-  div, nav { display:flex; align-items:center; flex-wrap:wrap; gap:0 var(--space-5) }
-  div { border-top:1px solid var(--rule-dark); justify-content:space-between; padding-block:var(--space-4) }
-  a,button { display:inline-flex; align-items:center; min-height:44px; cursor:pointer; transition:color var(--motion-fast) }
-  a:hover,button:hover {color:var(--color-accent)}
-  .credits {font: .8125rem var(--font-mono); color:#cbc9c1}
+  footer { color: var(--paper); padding-bottom: var(--space-5) }
+  div, nav { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--space-5) }
+  div { border-top: 1px solid var(--rule-dark); justify-content: space-between; padding-block: var(--space-4) }
+  a, button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    cursor: pointer;
+    background-image: linear-gradient(currentColor, currentColor);
+    background-position: 0 calc(50% + .72em);
+    background-repeat: no-repeat;
+    background-size: 0% 1px;
+    transition: color var(--motion-hover) var(--ease-studio), background-size var(--motion-hover) var(--ease-studio), transform var(--motion-press) var(--ease-studio);
+  }
+  @media (hover: hover) {
+    a:hover, a:focus-visible, button:hover, button:focus-visible { background-size: 100% 1px }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :is(a, button):active { transform: scale(.98) }
+  }
+  a:hover, button:hover { color: var(--color-accent) }
+  .credits { font: .8125rem var(--font-mono); color: #cbc9c1 }
   @media(max-width:45rem) {
-    nav {column-gap:1rem; font-size:.875rem}
-    .credits {align-items:flex-start; flex-direction:column; gap:.75rem}
+    nav { column-gap: 1rem; font-size: .875rem }
+    .credits { align-items: flex-start; flex-direction: column; gap: .75rem }
   }
 </style>
 <script>
   document.getElementById('back-to-top')?.addEventListener('click', () => {
-    document.getElementById('brand-home-link')?.focus({preventScroll:true});
+    document.getElementById('brand-home-link')?.focus({ preventScroll: true });
   });
 </script>

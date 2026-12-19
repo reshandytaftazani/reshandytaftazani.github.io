@@ -52,8 +52,16 @@
   --header-height: 5.5rem;
   --gutter: 5.5vw;
   --content-width: 81.25rem;
-  --motion-fast: 160ms;
-  --motion-reveal: 360ms;
+  --motion-press: 100ms;
+  --motion-hover: 180ms;
+  --motion-fast: 180ms;
+  --motion-preview: 240ms;
+  --motion-expand: 320ms;
+  --motion-shared: 450ms;
+  --motion-reveal: 560ms;
+  --motion-hero: 900ms;
+  --ease-studio: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
   --text-display-xl: min(29vw, clamp(6.5rem, 4.5rem + 9.5vw, 16rem));
   --text-display-md: clamp(2.5rem, 1.5rem + 5vw, 7rem);
   --text-display-sm: clamp(1.875rem, 1.25rem + 2vw, 3.125rem);
@@ -267,34 +275,82 @@ html.has-custom-cursor textarea {
   }
 }
 
-/* Staggered in-view reveals */
-.reveal-init {
+/* Staggered one-time 12px section reveals (560ms, natural scroll) */
+html[data-js-reveal] .reveal-init {
   opacity: 0;
-  transform: translateY(24px);
-  transition: opacity var(--motion-reveal) cubic-bezier(0.16, 1, 0.3, 1), transform var(--motion-reveal) cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: opacity, transform;
+  transform: translateY(12px);
+  transition: opacity var(--motion-reveal) var(--ease-studio), transform var(--motion-reveal) var(--ease-studio);
 }
 
-.reveal-init.is-revealed {
+html[data-js-reveal] .reveal-init.is-revealed {
   opacity: 1;
-  transform: translateY(0);
+  transform: none;
 }
 
-.reveal-hero {
+html[data-js-reveal] .reveal-hero {
   opacity: 0;
-  transform: translateY(48px);
-  transition: opacity var(--motion-reveal) cubic-bezier(0.16, 1, 0.3, 1), transform var(--motion-reveal) cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: opacity, transform;
+  transform: translateY(16px);
+  transition: opacity var(--motion-reveal) var(--ease-studio), transform var(--motion-reveal) var(--ease-studio);
 }
 
-.reveal-hero.is-revealed {
+html[data-js-reveal] .reveal-hero.is-revealed {
   opacity: 1;
-  transform: translateY(0);
+  transform: none;
+}
+
+/* 06 Microinteractions: 180ms Swiss underline & 100ms .98 press */
+@media (prefers-reduced-motion: no-preference) {
+  :where(button, [role="tab"], [role="button"], .studio-press):not(:disabled):active {
+    transform: scale(0.98);
+  }
+}
+
+.studio-underline {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-position: 0 calc(50% + 0.72em);
+  background-repeat: no-repeat;
+  background-size: 0% 1px;
+  transition:
+    color var(--motion-hover) var(--ease-studio),
+    background-size var(--motion-hover) var(--ease-studio),
+    transform var(--motion-press) var(--ease-studio);
+}
+
+@media (hover: hover) {
+  .studio-underline:hover,
+  .studio-underline:focus-visible {
+    background-size: 100% 1px;
+  }
+}
+
+/* 07 Cross-Document Shared Element Transition (450ms diagram -> case study) */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-group(root) {
+  animation-duration: 240ms;
+  animation-timing-function: var(--ease-studio);
+}
+
+::view-transition-group(project-visual),
+::view-transition-old(project-visual),
+::view-transition-new(project-visual) {
+  animation-duration: var(--motion-shared);
+  animation-timing-function: var(--ease-studio);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .reveal-init,
-  .reveal-hero {
+  @view-transition {
+    navigation: none;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+  }
+  html[data-js-reveal] .reveal-init,
+  html[data-js-reveal] .reveal-hero {
     opacity: 1 !important;
     transform: none !important;
     transition: none !important;
@@ -311,7 +367,7 @@ html.has-custom-cursor textarea {
 html:has(.masthead) { scroll-padding-top:var(--header-height) }
 html:has(dialog[open]), body:has(dialog[open]) { overflow:hidden }
 html:has(.masthead) #about { scroll-margin-top: var(--space-3) }
-#terminal-active-line:focus-within {outline:1px solid var(--color-accent);outline-offset:2px}
+#terminal-active-line:focus-within {outline:3px solid var(--color-accent);outline-offset:3px}
 html:has(dialog[open]) #swiss-cursor {visibility:hidden}
 html.has-custom-cursor dialog * {cursor:revert !important}
 .skip-link {
@@ -401,3 +457,13 @@ svg [font-family^="Hanken"] {font-family:var(--font-sans)}
   }
 }
 
+
+/* Extend a dark section to the viewport without moving the page grid. */
+.studio-band {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 0 0 100vmax var(--ink);
+  clip-path: inset(0 -100vmax);
+  --accent-ink: #ff784d;
+  color-scheme: dark;
+}

@@ -78,9 +78,23 @@ import SoundToggle from './SoundToggle.astro';
 
     let selectedIndex = 0;
     let filteredCommands: CommandItem[] = [];
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     function navigateWithCurtain(targetPath: string) {
       (window as any).navigateWithCurtain(targetPath);
+    }
+
+    function jumpToSection(sectionId: string) {
+      if (window.location.pathname === "/" || window.location.pathname === "") {
+        closePalette(false);
+        const target = document.getElementById(sectionId);
+        if (target) {
+          target.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth" });
+          target.focus({ preventScroll: true });
+        }
+      } else {
+        navigateWithCurtain("/#" + sectionId);
+      }
     }
 
     // Static registry of all commands and actions
@@ -139,14 +153,7 @@ import SoundToggle from './SoundToggle.astro';
         category: "NAVIGATION",
         shortcut: "G E",
         icon: "↓",
-        action: () => {
-          if (window.location.pathname === "/" || window.location.pathname === "") {
-            closePalette();
-            document.getElementById("experience")?.scrollIntoView({ behavior: "smooth" });
-          } else {
-            navigateWithCurtain("/#experience");
-          }
-        },
+        action: () => jumpToSection("experience"),
         keywords: "experience education track university of indonesia fasilkom ui",
       },
       {
@@ -155,14 +162,7 @@ import SoundToggle from './SoundToggle.astro';
         category: "NAVIGATION",
         shortcut: "G L",
         icon: "↓",
-        action: () => {
-          if (window.location.pathname === "/" || window.location.pathname === "") {
-            closePalette();
-            document.getElementById("principles")?.scrollIntoView({ behavior: "smooth" });
-          } else {
-            navigateWithCurtain("/#principles");
-          }
-        },
+        action: () => jumpToSection("principles"),
         keywords: "principles philosophy architecture defensive invariants zero data leakage",
       },
       {
@@ -171,14 +171,7 @@ import SoundToggle from './SoundToggle.astro';
         category: "NAVIGATION",
         shortcut: "G S",
         icon: "↓",
-        action: () => {
-          if (window.location.pathname === "/" || window.location.pathname === "") {
-            closePalette();
-            document.getElementById("skills")?.scrollIntoView({ behavior: "smooth" });
-          } else {
-            navigateWithCurtain("/#skills");
-          }
-        },
+        action: () => jumpToSection("skills"),
         keywords: "skills tech stack python pytorch scikit-learn mlflow fastapi django sqlite postgresql react docker",
       },
       {
@@ -187,14 +180,7 @@ import SoundToggle from './SoundToggle.astro';
         category: "NAVIGATION",
         shortcut: "G C",
         icon: "↓",
-        action: () => {
-          if (window.location.pathname === "/" || window.location.pathname === "") {
-            closePalette();
-            document.getElementById("contacts")?.scrollIntoView({ behavior: "smooth" });
-          } else {
-            navigateWithCurtain("/#contacts");
-          }
-        },
+        action: () => jumpToSection("contacts"),
         keywords: "contact say hello email linkedin github",
       },
 
@@ -445,7 +431,8 @@ import SoundToggle from './SoundToggle.astro';
     function executeCommand(idx: number) {
       const item = filteredCommands[idx];
       if (!item) return;
-      closePalette();
+      const keepsCustomFocus = ["nav-lab", "nav-track", "nav-principles", "nav-skills", "nav-contacts", "act-terminal"].includes(item.id);
+      closePalette(!keepsCustomFocus);
       item.action();
     }
 
@@ -453,7 +440,9 @@ import SoundToggle from './SoundToggle.astro';
     let closeTimeout: ReturnType<typeof setTimeout> | null = null;
 
     function openPalette() {
-      returnFocus = document.activeElement as HTMLElement;
+      if (!dialog.classList.contains("is-open")) {
+        returnFocus = document.activeElement as HTMLElement;
+      }
       if (closeTimeout) {
         clearTimeout(closeTimeout);
         closeTimeout = null;
@@ -468,19 +457,25 @@ import SoundToggle from './SoundToggle.astro';
       renderResults("");
     }
 
-    function closePalette() {
+    function closePalette(restoreFocus = true) {
       if (!dialog.classList.contains("flex") || dialog.classList.contains("is-closing")) return;
       dialog.classList.remove("is-open");
-      dialog.classList.add("is-closing");
       document.body.style.overflow = "";
-      returnFocus?.focus({ preventScroll: true });
+      if (restoreFocus) returnFocus?.focus({ preventScroll: true });
 
       if (closeTimeout) clearTimeout(closeTimeout);
+      if (reducedMotion.matches) {
+        dialog.classList.remove("flex", "is-closing");
+        dialog.classList.add("hidden");
+        closeTimeout = null;
+        return;
+      }
+      dialog.classList.add("is-closing");
       closeTimeout = setTimeout(() => {
         dialog.classList.remove("flex", "is-closing");
         dialog.classList.add("hidden");
         closeTimeout = null;
-      }, 200);
+      }, 320);
     }
 
     // Input live filter
@@ -491,7 +486,8 @@ import SoundToggle from './SoundToggle.astro';
 
     // Keyboard navigation
     window.addEventListener("keydown", (e) => {
-      if (dialog.classList.contains("hidden") && (document.querySelector('dialog[open], #project-spec-dialog:not(.hidden), #terminal-drawer.is-open') ||
+      const isClosedOrClosing = dialog.classList.contains("hidden") || dialog.classList.contains("is-closing");
+      if (isClosedOrClosing && (document.querySelector('dialog[open], #project-spec-dialog:not(.hidden), #terminal-drawer.is-open') ||
           (e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]')))) return;
       if (e.key === 'Tab' && dialog.classList.contains('is-open')) {
         e.preventDefault();
@@ -502,7 +498,7 @@ import SoundToggle from './SoundToggle.astro';
       // Toggle palette: Ctrl+K or Cmd+K
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        if (dialog.classList.contains("hidden")) {
+        if (isClosedOrClosing) {
           openPalette();
         } else {
           closePalette();
@@ -624,19 +620,19 @@ import SoundToggle from './SoundToggle.astro';
   }
 
   #swiss-command-dialog.is-open {
-    animation: cmdBackdropFadeIn 0.25s ease-out forwards;
+    animation: cmdBackdropFadeIn var(--motion-expand) var(--ease-studio) forwards;
   }
 
   #swiss-command-dialog.is-open #swiss-command-container {
-    animation: cmdModalEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation: cmdModalEnter var(--motion-expand) var(--ease-studio) forwards;
   }
 
   #swiss-command-dialog.is-closing {
-    animation: cmdBackdropFadeOut 0.2s ease-in forwards;
+    animation: cmdBackdropFadeOut var(--motion-expand) var(--ease-studio) forwards;
   }
 
   #swiss-command-dialog.is-closing #swiss-command-container {
-    animation: cmdModalExit 0.2s cubic-bezier(0.4, 0, 1, 1) forwards;
+    animation: cmdModalExit var(--motion-expand) var(--ease-studio) forwards;
   }
 
   @media (prefers-reduced-motion: reduce) {

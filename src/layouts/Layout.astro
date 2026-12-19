@@ -89,6 +89,12 @@ const ogImageURL = new URL(ogImage, Astro.site).toString();
 
     <link rel="preload" href="/fonts/FKGrotesk-Regular.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/FKGroteskMono-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- Progressive reveal flag: only hides .reveal-init when JS is active and motion is allowed -->
+    <script is:inline>
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.documentElement.dataset.jsReveal = "";
+      }
+    </script>
     <!-- Global Overlay State Engine: Detects active modals/drawers to prevent ESC key collisions -->
     <script is:inline>
       window.isAnyOverlayOpen = function() {
@@ -139,15 +145,33 @@ const ogImageURL = new URL(ogImage, Astro.site).toString();
 
     <slot />
 
-    <!-- Daniele Buser Scroll-Triggered Reveal Engine -->
+    <!-- One-time 12px Section Reveal Engine (560ms, natural scroll, reduced-motion immediate) -->
     <script>
       function setupScrollReveals() {
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-          document.querySelectorAll(".reveal-init, .reveal-hero").forEach((el) => {
-            el.classList.add("is-revealed");
-          });
+        const targets = Array.from(document.querySelectorAll<HTMLElement>(".reveal-init, .reveal-hero"));
+        if (!targets.length) return;
+
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+        const revealAll = () => {
+          targets.forEach((el) => el.classList.add("is-revealed"));
+        };
+
+        if (reduced.matches) {
+          delete document.documentElement.dataset.jsReveal;
+          revealAll();
           return;
         }
+
+        const revealVisible = () => {
+          const thresholdY = window.innerHeight * 0.96;
+          targets.forEach((el) => {
+            if (el.classList.contains("is-revealed")) return;
+            const rect = el.getBoundingClientRect();
+            if (rect.top <= thresholdY) {
+              el.classList.add("is-revealed");
+            }
+          });
+        };
 
         const revealObserver = new IntersectionObserver(
           (entries, observer) => {
@@ -160,19 +184,31 @@ const ogImageURL = new URL(ogImage, Astro.site).toString();
           },
           {
             threshold: 0.01,
-            rootMargin: "0px 0px -40px 0px",
+            rootMargin: "0px 0px -32px 0px",
           }
         );
 
-        document.querySelectorAll(".reveal-init, .reveal-hero").forEach((el) => {
-          revealObserver.observe(el);
+        revealVisible();
+        targets.forEach((el) => {
+          if (!el.classList.contains("is-revealed")) {
+            revealObserver.observe(el);
+          }
         });
 
-        // Trigger immediate smooth reveal for hero elements when curtain lifts
         window.addEventListener("swiss:page-unveiled", () => {
           document.querySelectorAll(".reveal-hero").forEach((el) => {
             el.classList.add("is-revealed");
           });
+          revealVisible();
+        });
+
+        window.addEventListener("hashchange", revealVisible);
+        window.addEventListener("pageshow", revealVisible);
+        reduced.addEventListener("change", () => {
+          if (reduced.matches) {
+            delete document.documentElement.dataset.jsReveal;
+            revealAll();
+          }
         });
       }
 

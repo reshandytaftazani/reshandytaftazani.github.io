@@ -5,18 +5,18 @@ import { countLabel, getProjects, projectCounts } from '../utils/projects';
 const { systems, concepts } = projectCounts(await getProjects());
 ---
 
-<section id="about" aria-labelledby="projects-title">
+<section class="enter studio-band" id="about" aria-labelledby="projects-title">
   <div>
-    <p class="eyebrow">Machine Learning &amp; Systems</p>
-    <h1 id="projects-title">Reshandy<br /> Taftazani<span aria-hidden="true">.</span></h1>
+    <p class="eyebrow">Machine Learning &nbsp;/&nbsp; Systems</p>
+    <h1 id="projects-title"><span class="line">Reshandy</span><br /> <span class="line">Taftazani<span aria-hidden="true">.</span></span></h1>
     <p class="bio">
-      I study computer science at <a href="https://cs.ui.ac.id/" target="_blank" rel="noopener noreferrer">Universitas Indonesia</a>.
       I build tools to compare ML models and keep data reliable.
+      I study computer science at <a href="https://cs.ui.ac.id/" target="_blank" rel="noopener noreferrer">Universitas Indonesia</a>.
     </p>
     <div class="actions">
-      <a href="#projects" aria-describedby="work-count">View Projects <span aria-hidden="true">↓</span></a>
+      <a href="#projects" aria-describedby="work-count">View projects <span aria-hidden="true">↓</span></a>
       <span id="work-count" class="sr-only">{countLabel(systems, 'SYSTEM')} + {countLabel(concepts, 'CONCEPT')}</span>
-      <a href="/resume">Résumé <span aria-hidden="true">↗</span></a>
+      <a href="/resume">Résumé <span aria-hidden="true">→</span></a>
     </div>
   </div>
   <SurfaceGraph />
@@ -24,17 +24,14 @@ const { systems, concepts } = projectCounts(await getProjects());
 
 <style>
   #about {
-    --space: clamp(3.125rem, 5vw, 5rem);
+    --space: clamp(3rem, 5.5vw, 5rem);
     position: relative;
     display: grid;
     grid-template-columns: 51% 49%;
     align-items: center;
     padding-block: calc(var(--header-height) + var(--space)) var(--space);
-    background: var(--paper);
-    color: var(--ink);
-    border-bottom: 1px solid var(--ink);
+
   }
-  #about + :global(#projects) { padding-top: clamp(1rem, 2vw, 2rem) }
   .eyebrow {
     display: flex;
     align-items: center;
@@ -44,38 +41,130 @@ const { systems, concepts } = projectCounts(await getProjects());
   }
   .eyebrow::before { content: ""; width: 9px; height: 9px; background: var(--color-accent) }
   h1 {
-    font: 400 clamp(4.375rem, 8vw, 7.375rem)/.93 var(--font-sans);
+    font: 400 clamp(4.375rem, 7.5vw, 7.375rem)/1.02 var(--font-sans);
     letter-spacing: -.078em;
     margin: 1.625rem 0 1.625rem -.045em;
   }
-  h1 span { color: var(--color-accent) }
+  h1 [aria-hidden] { color: var(--color-accent) }
   .bio {
     font-size: clamp(1.0625rem, 1.36vw, 1.3125rem);
-    max-width: min(39ch, 94%);
+    max-width: min(46ch, 94%);
     line-height: 1.5;
-    color: var(--muted);
+    color: inherit;
   }
-  a { transition: color var(--motion-fast), background-color var(--motion-fast) }
+  a {
+    transition:
+      color var(--motion-hover) var(--ease-studio),
+      background-color var(--motion-hover) var(--ease-studio),
+      background-size var(--motion-hover) var(--ease-studio),
+      transform var(--motion-press) var(--ease-studio);
+  }
   a:hover { color: var(--accent-ink) }
-  .bio a:hover { text-decoration: underline }
+  .bio a {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    background-size: 0% 1px;
+    padding-bottom: 1px;
+  }
+  .bio a:hover, .bio a:focus-visible { background-size: 100% 1px }
   .actions { display: flex; align-items: center; gap: 1.5rem; margin-top: 2rem }
   .actions a { display: inline-flex; align-items: center; gap: .25rem; min-height: 44px }
+  .actions a:last-child {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-position: 0 calc(50% + .72em);
+    background-repeat: no-repeat;
+    background-size: 0% 1px;
+  }
+  .actions a:last-child:hover, .actions a:last-child:focus-visible { background-size: 100% 1px }
   .actions a:first-child {
-    min-height: 3.25rem;
-    padding-inline: 1.375rem;
+    min-height: 3rem;
+    padding-inline: 1rem;
     gap: 1.25rem;
-    background: var(--ink);
-    color: var(--paper);
+    background: var(--paper);
+    color: var(--ink);
     border-radius: 5px;
     font-weight: 500;
   }
   .actions a:first-child:hover { background: var(--color-accent); color: var(--ink) }
   @media (max-width: 46.25rem) {
-    #about { display: block; --space: 1.5rem; padding-bottom: .5rem }
+    #about { display: block; --space: 1.875rem; padding-bottom: .5rem }
     .eyebrow { font-size: .6875rem }
     h1 { font-size: min(17vw, 5.3125rem); margin-block: .875rem }
-    .bio { max-width: 40ch; line-height: 1.4 }
+    .bio { font-size:1rem;max-width: 32ch; line-height: 1.4 }
     .actions { margin-top: 1rem }
     .actions a:first-child { min-height: 46px; padding-inline: 1rem; gap: .875rem }
   }
+  @media (prefers-reduced-motion:no-preference) {
+    /* Standard return-to-home entrance (~560ms) */
+    #about.enter > div > *, #about.enter :global([data-surface]) {
+      animation: arrive 480ms var(--ease-studio) var(--arrival-delay, 0ms) backwards;
+    }
+    #about.enter .bio {--arrival-delay:80ms}
+    #about.enter .actions {--arrival-delay:140ms}
+    #about.enter :global([data-surface]) {--arrival-delay:180ms}
+
+    /* 07 Hero Storyboard (900ms total): Grid (0-280) -> Rise (120-740) -> Settle (540-900) */
+    :global([data-home-intro]) #about.enter .eyebrow {
+      animation: arrive 280ms var(--ease-studio) 60ms backwards;
+    }
+    :global([data-home-intro]) #about.enter h1,
+    :global([data-home-intro]) #about.enter :global([data-surface]) { animation: none }
+    :global([data-home-intro]) .line {
+      display: inline-block;
+      animation: reveal-name 500ms var(--ease-studio) 120ms backwards;
+    }
+    :global([data-home-intro]) .line:last-child { animation-delay: 210ms }
+    :global([data-home-intro]) #about.enter .bio {
+      animation: arrive 420ms var(--ease-studio) 320ms backwards;
+    }
+    :global([data-home-intro]) #about.enter .actions {
+      animation: arrive 420ms var(--ease-studio) 400ms backwards;
+    }
+    #about.enter .actions:focus-within, #about.enter .bio:focus-within { opacity: 1 !important }
+    .actions a:active { transform: scale(.98) }
+    .actions span { display: inline-block; transition: transform var(--motion-hover) var(--ease-studio) }
+    .actions a:first-child:hover span { transform: translateY(3px) }
+    .actions a:last-child:hover span { transform: translateX(3px) }
+  }
+  @keyframes reveal-name {
+    from { clip-path: inset(105% -10% -5%); transform: translateY(.24em) }
+    to { clip-path: inset(-12% -10% -12%); transform: none }
+  }
+  @keyframes arrive {
+    from {opacity:0;transform:translateY(12px)}
+    to {opacity:1;transform:none}
+  }
 </style>
+<script>
+  const hero = document.getElementById('about')!;
+  const surface = hero.querySelector<HTMLElement>('[data-surface]');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let rafId = 0;
+
+  // Gentle scroll-linked settle on the hero surface graph (natural scroll, no hijacking).
+  function syncHeroSettle() {
+    rafId = 0;
+    if (!surface || reduced.matches) {
+      surface?.style.removeProperty('--hero-scroll');
+      return;
+    }
+    const rect = hero.getBoundingClientRect();
+    const progress = Math.max(0, Math.min(1, -rect.top / Math.max(1, rect.height)));
+    surface.style.setProperty('--hero-scroll', progress.toFixed(3));
+  }
+  function scheduleSettle() {
+    if (!rafId) rafId = requestAnimationFrame(syncHeroSettle);
+  }
+  window.addEventListener('scroll', scheduleSettle, { passive: true });
+  window.addEventListener('resize', scheduleSettle, { passive: true });
+  reduced.addEventListener('change', syncHeroSettle);
+  syncHeroSettle();
+
+  // Restore the entrance on history navigation without disturbing a saved scroll position.
+  window.addEventListener('pagehide', () => hero.classList.remove('enter'));
+  window.addEventListener('pageshow', event => {
+    if (event.persisted && window.scrollY < 2) hero.classList.add('enter');
+    syncHeroSettle();
+  });
+</script>

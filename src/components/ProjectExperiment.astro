@@ -1,0 +1,880 @@
+---
+import type { ProjectSpec } from '../utils/projects';
+import { twoDigits } from '../utils/projects';
+
+interface Props {
+  project: ProjectSpec;
+  sharedHero?: boolean;
+}
+
+const { project: p, sharedHero = false } = Astro.props;
+---
+
+<div
+  class:list={['studio-exp', { 'is-hero': sharedHero }]}
+  data-exp-root={p.id}
+  data-shared-visual={p.id}
+  style={sharedHero ? 'view-transition-name: project-visual' : undefined}
+>
+  <div class="exp-head">
+    <div class="exp-id">
+      <span class="exp-dot" aria-hidden="true"></span>
+      <span>{twoDigits(p.order)}</span>
+      <strong>{p.id === 'modelarena' ? '/   Shared folds' : p.title}</strong>
+    </div>
+    <span class="exp-badge">
+      {p.id === 'modelarena' && 'CPU'}
+      {p.id === 'threadcap' && 'Real screenshot + simulated check'}
+      {p.id === 'finance-tracker' && 'Sample data · Integer IDR'}
+      {p.id === 'savebite' && 'Real screenshot + example flow'}
+      {p.id !== 'modelarena' && p.id !== 'threadcap' && p.id !== 'finance-tracker' && p.id !== 'savebite' && 'Design proposal · Illustrative'}
+    </span>
+  </div>
+
+  {p.id === 'modelarena' && (
+    <div class="exp-body" data-exp-kind="modelarena">
+      <div class="ma-matrix" role="img" aria-label="Five-fold cross-validation matrix with fixed split seed 42">
+        <div class="ma-legend">
+          <span><i class="swatch test"></i> Test</span>
+          <span><i class="swatch train"></i> Train</span>
+          <span class="ma-lock">Seed 42</span>
+        </div>
+        {[1, 2, 3, 4, 5].map((row) => (
+          <div class:list={['ma-row', { 'is-focus': row === 1 }]} data-ma-row={String(row)}>
+            <span class="ma-row-label">0{row}</span>
+            <div class="ma-cells">
+              {[1, 2, 3, 4, 5].map((col) => (
+                <span class:list={['ma-cell', { 'is-test': row === col }]}></span>
+              ))}
+            </div>
+            <span class="ma-row-meta">{row === 1 ? 'TEST' : '20/80'}</span>
+          </div>
+        ))}
+      </div>
+
+      <details class="fold-controls" open={sharedHero}>
+        <summary>Explore folds and seeds</summary>
+      <div class="exp-toolbar">
+        <div class="exp-group" role="group" aria-label="Select held-out fold">
+          <span class="exp-label">Holdout fold</span>
+          {[1, 2, 3, 4, 5].map((fold) => (
+            <button
+              type="button"
+              class="exp-btn"
+              data-ma-fold={String(fold)}
+              aria-pressed={fold === 1 ? 'true' : 'false'}
+            >
+              F0{fold}
+            </button>
+          ))}
+        </div>
+        <div class="exp-group" role="group" aria-label="Select model seed">
+          <span class="exp-label">Model seed</span>
+          {[42, 43, 44].map((seed) => (
+            <button
+              type="button"
+              class="exp-btn"
+              data-ma-seed={String(seed)}
+              aria-pressed={seed === 42 ? 'true' : 'false'}
+            >
+              {seed}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="exp-readout">
+        <output aria-live="polite" data-exp-output>
+          Fold F01 held out · Split seed 42 fixed · Model seed 42 active · Comparator tol: abs 1e-6 / rel 1e-5
+        </output>
+        <p class="exp-note">
+          Matches ModelArena replay checks on small synthetic fixtures (Windows CPU). Holdout scoring &amp; gates G3/G4 pending.
+        </p>
+      </div>
+      </details>
+    </div>
+  )}
+
+  {p.id === 'threadcap' && (
+    <div class="exp-body has-media" data-exp-kind="threadcap">
+      {p.screenshot && (
+        <div class="exp-media">
+          <img
+            src={'/projects/images/' + p.screenshot.file}
+            alt={p.screenshot.caption}
+            width={p.screenshot.width}
+            height={p.screenshot.height}
+            loading={sharedHero ? 'eager' : 'lazy'}
+            decoding="async"
+          />
+        </div>
+      )}
+      <div class="exp-panel">
+        <div class="exp-label">Stale question guard · opencode_questions.rs</div>
+        <div class="exp-group wrap" role="group" aria-label="Simulate OpenCode question state">
+          <button type="button" class="exp-btn" data-tc-state="connected" aria-pressed="true">Connected · Waiting</button>
+          <button type="button" class="exp-btn" data-tc-state="archived" aria-pressed="false">Archived session</button>
+          <button type="button" class="exp-btn" data-tc-state="closed" aria-pressed="false">Closed terminal</button>
+        </div>
+
+        <ol class="exp-steps" aria-label="Validation pipeline">
+          <li data-tc-step="1" class="is-ok"><span>01</span>Fresh snapshot</li>
+          <li data-tc-step="2" class="is-ok"><span>02</span>Session active</li>
+          <li data-tc-step="3" class="is-ok"><span>03</span>Request ID match</li>
+          <li data-tc-step="4" class="is-ok"><span>04</span>Forward answer</li>
+        </ol>
+
+        <div class="exp-readout">
+          <output aria-live="polite" data-exp-output>
+            FORWARDED · Connected OpenCode session matched fresh snapshot &amp; request ID.
+          </output>
+          <p class="exp-note">
+            Real Windows overlay screenshot above. Guard checks illustrate simulated session states from src-tauri/src/opencode_questions.rs.
+          </p>
+        </div>
+      </div>
+    </div>
+  )}
+
+  {p.id === 'finance-tracker' && (
+    <div class="exp-body" data-exp-kind="finance-tracker">
+      <div class="exp-toolbar">
+        <div class="exp-group wrap" role="group" aria-label="Test transaction query filters">
+          <span class="exp-label">API query</span>
+          <button type="button" class="exp-btn" data-ft-mode="all" aria-pressed="true">Owner A · All</button>
+          <button type="button" class="exp-btn" data-ft-mode="cap" aria-pressed="false">Max Rp 200.000</button>
+          <button type="button" class="exp-btn" data-ft-mode="invalid" aria-pressed="false">min &gt; max</button>
+          <button type="button" class="exp-btn" data-ft-mode="other" aria-pressed="false">Other owner_id</button>
+        </div>
+      </div>
+
+      <div class="ft-ledger">
+        <div class="ft-summary">
+          <div>
+            <span class="exp-label">Sample integer balance</span>
+            <strong data-ft-total>Rp 537.000</strong>
+          </div>
+          <div class="ft-status" data-ft-badge>200 OK · Integer IDR</div>
+        </div>
+        <div class="ft-meter" aria-hidden="true">
+          <div class="ft-meter-fill" data-ft-meter style="width: 62%"></div>
+        </div>
+        <ul class="ft-rows" data-ft-rows>
+          <li data-ft-amount="185000">
+            <span>Groceries · Pasar Minggu</span>
+            <code>−Rp 185.000</code>
+          </li>
+          <li data-ft-amount="42000">
+            <span>Commuter · KRL UI</span>
+            <code>−Rp 42.000</code>
+          </li>
+          <li data-ft-amount="310000">
+            <span>Textbooks · Semester</span>
+            <code>−Rp 310.000</code>
+          </li>
+        </ul>
+      </div>
+
+      <div class="exp-readout">
+        <output aria-live="polite" data-exp-output>
+          3 integer-rupiah rows matched for Owner A · Zero floating-point drift.
+        </output>
+        <p class="exp-note">
+          Sample transactions only. Demonstrates whole-rupiah storage and owner-scoped filters in backend/app/api/transactions.py.
+        </p>
+      </div>
+    </div>
+  )}
+
+  {p.id === 'savebite' && (
+    <div class="exp-body has-media" data-exp-kind="savebite">
+      {p.screenshot && (
+        <div class="exp-media is-board">
+          <img
+            src={'/projects/images/' + p.screenshot.file}
+            alt={p.screenshot.caption}
+            width={p.screenshot.width}
+            height={p.screenshot.height}
+            loading={sharedHero ? 'eager' : 'lazy'}
+            decoding="async"
+          />
+        </div>
+      )}
+      <div class="exp-panel">
+        <div class="exp-label">Request board lifecycle · request_board/services.py</div>
+        <div class="exp-group wrap" role="group" aria-label="Inspect request board state">
+          <button type="button" class="exp-btn" data-sb-step="request" aria-pressed="true">01 Request</button>
+          <button type="button" class="exp-btn" data-sb-step="offers" aria-pressed="false">02 Offers</button>
+          <button type="button" class="exp-btn" data-sb-step="select" aria-pressed="false">03 Select</button>
+          <button type="button" class="exp-btn" data-sb-step="fulfilled" aria-pressed="false">04 Fulfilled</button>
+          <button type="button" class="exp-btn" data-sb-step="zero" aria-pressed="false">qty = 0</button>
+        </div>
+
+        <ol class="exp-steps" aria-label="Service workflow">
+          <li data-sb-node="1" class="is-ok"><span>01</span>Create (qty &gt; 0)</li>
+          <li data-sb-node="2"><span>02</span>Collect offers</li>
+          <li data-sb-node="3"><span>03</span>Choose helper</li>
+          <li data-sb-node="4"><span>04</span>Fulfilled</li>
+        </ol>
+
+        <div class="exp-readout">
+          <output aria-live="polite" data-exp-output>
+            OPEN · Request created with positive quantity check and owner idempotency digest.
+          </output>
+          <p class="exp-note">
+            Real SaveBite Request Board screenshot (UI PBP Module 4). Controls illustrate the service layer &amp; positive quantity constraint.
+          </p>
+        </div>
+      </div>
+    </div>
+  )}
+
+  {p.id !== 'modelarena' && p.id !== 'threadcap' && p.id !== 'finance-tracker' && p.id !== 'savebite' && (
+    <div class="exp-body" data-exp-kind="concept">
+      <div class="exp-toolbar">
+        <div class="exp-group wrap" role="group" aria-label="Compare timestamp availability">
+          <span class="exp-label">Timestamp check</span>
+          <button type="button" class="exp-btn" data-lg-state="valid" aria-pressed="true">Published before cutoff</button>
+          <button type="button" class="exp-btn" data-lg-state="leak" aria-pressed="false">Published after cutoff</button>
+        </div>
+      </div>
+      <div class="lg-bar" data-lg-bar>
+        <div class="lg-point is-recorded">Recorded t−2</div>
+        <div class="lg-point is-cutoff">Cutoff t0</div>
+        <div class="lg-point is-published" data-lg-pub>Published t−1</div>
+      </div>
+      <div class="exp-readout">
+        <output aria-live="polite" data-exp-output>
+          PASS · Feature availability precedes prediction cutoff t0.
+        </output>
+        <p class="exp-note">
+          Design proposal only. No implementation or benchmark measurements are presented here.
+        </p>
+      </div>
+    </div>
+  )}
+</div>
+
+<script>
+  import { playClick, playSuccess, playViolation } from '../utils/audio';
+
+  function initProjectExperiments() {
+    document.querySelectorAll<HTMLElement>('[data-exp-root]').forEach((root) => {
+      if (root.dataset.expBound === 'true') return;
+      root.dataset.expBound = 'true';
+
+      const kind = root.querySelector<HTMLElement>('[data-exp-kind]')?.dataset.expKind;
+      const out = root.querySelector<HTMLOutputElement>('[data-exp-output]');
+      if (!kind || !out) return;
+
+      if (kind === 'modelarena') {
+        let activeFold = 1;
+        let activeSeed = 42;
+        const foldBtns = root.querySelectorAll<HTMLButtonElement>('[data-ma-fold]');
+        const seedBtns = root.querySelectorAll<HTMLButtonElement>('[data-ma-seed]');
+        const rows = root.querySelectorAll<HTMLElement>('[data-ma-row]');
+
+        const sync = () => {
+          foldBtns.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.maFold) === activeFold)));
+          seedBtns.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.maSeed) === activeSeed)));
+          rows.forEach((row) => {
+            const isFocus = Number(row.dataset.maRow) === activeFold;
+            row.classList.toggle('is-focus', isFocus);
+            const meta = row.querySelector('.ma-row-meta');
+            if (meta) meta.textContent = isFocus ? 'TEST' : '20/80';
+          });
+          out.value = `Fold F0${activeFold} held out · Split seed 42 fixed · Model seed ${activeSeed} active · Comparator tol: abs 1e-6 / rel 1e-5`;
+        };
+
+        foldBtns.forEach((btn) =>
+          btn.addEventListener('click', () => {
+            activeFold = Number(btn.dataset.maFold);
+            sync();
+            playClick();
+          })
+        );
+        seedBtns.forEach((btn) =>
+          btn.addEventListener('click', () => {
+            activeSeed = Number(btn.dataset.maSeed);
+            sync();
+            playClick();
+          })
+        );
+        sync();
+      }
+
+      if (kind === 'threadcap') {
+        const btns = root.querySelectorAll<HTMLButtonElement>('[data-tc-state]');
+        const steps = root.querySelectorAll<HTMLElement>('[data-tc-step]');
+        const map: Record<string, { ok: number[]; fail: number[]; msg: string; fault: boolean }> = {
+          connected: {
+            ok: [1, 2, 3, 4],
+            fail: [],
+            msg: 'FORWARDED · Connected OpenCode session matched fresh snapshot & request ID.',
+            fault: false,
+          },
+          archived: {
+            ok: [1],
+            fail: [2, 4],
+            msg: 'REJECTED · Session is archived in fresh snapshot; answer blocked before forwarding.',
+            fault: true,
+          },
+          closed: {
+            ok: [1, 2],
+            fail: [3, 4],
+            msg: 'REJECTED · Stale request ID or closed terminal; answer not forwarded.',
+            fault: true,
+          },
+        };
+
+        btns.forEach((btn) =>
+          btn.addEventListener('click', () => {
+            const state = btn.dataset.tcState || 'connected';
+            const spec = map[state];
+            if (!spec) return;
+            btns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+            root.classList.toggle('is-fault', spec.fault);
+            steps.forEach((step) => {
+              const n = Number(step.dataset.tcStep);
+              step.classList.toggle('is-ok', spec.ok.includes(n));
+              step.classList.toggle('is-fail', spec.fail.includes(n));
+            });
+            out.value = spec.msg;
+            if (spec.fault) playViolation();
+            else playSuccess();
+          })
+        );
+      }
+
+      if (kind === 'finance-tracker') {
+        const btns = root.querySelectorAll<HTMLButtonElement>('[data-ft-mode]');
+        const items = root.querySelectorAll<HTMLElement>('[data-ft-amount]');
+        const totalEl = root.querySelector<HTMLElement>('[data-ft-total]');
+        const badgeEl = root.querySelector<HTMLElement>('[data-ft-badge]');
+        const meterEl = root.querySelector<HTMLElement>('[data-ft-meter]');
+
+        const formatIdr = (value: number) => 'Rp ' + value.toLocaleString('id-ID');
+
+        btns.forEach((btn) =>
+          btn.addEventListener('click', () => {
+            const mode = btn.dataset.ftMode || 'all';
+            btns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+            const fault = mode === 'invalid' || mode === 'other';
+            root.classList.toggle('is-fault', fault);
+
+            if (mode === 'invalid') {
+              items.forEach((li) => (li.hidden = true));
+              if (totalEl) totalEl.textContent = '—';
+              if (badgeEl) badgeEl.textContent = '422 ValidationError';
+              if (meterEl) meterEl.style.width = '0%';
+              out.value = '422 REJECTED · min_amount (300.000) exceeds max_amount (100.000).';
+              playViolation();
+              return;
+            }
+            if (mode === 'other') {
+              items.forEach((li) => (li.hidden = true));
+              if (totalEl) totalEl.textContent = 'Rp 0';
+              if (badgeEl) badgeEl.textContent = '404 Scoped out';
+              if (meterEl) meterEl.style.width = '0%';
+              out.value = '404 SCOPED OUT · Lookup filters by owner_id + transaction_id; cross-owner rows stay hidden.';
+              playViolation();
+              return;
+            }
+
+            let sum = 0;
+            let count = 0;
+            items.forEach((li) => {
+              const amount = Number(li.dataset.ftAmount || 0);
+              const show = mode === 'all' || amount <= 200000;
+              li.hidden = !show;
+              if (show) {
+                sum += amount;
+                count++;
+              }
+            });
+            if (totalEl) totalEl.textContent = formatIdr(sum);
+            if (badgeEl) badgeEl.textContent = mode === 'all' ? '200 OK · Integer IDR' : '200 OK · Filtered ≤ 200k';
+            if (meterEl) meterEl.style.width = mode === 'all' ? '62%' : '26%';
+            out.value = `${count} integer-rupiah row${count === 1 ? '' : 's'} matched (${formatIdr(sum)}) · Zero float drift.`;
+            playSuccess();
+          })
+        );
+      }
+
+      if (kind === 'savebite') {
+        const btns = root.querySelectorAll<HTMLButtonElement>('[data-sb-step]');
+        const nodes = root.querySelectorAll<HTMLElement>('[data-sb-node]');
+        const states: Record<string, { ok: number[]; fail: number[]; msg: string; fault: boolean }> = {
+          request: {
+            ok: [1],
+            fail: [],
+            msg: 'OPEN · Request created with positive quantity check and owner idempotency digest.',
+            fault: false,
+          },
+          offers: {
+            ok: [1, 2],
+            fail: [],
+            msg: 'OFFERS COLLECTED · Helper offers attached via request_board/services.py.',
+            fault: false,
+          },
+          select: {
+            ok: [1, 2, 3],
+            fail: [],
+            msg: 'HELPER SELECTED · Requester chose one helper offer; personalized cache invalidated.',
+            fault: false,
+          },
+          fulfilled: {
+            ok: [1, 2, 3, 4],
+            fail: [],
+            msg: 'FULFILLED · Ingredient rescue completed and board status updated.',
+            fault: false,
+          },
+          zero: {
+            ok: [],
+            fail: [1],
+            msg: 'DB CHECK REJECTED · Requested quantity must be strictly positive (qty > 0).',
+            fault: true,
+          },
+        };
+
+        btns.forEach((btn) =>
+          btn.addEventListener('click', () => {
+            const key = btn.dataset.sbStep || 'request';
+            const spec = states[key];
+            if (!spec) return;
+            btns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+            root.classList.toggle('is-fault', spec.fault);
+            nodes.forEach((node) => {
+              const n = Number(node.dataset.sbNode);
+              node.classList.toggle('is-ok', spec.ok.includes(n));
+              node.classList.toggle('is-fail', spec.fail.includes(n));
+            });
+            out.value = spec.msg;
+            if (spec.fault) playViolation();
+            else playSuccess();
+          })
+        );
+      }
+
+      if (kind === 'concept') {
+        const btns = root.querySelectorAll<HTMLButtonElement>('[data-lg-state]');
+        const pub = root.querySelector<HTMLElement>('[data-lg-pub]');
+        btns.forEach((btn) =>
+          btn.addEventListener('click', () => {
+            const leak = btn.dataset.lgState === 'leak';
+            btns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+            root.classList.toggle('is-fault', leak);
+            if (pub) {
+              pub.textContent = leak ? 'Published t+1 (after cutoff)' : 'Published t−1';
+              pub.classList.toggle('is-after', leak);
+            }
+            out.value = leak
+              ? 'LEAKAGE FLAGGED · Observation recorded before cutoff t0 but published afterward.'
+              : 'PASS · Feature availability precedes prediction cutoff t0.';
+            if (leak) playViolation();
+            else playSuccess();
+          })
+        );
+      }
+    });
+  }
+
+  initProjectExperiments();
+  document.addEventListener('astro:page-load', initProjectExperiments);
+</script>
+
+<style>
+  .studio-exp {
+    background: var(--color-card-dark);
+    color: var(--paper);
+    border: 1px solid var(--rule-dark);
+    border-radius: 6px;
+    padding: clamp(1rem, 2vw, 1.5rem);
+    display: grid;
+    gap: 1rem;
+    --exp-accent: var(--color-accent);
+    --exp-ok: #bcdfba;
+  }
+  .studio-exp.is-hero {
+    margin-block: 1.5rem 2rem;
+  }
+  .studio-exp.is-fault {
+    border-color: rgba(255, 82, 27, 0.55);
+  }
+  .exp-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid var(--rule-dark);
+  }
+  .exp-id {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    font: 0.75rem/1.3 var(--font-mono);
+    text-transform: uppercase;
+  }
+  .exp-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--color-accent);
+    flex-shrink: 0;
+  }
+  .exp-id strong {
+    font: 500 1.05rem/1.1 var(--font-sans);
+    letter-spacing: -0.03em;
+    text-transform: none;
+  }
+  .exp-badge,
+  .exp-label {
+    font: 0.6875rem/1.35 var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-neutral);
+  }
+  .exp-body {
+    display: grid;
+    gap: 1rem;
+  }
+  .exp-body.has-media {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .studio-exp:not(.is-hero) .exp-body.has-media {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .exp-media {
+    background: var(--ink);
+    border: 1px solid var(--rule-dark);
+    border-radius: 4px;
+    overflow: hidden;
+    aspect-ratio: 16 / 10;
+    display: grid;
+    place-items: center;
+  }
+  .exp-media.is-board {
+    background: #f0efdd;
+  }
+  .exp-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .exp-panel {
+    display: grid;
+    gap: 0.85rem;
+  }
+  .exp-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.25rem;
+  }
+  .exp-group {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+  }
+  .exp-btn {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 0.85rem;
+    border: 1px solid var(--rule-dark);
+    border-radius: 3px;
+    background: rgba(248, 247, 242, 0.04);
+    color: var(--color-neutral-200);
+    font: 0.75rem/1.2 var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    transition:
+      color var(--motion-hover) var(--ease-studio),
+      background-color var(--motion-hover) var(--ease-studio),
+      border-color var(--motion-hover) var(--ease-studio),
+      transform var(--motion-press) var(--ease-studio);
+  }
+  .exp-btn:hover {
+    border-color: var(--paper);
+    color: var(--paper);
+  }
+  .exp-btn[aria-pressed='true'] {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: var(--ink);
+    font-weight: 500;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .exp-btn:active {
+      transform: scale(0.98);
+    }
+  }
+
+  /* ModelArena 5-fold Matrix */
+  .ma-matrix {
+    background: var(--ink);
+    border: 1px solid var(--rule-dark);
+    border-radius: 4px;
+    padding: 0.9rem 1rem;
+    display: grid;
+    gap: 0.5rem;
+    font: 0.72rem/1.3 var(--font-mono);
+    text-transform: uppercase;
+  }
+  .ma-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding-bottom: 0.4rem;
+    color: var(--color-neutral-200);
+  }
+  .ma-lock {
+    margin-left: auto;
+    color: var(--color-accent);
+  }
+  .swatch {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 0.35rem;
+    vertical-align: -1px;
+  }
+  .swatch.test {
+    background: var(--color-accent);
+  }
+  .swatch.train {
+    background: #62625c;
+  }
+  .ma-row {
+    display: grid;
+    grid-template-columns: 2.5rem 1fr 3.5rem;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.3rem 0.45rem;
+    border-radius: 3px;
+    transition: background-color var(--motion-hover) var(--ease-studio);
+  }
+  .ma-row.is-focus {
+    background: rgba(255, 82, 27, 0.14);
+  }
+  .ma-row-label {
+    color: var(--color-neutral);
+  }
+  .ma-row.is-focus .ma-row-label,
+  .ma-row.is-focus .ma-row-meta {
+    color: var(--paper);
+  }
+  .ma-row-meta {
+    text-align: right;
+    color: var(--color-neutral);
+  }
+  .ma-cells {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+    height: 16px;
+  }
+  .ma-cell {
+    background: #575650;
+    border-radius: 1px;
+    transition: background-color var(--motion-hover) var(--ease-studio), opacity var(--motion-hover) var(--ease-studio);
+    opacity: 0.65;
+  }
+  .ma-row.is-focus .ma-cell {
+    opacity: 1;
+  }
+  .ma-cell.is-test {
+    background: var(--color-accent);
+  }
+
+  /* Threadcap & SaveBite Pipeline Steps */
+  .exp-steps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .exp-steps li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid var(--rule-dark);
+    border-radius: 3px;
+    background: var(--ink);
+    font: 0.75rem/1.3 var(--font-mono);
+    color: var(--color-neutral);
+    transition: border-color var(--motion-hover) var(--ease-studio), color var(--motion-hover) var(--ease-studio), background-color var(--motion-hover) var(--ease-studio);
+  }
+  .exp-steps li span {
+    color: var(--color-neutral);
+  }
+  .exp-steps li.is-ok {
+    border-color: rgba(188, 223, 186, 0.45);
+    color: var(--paper);
+  }
+  .exp-steps li.is-ok span {
+    color: var(--exp-ok);
+  }
+  .exp-steps li.is-fail {
+    border-color: var(--color-accent);
+    background: rgba(255, 82, 27, 0.14);
+    color: var(--paper);
+  }
+  .exp-steps li.is-fail span {
+    color: var(--color-accent);
+  }
+
+  /* Finance Tracker Integer Ledger */
+  .ft-ledger {
+    background: var(--ink);
+    border: 1px solid var(--rule-dark);
+    border-radius: 4px;
+    padding: 0.9rem 1rem;
+    display: grid;
+    gap: 0.75rem;
+  }
+  .ft-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .ft-summary strong {
+    display: block;
+    margin-top: 0.2rem;
+    font: 500 clamp(1.35rem, 2.5vw, 1.85rem)/1.05 var(--font-sans);
+    letter-spacing: -0.04em;
+  }
+  .ft-status {
+    font: 0.72rem/1.3 var(--font-mono);
+    text-transform: uppercase;
+    color: var(--exp-ok);
+  }
+  .is-fault .ft-status {
+    color: var(--color-accent);
+  }
+  .ft-meter {
+    height: 6px;
+    background: var(--rule-dark);
+    overflow: hidden;
+  }
+  .ft-meter-fill {
+    height: 100%;
+    background: var(--color-accent);
+    transition: width var(--motion-expand) var(--ease-studio);
+  }
+  .ft-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.45rem;
+  }
+  .ft-rows li:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-top: 0.45rem;
+    border-top: 1px solid rgba(248, 247, 242, 0.08);
+    font-size: 0.875rem;
+    color: var(--color-neutral-200);
+  }
+  .ft-rows code {
+    font: 0.78rem/1.3 var(--font-mono);
+    color: var(--paper);
+  }
+
+  /* LeakGuard Concept Bar */
+  .lg-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    padding: 0.85rem;
+    background: var(--ink);
+    border: 1px solid var(--rule-dark);
+    border-radius: 4px;
+    font: 0.75rem/1.3 var(--font-mono);
+  }
+  .lg-point {
+    padding: 0.4rem 0.65rem;
+    border: 1px solid var(--rule-dark);
+    border-radius: 3px;
+  }
+  .lg-point.is-cutoff {
+    border-color: var(--paper);
+    color: var(--paper);
+  }
+  .lg-point.is-published {
+    border-color: var(--exp-ok);
+    color: var(--exp-ok);
+  }
+  .lg-point.is-after {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+    order: 3;
+  }
+
+  /* Live Output & Transparency Note */
+  .exp-readout {
+    border-top: 1px solid var(--rule-dark);
+    padding-top: 0.75rem;
+    display: grid;
+    gap: 0.35rem;
+  }
+  .exp-readout output {
+    font: 0.8125rem/1.45 var(--font-mono);
+    color: var(--exp-ok);
+  }
+  .is-fault .exp-readout output {
+    color: #ff956d;
+  }
+  .exp-note {
+    font-size: 0.78rem;
+    line-height: 1.45;
+    color: var(--color-neutral);
+    max-width: 72ch;
+  }
+
+  @media (max-width: 56rem) {
+    .exp-body.has-media {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 36rem) {
+    .exp-steps {
+      grid-template-columns: 1fr;
+    }
+    .ma-lock {
+      margin-left: 0;
+    }
+  }
+  .fold-controls summary {cursor:pointer;display:flex;align-items:center;min-height:44px;font:.78rem var(--font-mono);color:var(--paper)}
+  .fold-controls summary::before {content:"+ ";white-space:pre}
+  .fold-controls[open] summary::before {content:"− "}
+  .fold-controls .exp-readout {margin-top:1rem}
+  .studio-exp:not(.is-hero) {min-width:0;background:var(--ink);border:none;border-radius:0}
+  [data-exp-root=modelarena]:not(.is-hero) {gap:.65rem;padding:clamp(1rem,2.2vw,2rem);padding-bottom:.25rem}
+  [data-exp-root=modelarena] .exp-dot,.ma-row-meta {display:none}
+  [data-exp-root=modelarena] .exp-id strong {font:inherit;letter-spacing:0;text-transform:uppercase}
+  [data-exp-root=modelarena] .exp-head {border:none;padding:0}
+  [data-exp-root=modelarena] .exp-badge {color:var(--color-accent)}
+  .ma-matrix {padding:0;gap:4px;border:0}
+  .ma-legend {order:1;margin-top:.65rem;text-transform:none}
+  .ma-lock {display:block;margin-left:auto;color:var(--paper);text-transform:uppercase}
+  .ma-row {grid-template-columns:1.5rem 1fr;padding:0}
+  .ma-cells {height:clamp(1.2rem,2.15vw,2rem)}
+  .ma-cell {opacity:1;border-radius:0}
+  .ma-row.is-focus {background:none}
+  .exp-body:has(.fold-controls[open]) .ma-row.is-focus {outline:1px solid var(--paper)}
+  [data-exp-kind=modelarena] {gap:0}
+</style>

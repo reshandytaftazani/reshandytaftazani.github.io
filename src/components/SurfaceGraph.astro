@@ -14,14 +14,21 @@ surfaceRows(22)(0, .5, false, (back, front) => {
 ---
 
 <figure data-surface>
-  <div class="plot" role="img" aria-label="Synthetic mathematical surface. Orange marks higher elevations.">
+  <div class="plot" role="img" aria-label="Synthetic mathematical surface. Orange marks higher elevations. Hover or touch to inspect coordinates, drag to rotate, double-click to reset.">
     <svg viewBox="0 0 600 400" preserveAspectRatio="none" aria-hidden="true">
       {strips.map(({ path, wire }) => <g><path d={path} /><path d={wire} /></g>)}
     </svg>
     <canvas aria-hidden="true"></canvas>
+    <div class="probe-layer" data-probe-layer hidden aria-hidden="true">
+      <div class="probe-line-x" data-probe-x></div>
+      <div class="probe-line-y" data-probe-y></div>
+      <div class="probe-dot" data-probe-dot></div>
+      <div class="probe-tag" data-probe-tag></div>
+    </div>
+    <span class="sr-only" role="status" aria-live="polite" data-probe-sr></span>
   </div>
   <figcaption>
-    <span><span class="index">Fig. 01 / </span>Synthetic surface</span>
+    <span>Fig. 01 &nbsp; /</span>
     <div hidden>
       <select aria-label="Surface function">
         <option value="peaks">Peaks</option>
@@ -34,16 +41,78 @@ surfaceRows(22)(0, .5, false, (back, front) => {
 </figure>
 
 <style>
-  figure { min-width: 0 }
+  figure {
+    min-width: 0;
+    --hero-scroll: 0;
+    opacity: calc(1 - var(--hero-scroll) * 0.34);
+    transform: translateY(calc(var(--hero-scroll) * 10px));
+    transition: opacity var(--motion-hover) linear;
+  }
   .plot {
     position: relative;
-    aspect-ratio: 1.52;
-    background: radial-gradient(#d9d7ce .85px, transparent 1px) center / 16px 16px;
+    aspect-ratio: 1.62;
+    overflow: hidden;
   }
   svg, canvas { position: absolute; inset: 0; width: 100%; height: 100% }
-  svg { stroke: var(--ink); fill: var(--paper) }
-  canvas { touch-action: pan-y pinch-zoom; cursor: grab }
+  svg { stroke: var(--paper); fill: var(--ink) }
+  canvas { touch-action: pan-y pinch-zoom; cursor: crosshair }
   canvas:active { cursor: grabbing }
+
+  /* Real mathematical surface point probe (Frame 19) */
+  .probe-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .probe-line-x {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--color-accent);
+    opacity: 0.9;
+  }
+  .probe-line-y {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--color-accent);
+    opacity: 0.9;
+  }
+  .probe-dot {
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    margin: -4.5px 0 0 -4.5px;
+    background: var(--paper);
+    box-shadow: 0 0 0 1px var(--ink);
+  }
+  .probe-tag {
+    position: absolute;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--ink);
+    padding: 4px 9px;
+    font: 0.6875rem/1.3 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    box-shadow: 0 6px 18px rgb(0 0 0 / .35);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global([data-home-intro]) figcaption {
+      animation: show-caption 360ms var(--ease-studio) 540ms backwards;
+    }
+    figcaption:focus-within { opacity: 1 !important }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    figure { opacity: 1 !important; transform: none !important }
+  }
+  @keyframes show-caption { from { opacity: 0 } }
+  figcaption {border-top:1px solid var(--rule-dark)}
   figcaption, figcaption div:not([hidden]) {
     display: flex;
     align-items: center;
@@ -53,16 +122,27 @@ surfaceRows(22)(0, .5, false, (back, front) => {
     font: .75rem/1.25 var(--font-mono);
     text-transform: uppercase;
   }
-  button, select { min-height: 44px; cursor: pointer; text-transform: uppercase }
+  figcaption div:not([hidden]) {flex:1}
+  select {margin-right:auto;background:var(--ink)}
+  button, select {
+    min-height: 44px;
+    padding-inline: .25rem;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: color var(--motion-hover) var(--ease-studio), transform var(--motion-press) var(--ease-studio);
+  }
   button:hover, select:hover { color: var(--accent-ink) }
+  @media (prefers-reduced-motion: no-preference) {
+    button:active { transform: scale(.98) }
+  }
   [data-play] { min-width: 5ch }
   @media (max-width: 64rem) {
-    .index { display: none }
     figcaption, figcaption div:not([hidden]) { font-size: .6875rem; gap: .5rem }
   }
   @media (max-width: 46.25rem) {
     figure { margin: .875rem auto 0; max-width: 390px }
-    .plot { aspect-ratio: 2.45 }
+    .plot { aspect-ratio: 2.15 }
+    .probe-tag { font-size: 0.625rem; padding: 3px 7px }
   }
   @media (max-width: 23rem) {
     figcaption, figcaption div:not([hidden]) { font-size: .625rem; gap: .375rem }
@@ -71,7 +151,7 @@ surfaceRows(22)(0, .5, false, (back, front) => {
 </style>
 
 <script>
-  import { surfaceRows } from '../utils/surface';
+  import { formatSurfaceCoord, surfaceRows, type SurfaceProbeHit } from '../utils/surface';
 
   function mount(figure: HTMLElement, ctx: CanvasRenderingContext2D) {
     const canvas = ctx.canvas;
@@ -79,17 +159,45 @@ surfaceRows(22)(0, .5, false, (back, front) => {
     const play = figure.querySelector<HTMLButtonElement>('[data-play]')!;
     const rotate = figure.querySelector<HTMLButtonElement>('[data-rotate]')!;
     const mode = figure.querySelector('select')!;
+    const probeLayer = figure.querySelector<HTMLElement>('[data-probe-layer]')!;
+    const probeX = figure.querySelector<HTMLElement>('[data-probe-x]')!;
+    const probeY = figure.querySelector<HTMLElement>('[data-probe-y]')!;
+    const probeDot = figure.querySelector<HTMLElement>('[data-probe-dot]')!;
+    const probeTag = figure.querySelector<HTMLElement>('[data-probe-tag]')!;
+    const probeSr = figure.querySelector<HTMLElement>('[data-probe-sr]')!;
+
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const events = new AbortController();
     const options = { signal: events.signal };
     const style = getComputedStyle(figure);
-    const colors = [style.getPropertyValue('--ink'), style.getPropertyValue('--color-accent')];
-    ctx.fillStyle = style.getPropertyValue('--paper');
+    const colors = [style.getPropertyValue('--paper'), style.getPropertyValue('--color-accent')];
+    ctx.fillStyle = style.getPropertyValue('--ink');
     const paper = ctx.fillStyle;
 
-    let time = 0, angle = .5, tilt = 0, target = 0;
-    let visible = false, playing = !motion.matches, last = 0, frame = 0;
-    let pointer: number | null = null, start = 0, origin = 0;
+    // Frame 19 starts as a flat grid on first session visit. Raise the sampled surface over 900ms.
+    let intro = document.documentElement.hasAttribute('data-home-intro') && !motion.matches;
+    let time = 0;
+    let angle = 0.5;
+    let angleTarget: number | null = null;
+    let velocity = 0;
+    let tilt = 0;
+    let tiltTarget = 0;
+    let morph = mode.value === 'ripples' ? 1 : 0;
+    let morphTarget = morph;
+    let visible = false;
+    let playing = !motion.matches;
+    let last = 0;
+    let frame = 0;
+
+    let pointer: number | null = null;
+    let dragStartX = 0;
+    let dragLastX = 0;
+    let dragLastTime = 0;
+    let dragOriginAngle = 0;
+    let dragged = false;
+    let probePointer: { x: number; y: number } | null = null;
+    let touchProbeTimer = 0;
+    let lastSrAt = 0;
     let project: ReturnType<typeof surfaceRows> | undefined;
 
     function paint(back: Float32Array, front: Float32Array) {
@@ -106,14 +214,82 @@ surfaceRows(22)(0, .5, false, (back, front) => {
           if (i + 3 < back.length) ctx.lineTo(back[i + 3], back[i + 4]);
         }
         ctx.strokeStyle = colors[hot];
-        ctx.lineWidth = hot ? 1.4 : .85;
+        ctx.lineWidth = hot ? 1.1 : .72;
         ctx.stroke();
+      }
+    }
+
+    function renderProbe(hit: SurfaceProbeHit | null) {
+      if (!hit || !probePointer) {
+        probeLayer.hidden = true;
+        figure.removeAttribute('data-probe-active');
+        figure.removeAttribute('data-probe-coords');
+        return;
+      }
+      const xPct = (hit.sx / 600) * 100;
+      const yPct = (hit.sy / 400) * 100;
+      probeLayer.hidden = false;
+      probeX.style.left = xPct.toFixed(2) + '%';
+      probeY.style.top = yPct.toFixed(2) + '%';
+      probeDot.style.left = xPct.toFixed(2) + '%';
+      probeDot.style.top = yPct.toFixed(2) + '%';
+
+      const text = `X ${formatSurfaceCoord(hit.x)}  Y ${formatSurfaceCoord(hit.y)}  Z ${formatSurfaceCoord(hit.z)}`;
+      probeTag.textContent = text;
+
+      // Keep badge inside plot bounds on both desktop and narrow mobile viewports.
+      const cw = canvas.clientWidth || 600;
+      const ch = canvas.clientHeight || 400;
+      const px = (hit.sx / 600) * cw;
+      const py = (hit.sy / 400) * ch;
+      const tagW = probeTag.offsetWidth || 150;
+      const tagH = probeTag.offsetHeight || 26;
+      const margin = 10;
+
+      let left = px - tagW - 10;
+      if (left < margin) left = Math.min(cw - tagW - margin, px + 12);
+      left = Math.max(margin, left);
+
+      let top = py - tagH - 10;
+      if (top < margin) top = Math.min(ch - tagH - margin, py + 12);
+      top = Math.max(margin, top);
+
+      probeTag.style.left = left.toFixed(1) + 'px';
+      probeTag.style.top = top.toFixed(1) + 'px';
+
+      figure.dataset.probeActive = 'true';
+      figure.dataset.probeCoords = text;
+      const now = performance.now();
+      if (now - lastSrAt > 600) {
+        probeSr.textContent = `Surface point ${text}`;
+        lastSrAt = now;
       }
     }
 
     function draw() {
       ctx.clearRect(0, 0, 600, 400);
-      project?.(time, angle + tilt + .15 * Math.sin(time * .5), mode.value === 'ripples', paint);
+      const progress = intro ? Math.min(1, time / .9) : 1;
+      const elevation = progress * progress * (3 - 2 * progress);
+      const hit = project?.(
+        time,
+        angle + tilt + (playing ? .15 * Math.sin(time * .5) : 0),
+        morph,
+        paint,
+        elevation,
+        probePointer
+      ) ?? null;
+      renderProbe(hit);
+    }
+
+    function needsLoop() {
+      if (!visible || document.hidden) return false;
+      if (playing) return true;
+      if (motion.matches) return false;
+      return (
+        Math.abs(velocity) > 0.004 ||
+        Math.abs(morphTarget - morph) > 0.002 ||
+        (angleTarget !== null && Math.abs(angleTarget - angle) > 0.002)
+      );
     }
 
     function resize() {
@@ -125,62 +301,213 @@ surfaceRows(22)(0, .5, false, (back, front) => {
       canvas.height = height;
       ctx.setTransform(width / 600, 0, 0, height / 400, 0, 0);
       ctx.fillStyle = paper;
-      project = surfaceRows(canvas.clientWidth < 420 ? 43 : 64);
+      project = surfaceRows(canvas.clientWidth < 420 ? 32 : 44);
       draw();
       figure.querySelector('svg')?.remove();
       controls.removeAttribute('hidden');
     }
 
     function tick(now: number) {
-      if (now - last >= 32) {
+      frame = 0;
+      if (now - last >= 16) {
         const delta = last ? Math.min(80, now - last) / 1000 : 0;
         last = now;
-        time += delta;
-        tilt += (target - tilt) * (1 - Math.exp(-6 * delta));
+        if (playing) {
+          time += delta;
+          if (intro && time >= 0.9) intro = false;
+        }
+        tilt += (tiltTarget - tilt) * (1 - Math.exp(-6 * delta));
+
+        if (!motion.matches) {
+          if (Math.abs(morphTarget - morph) > 0.002) {
+            morph += (morphTarget - morph) * (1 - Math.exp(-10 * delta));
+            if (Math.abs(morphTarget - morph) <= 0.002) morph = morphTarget;
+          }
+          if (angleTarget !== null) {
+            const diff = angleTarget - angle;
+            angle += diff * (1 - Math.exp(-9 * delta));
+            if (Math.abs(diff) <= 0.002) {
+              angle = angleTarget;
+              angleTarget = null;
+            }
+          } else if (pointer === null && Math.abs(velocity) > 0.004) {
+            angle += velocity * delta;
+            velocity *= Math.exp(-4.8 * delta);
+            if (Math.abs(velocity) <= 0.004) velocity = 0;
+          }
+        } else {
+          morph = morphTarget;
+          if (angleTarget !== null) {
+            angle = angleTarget;
+            angleTarget = null;
+          }
+          velocity = 0;
+        }
+
         draw();
       }
-      frame = requestAnimationFrame(tick);
+      if (needsLoop()) frame = requestAnimationFrame(tick);
+      else last = 0;
     }
 
     function sync() {
       cancelAnimationFrame(frame);
+      frame = 0;
       last = 0;
       play.textContent = playing ? 'Pause' : 'Play';
-      if (playing && visible && !document.hidden) frame = requestAnimationFrame(tick);
+      if (needsLoop()) frame = requestAnimationFrame(tick);
     }
-    play.addEventListener('click', () => { playing = !playing; sync() }, options);
-    rotate.addEventListener('click', () => { angle += Math.PI / 4; draw() }, options);
-    mode.addEventListener('change', draw, options);
+
+    function toSurfaceCoords(e: PointerEvent) {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      return {
+        x: ((e.clientX - rect.left) / rect.width) * 600,
+        y: ((e.clientY - rect.top) / rect.height) * 400,
+      };
+    }
+
+    play.addEventListener('click', () => {
+      intro = false;
+      playing = !playing;
+      draw();
+      sync();
+    }, options);
+
+    rotate.addEventListener('click', () => {
+      velocity = 0;
+      if (motion.matches) {
+        angle += Math.PI / 4;
+        angleTarget = null;
+        draw();
+      } else {
+        angleTarget = (angleTarget ?? angle) + Math.PI / 4;
+        sync();
+      }
+    }, options);
+
+    mode.addEventListener('change', () => {
+      morphTarget = mode.value === 'ripples' ? 1 : 0;
+      if (motion.matches) {
+        morph = morphTarget;
+        draw();
+      } else {
+        sync();
+      }
+    }, options);
+
+    canvas.addEventListener('dblclick', () => {
+      velocity = 0;
+      tiltTarget = 0;
+      probePointer = null;
+      window.clearTimeout(touchProbeTimer);
+      if (motion.matches) {
+        angle = 0.5;
+        angleTarget = null;
+        draw();
+      } else {
+        angleTarget = 0.5;
+        sync();
+      }
+    }, options);
+
     canvas.addEventListener('pointerdown', e => {
       if (!e.isPrimary || e.button !== 0) return;
       pointer = e.pointerId;
-      start = e.clientX;
-      origin = angle;
+      dragStartX = e.clientX;
+      dragLastX = e.clientX;
+      dragLastTime = performance.now();
+      dragOriginAngle = angle;
+      dragged = false;
+      angleTarget = null;
+      velocity = 0;
       canvas.setPointerCapture(pointer);
-    }, options);
-    canvas.addEventListener('pointermove', e => {
-      if (pointer === e.pointerId) {
-        angle = origin + (e.clientX - start) * Math.PI / canvas.clientWidth;
+
+      const coords = toSurfaceCoords(e);
+      if (coords) {
+        probePointer = coords;
+        window.clearTimeout(touchProbeTimer);
         draw();
-      } else if (e.pointerType === 'mouse' && playing) {
-        target = .16 * (e.offsetX / canvas.clientWidth - .5);
       }
     }, options);
-    canvas.addEventListener('pointerleave', () => { target = 0 }, options);
+
+    canvas.addEventListener('pointermove', e => {
+      const coords = toSurfaceCoords(e);
+      if (pointer === e.pointerId) {
+        const dxTotal = e.clientX - dragStartX;
+        if (Math.abs(dxTotal) > 4) dragged = true;
+        const now = performance.now();
+        const dt = Math.max(8, now - dragLastTime) / 1000;
+        const dAngle = ((e.clientX - dragLastX) * Math.PI) / Math.max(1, canvas.clientWidth);
+        angle = dragOriginAngle + (dxTotal * Math.PI) / Math.max(1, canvas.clientWidth);
+        if (!motion.matches && dragged) {
+          velocity = Math.max(-6, Math.min(6, dAngle / dt));
+        }
+        dragLastX = e.clientX;
+        dragLastTime = now;
+        if (coords) probePointer = coords;
+        draw();
+      } else if (e.pointerType === 'mouse') {
+        if (coords) probePointer = coords;
+        if (playing && !motion.matches) {
+          tiltTarget = .16 * (e.offsetX / Math.max(1, canvas.clientWidth) - .5);
+        }
+        draw();
+      }
+    }, options);
+
+    canvas.addEventListener('pointerup', e => {
+      if (pointer !== e.pointerId) return;
+      pointer = null;
+      if (e.pointerType === 'touch') {
+        window.clearTimeout(touchProbeTimer);
+        touchProbeTimer = window.setTimeout(() => {
+          probePointer = null;
+          draw();
+        }, 4500);
+      }
+      if (!dragged) velocity = 0;
+      if (!motion.matches && Math.abs(velocity) > 0.05) sync();
+    }, options);
+
+    canvas.addEventListener('pointerleave', e => {
+      tiltTarget = 0;
+      if (e.pointerType === 'mouse' && pointer === null) {
+        probePointer = null;
+        draw();
+      }
+    }, options);
+
     canvas.addEventListener('lostpointercapture', e => {
-      if (pointer === e.pointerId) pointer = null;
+      if (pointer === e.pointerId) {
+        pointer = null;
+        if (!motion.matches && Math.abs(velocity) > 0.05) sync();
+      }
     }, options);
+
     motion.addEventListener('change', () => {
-      if (motion.matches) { playing = false; sync() }
+      if (motion.matches) {
+        intro = false;
+        playing = false;
+        velocity = 0;
+        angleTarget = null;
+        morph = morphTarget;
+        draw();
+        sync();
+      }
     }, options);
+
     document.addEventListener('visibilitychange', sync, options);
     const viewport = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
+      if (!visible) velocity = 0;
       sync();
     });
     const size = new ResizeObserver(resize);
+
     function dispose() {
       events.abort();
+      window.clearTimeout(touchProbeTimer);
       cancelAnimationFrame(frame);
       viewport.disconnect();
       size.disconnect();
