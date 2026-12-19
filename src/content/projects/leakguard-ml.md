@@ -27,11 +27,15 @@ A historical observation may only become available after a prediction is made.
 
 ## 2. System Architecture Blueprint
 
-The proposed checker would compare feature availability times with prediction cutoffs.
+A feature can describe an earlier event and still arrive too late for a prediction. The proposed checker would follow three steps.
+
+1. **Collect timestamps.** Keep the event time, publication time and prediction cutoff for each feature.
+2. **Compare availability.** Check whether the source published the feature by the cutoff. Flag missing publication times for review.
+3. **Report the decision.** Show the feature name, the cutoff and how late the value arrived.
 
 ## 3. Implementation Contracts & Verification
 
-A future test could include an observation recorded before the cutoff but published afterward.
+For a prediction at noon, a reading recorded at 10:00 and published at 11:00 would pass. Publishing the same reading at 13:00 would trigger a warning. The event time stays the same in both cases.
 
 ## 4. Key Engineering Takeaways
 

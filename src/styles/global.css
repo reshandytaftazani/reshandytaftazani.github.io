@@ -66,7 +66,7 @@
   --text-display-md: clamp(2.5rem, 1.5rem + 5vw, 7rem);
   --text-display-sm: clamp(1.875rem, 1.25rem + 2vw, 3.125rem);
   --text-section: clamp(1.125rem, 0.875rem + 1.15vw, 2.25rem);
-  --text-code: clamp(0.6875rem, 0.625rem + 0.35vw, 0.8125rem);
+  --text-code: clamp(.75rem, .7rem + .2vw, .875rem);
   --text-body-lg: 1.125rem;
   --text-body: 0.875rem;
   --text-caption: 0.75rem;
@@ -482,4 +482,24 @@ svg [font-family^="Hanken"] {font-family:var(--font-sans)}
   clip-path: inset(0 -100vmax);
   --accent-ink: #ff784d;
   color-scheme: dark;
+}
+
+#insp-schema-code { white-space:pre-wrap; overflow-wrap:anywhere }
+
+/* Shared typography and control spacing for the detailed simulators. */
+:is(.demo, #interactive-simulator) :is(.text-\[9px\], .text-\[9\.5px\], .text-\[10px\], .text-\[10\.5px\], .text-\[11px\]) {
+  font-size: .75rem;
+  line-height: 1.45;
+}
+:is(.demo, #interactive-simulator) .simulator-card {
+  background: var(--ink);
+  border-color: var(--rule-dark);
+  box-shadow: none;
+}
+:is(.demo, #interactive-simulator) :is(.text-neutral-500,.text-neutral-600) { color:#bab9b2 }
+@media (max-width:48rem) {
+  :is(.demo, #interactive-simulator) .simulator-card { padding:.75rem }
+  :is(.demo, #interactive-simulator) button { min-height:44px }
+  :is(.demo, #interactive-simulator) .flex:not(.h-full):not(.overflow-hidden) { flex-wrap:wrap }
+  :is(.demo, #interactive-simulator) .grid > * { min-width:0; overflow-wrap:anywhere }
 }

@@ -106,8 +106,21 @@ const equations = Array.from(note.body?.matchAll(/^\$\$(.+)\$\$$/gm) ?? [],match
   .prose-editorial :global(code) {font-size:.87em}
   .prose-editorial :global(pre),.prose-editorial :global(table),.prose-editorial :global(.formula) {display:block;max-width:100%;overflow:auto;margin-block:1.5rem;font-size:1rem}
   .prose-editorial :global(pre) {padding:1.2rem;background:var(--ink)!important;color:var(--paper);line-height:1.55}
-  .prose-editorial :global(.formula) {font-family:var(--font-mono);white-space:pre;padding:1rem 0;border-block:1px solid var(--rule)}
-  .prose-editorial :global(:is(td,th)) {padding:.65rem;min-width:10rem;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+  .prose-editorial :global(.code-tools) {scroll-margin-top:calc(var(--header-height) + 1rem);display:flex;flex-wrap:wrap;align-items:center;gap:.85rem;padding:0 1rem;margin-top:1.5rem;border-bottom:1px solid var(--rule-dark);background:var(--ink);color:var(--paper);font:.8125rem/1.3 var(--font-mono)}
+  .prose-editorial :global(.code-tools button:focus-visible) {outline:2px solid var(--color-accent);outline-offset:2px}
+  .prose-editorial :global(.code-tools span) {margin-right:auto}
+  .prose-editorial :global(.code-tools button) {min-height:44px;cursor:pointer}
+  .prose-editorial :global(.code-tools [aria-pressed=true]) {color:#ff936b;text-decoration:underline;text-underline-offset:.25em}
+  .prose-editorial :global(.code-tools + pre) {margin-top:0}
+  .prose-editorial :global(pre.original-lines code) {white-space:pre;overflow-wrap:normal}
+  .prose-editorial :global(pre code) {white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4}
+  .prose-editorial :global(.flow-figure) {scroll-margin-top:calc(var(--header-height) + 1rem);margin:1.75rem 0;padding:clamp(1rem,3vw,2rem);background:var(--ink);color:var(--paper)}
+  .prose-editorial :global(figcaption) {font:var(--text-code)/1.5 var(--font-mono);color:#ff936b;text-transform:uppercase;margin-bottom:.75rem}
+  .prose-editorial :global(.flow-figure dl div) {display:grid;grid-template-columns:30% 1fr;gap:.35rem 1rem;padding:.85rem 0;border-top:1px solid var(--rule-dark);font-size:1rem;line-height:1.5}
+  .prose-editorial :global(.flow-figure dt) {font-weight:500}
+  .prose-editorial :global(.flow-figure dd) {color:#deddd6}
+  .prose-editorial :global(.formula) {font-family:var(--font-mono);white-space:pre-wrap;padding:1rem 0;border-block:1px solid var(--rule)}
+  .prose-editorial :global(:is(td,th)) {padding:.65rem;min-width:0;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
   .prose-editorial :global(.math-annotation-btn) {font:500 .9em var(--font-mono);color:var(--accent-ink);text-decoration:underline dotted;text-underline-offset:.2em}
   .prose-editorial :global(.line span[style*="#6A737D" i]) {color:#bcbcb4!important}
   #interactive-simulator :global(:is(.text-neutral-500,.text-neutral-600)) {color:var(--color-neutral)}
@@ -128,6 +141,17 @@ const equations = Array.from(note.body?.matchAll(/^\$\$(.+)\$\$$/gm) ?? [],match
   dialog h2 {margin-top:.75rem}
   dialog code {display:block;background:var(--ink);color:var(--paper);padding:1rem;font-size:.9rem}
   dialog p {margin-top:1.25rem}
+  @media(max-width:48rem) {
+    .prose-editorial :global(.flow-figure dl div) {grid-template-columns:1fr}
+    .prose-editorial :global(pre),.prose-editorial :global(pre:has(.ann-badge)) {padding:1rem}
+    .prose-editorial :global(.ann-badge) {display:block;min-height:38px;margin:.5rem 0 .25rem}
+    .prose-editorial :global(table.enhanced) {display:block}
+    .prose-editorial :global(.enhanced thead) {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    .prose-editorial :global(.enhanced :is(tbody,tr)) {display:block}
+    .prose-editorial :global(.enhanced td) {display:grid;grid-template-columns:42% minmax(0,1fr);gap:.75rem;padding:.7rem 0;line-height:1.45}
+    .prose-editorial :global(.enhanced td:first-child) {display:block;border-top:1px solid var(--ink);font-size:1.125rem}
+    .prose-editorial :global(.enhanced td:not(:first-child)::before) {content:attr(data-column);color:var(--muted);font-size:.875rem}
+  }
   @media(max-width:60rem){
     .reader {display:block;padding-block:1.5rem}
     aside {position:static;max-height:none;margin-bottom:2.5rem}

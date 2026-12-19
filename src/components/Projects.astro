@@ -88,7 +88,6 @@ const groups = archive ? ['project', 'concept'] : ['project'];
               id={'project-trigger-' + id}
               aria-expanded="false"
               aria-controls={'project-panel-' + id}
-              data-cursor-label="VIEW"
             >
               <span class="num">{twoDigits(p.order)}</span>
               <span class="title">{p.title}</span>
@@ -560,7 +559,7 @@ const groups = archive ? ['project', 'concept'] : ['project'];
   p, .intro, .num, .status, .meta { color: var(--muted) }
   .intro, p { line-height: 1.5; text-wrap: pretty; max-width: 58ch }
   .intro { padding-right: 1rem }
-  .status { text-align: right; margin-right: 1.25rem; font-size: .6875rem }
+  .status { text-align: right; margin-right: 1.25rem; font-size: .75rem }
   .plus {
     display: grid;
     place-items: center;
@@ -608,7 +607,7 @@ const groups = archive ? ['project', 'concept'] : ['project'];
   .profile p { max-width: 28em; line-height: 1.48; color: var(--ink); font-size: clamp(1rem, 1.25vw, 1.25rem) }
   .profile-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin-top: 2rem }
   .stack-list { font: .75rem var(--font-mono); text-transform: uppercase; color: var(--muted) }
-  .mobile-counter { display: none; margin-left: auto; font: .6875rem var(--font-mono); color: var(--muted) }
+  .mobile-counter { display: none; margin-left: auto; font: .75rem var(--font-mono); color: var(--muted) }
   .visual-col { min-width: 0 }
 
   @media(min-width:60rem) {
@@ -733,7 +732,7 @@ const groups = archive ? ['project', 'concept'] : ['project'];
     .profile p { font-size: .95rem; color: var(--muted) }
     .stack-list { display: none }
     .mobile-counter { display: inline }
-    .filters { font-size: .6875rem; gap: .45rem }
+    .filters { font-size: .75rem; gap: .45rem }
     .filters label { gap: .35rem }
     .filters [data-current] { max-width: 6rem }
     #projects:has(#projects-grid) .filters { position: relative; min-height: 44px; padding-right: 1rem }

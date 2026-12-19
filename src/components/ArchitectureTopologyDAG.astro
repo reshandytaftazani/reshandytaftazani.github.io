@@ -24,7 +24,7 @@ const { projectId = 'modelarena' } = Astro.props;
           <span class="relative inline-flex rounded-full h-2 w-2 bg-[#00ff66]"></span>
         </span>
         <span class="font-mono text-xs font-bold text-white tracking-wider uppercase">
-          SYSTEM TOPOLOGY [CONCEPTUAL SIMULATION] // MICROSERVICE PIPELINE &amp; DATAFLOW DAG
+          Pipeline stages
         </span>
       </div>
       <span class="hidden md:inline-block font-mono text-[10px] text-neutral-500 border border-[#222] px-2 py-0.5 rounded-xs">
@@ -646,6 +646,7 @@ arrow_schema = pa.schema([
 
       // Update Tab Buttons UI
       tabBtns.forEach((btn, idx) => {
+        btn.setAttribute('aria-pressed', String(idx === index));
         if (idx === index) {
           btn.classList.add('border-[#ff4500]', 'bg-[#1a110d]');
           btn.classList.remove('border-[#222]', 'bg-[#121212]');
@@ -688,6 +689,15 @@ arrow_schema = pa.schema([
       btn.addEventListener('click', () => {
         const idx = parseInt(btn.getAttribute('data-node') || '0', 10);
         updateActiveNode(idx);
+        const viewport = canvasScaler?.parentElement;
+        const node = nodeGroups[idx]?.getBoundingClientRect();
+        if (viewport && node) {
+          const offset = node.left - viewport.getBoundingClientRect().left;
+          viewport.scrollBy({
+            left: offset + (node.width - viewport.clientWidth) / 2,
+            behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+          });
+        }
       });
     });
 

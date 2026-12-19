@@ -49,34 +49,15 @@ This direct dependency produces three severe architectural penalties:
 
 By inverting the dependency hierarchy, the **Domain Model (Feature Definitions & Transformation Algebra)** sits at the center, completely unaware of network sockets, serialization formats, or database protocols.
 
-```text
-+-------------------------------------------------------------------------+
-|                  HEXAGONAL FEATURE STORE ARCHITECTURE                   |
-+-------------------------------------------------------------------------+
-
-  [ Inbound Actors ]                         [ Core Domain ]
-  
-  +------------------+     (Inbound Port)    +----------------------------+
-  | FastAPI Endpoint | ---> [IFeatureReader] | FeatureRegistry            |
-  +------------------+                       | - Schema Contracts         |
-                                             | - Entity Resolution        |
-  +------------------+                       | - Transformation Algebra   |
-  | Airflow Pipeline | ---> [IFeatureWriter] |                            |
-  +------------------+                       +----------------------------+
-                                                           |
-                                                           | (Outbound Port)
-                                                           v
-                                             +----------------------------+
-                                             | IStorageAdapter (Protocol) |
-                                             +----------------------------+
-                                                /          |          \
-                                               /           |           \
-                                              v            v            v
-                                      +------------+ +-----------+ +------------+
-                                      | MemoryMock | | RedisKV   | | DuckDB     |
-                                      | (Unit Test)| | (Online)  | | (Offline)  |
-                                      +------------+ +-----------+ +------------+
-```
+<figure class="flow-figure">
+<figcaption>Feature store • ports and adapters</figcaption>
+<dl>
+<div><dt>Input ports</dt><dd>FastAPI reads through IFeatureReader. Airflow writes through IFeatureWriter.</dd></div>
+<div><dt>Core domain</dt><dd>FeatureRegistry handles schema contracts, entity resolution and transformations.</dd></div>
+<div><dt>Output port</dt><dd>IStorageAdapter defines the storage operations the core needs.</dd></div>
+<div><dt>Adapters</dt><dd>MemoryMock for tests, RedisKV for online reads and DuckDB for offline work.</dd></div>
+</dl>
+</figure>
 
 - **Domain Core:** Pure Python data classes and mathematical transformations. Zero I/O dependencies.
 - **Inbound Ports:** Interfaces defining how applications request feature vectors.

@@ -16,20 +16,14 @@ featured: true
 
 When orchestrating rolling deployments for deep learning inference workloads on Kubernetes, the standard lifecycle expectation is seamless zero-downtime container replacement. However, under sustained traffic (e.g., 850+ requests/sec across dual NVIDIA A100 GPUs), triggering a rolling restart frequently produces a sharp, repeatable spike in `502 Bad Gateway` and `504 Gateway Timeout` errors at the ingress controller.
 
-```text
-+-------------------------------------------------------------------------+
-|                  NAIVE SHUTDOWN: IN-FLIGHT BATCH ABORTION               |
-+-------------------------------------------------------------------------+
-  Client               Ingress / Envoy          Uvicorn Worker      GPU Context
-    |                        |                         |                 |
-    |--- POST /v1/infer ---->|                         |                 |
-    |   (Payload: 32 tokens) |--- Forward to Socket -->|                 |
-    |                        |                         |-- torch.matmul->| (In-flight)
-    |                        |    [ K8s SIGTERM ] ---->|                 |
-    |                        |                         |X [Abrupt Exit]  |
-    |<-- 502 Bad Gateway ----|<-- Connection Reset ----|                 | (Zombie VRAM)
-    |    (Truncated Frame)   |   (TCP RST / FIN)       |                 |
-```
+<figure class="flow-figure">
+<figcaption>How a request ends in a 502</figcaption>
+<dl>
+<div><dt>Ingress</dt><dd>Envoy forwards a 32-token inference request to Uvicorn.</dd></div>
+<div><dt>Worker</dt><dd>SIGTERM arrives during a GPU matrix multiplication. The worker exits before the response is complete.</dd></div>
+<div><dt>Client</dt><dd>The socket resets. Envoy returns 502 Bad Gateway and GPU memory may remain allocated.</dd></div>
+</dl>
+</figure>
 
 The underlying failure mode is rarely an algorithmic bug inside the model weights. Instead, it stems from an impedance mismatch between **POSIX process signal propagation**, the **Python GIL / multiprocessing architecture**, and the **asynchronous event loop task scheduler**.
 
@@ -45,29 +39,15 @@ When Kubernetes shuts down a pod:
 
 In production Python GPU runtimes, a master supervisory process (e.g., Gunicorn or a custom orchestrator) forks multiple worker processes to bypass the GIL and feed continuous batches into asynchronous CUDA streams.
 
-```text
-+-------------------------------------------------------------------------+
-|                     PROCESS TREE & SIGNAL ROUTING                       |
-+-------------------------------------------------------------------------+
-                         [ Kubelet / Container Runtime ]
-                                       |
-                                    SIGTERM
-                                       v
-                           +-----------------------+
-                           |  Master PID 1 (Init)  |
-                           +-----------------------+
-                                 /           \
-                       SIGTERM  /             \  SIGTERM
-                               v               v
-                      +----------------+   +----------------+
-                      | Worker 1 (GPU) |   | Worker 2 (GPU) |
-                      +----------------+   +----------------+
-                              |                    |
-                      +-------+-------+    +-------+-------+
-                      | Event Loop 0  |    | Event Loop 1  |
-                      | Task 1 Task 2 |    | Task 3 Task 4 |
-                      +---------------+    +---------------+
-```
+<figure class="flow-figure">
+<figcaption>Signal routing</figcaption>
+<dl>
+<div><dt>Container runtime</dt><dd>Kubelet requests shutdown. The runtime sends SIGTERM to PID 1.</dd></div>
+<div><dt>Master process</dt><dd>PID 1 forwards SIGTERM to both GPU workers.</dd></div>
+<div><dt>Worker 1</dt><dd>Event loop 0 handles tasks 1 and 2.</dd></div>
+<div><dt>Worker 2</dt><dd>Event loop 1 handles tasks 3 and 4.</dd></div>
+</dl>
+</figure>
 
 ### The Three Critical Failure Modes
 
@@ -96,34 +76,15 @@ Where:
 
 To guarantee defensive execution, the inference worker must transition through discrete states: `RUNNING` $\to$ `DRAINING` $\to$ `FLUSHED` $\to$ `TERMINATED`.
 
-```text
-+-------------------------------------------------------------------------+
-|                  DEFENSIVE DRAIN FINITE STATE MACHINE                   |
-+-------------------------------------------------------------------------+
-
- [ STATE: RUNNING ]
-        |
-        | POSIX SIGTERM Received
-        v
- [ STATE: DRAINING ] <----------------------------------------+
-        |                                                     |
-        +---> 1. Health check /live returns 503 (Deregister)  |
-        |     (Ingress stops routing new client connections)  |
-        |                                                     |
-        +---> 2. Sleep ingress propagation buffer (2.0s)      |
-        |                                                     |
-        +---> 3. Drain pending asyncio inference queue        |
-        |        (Process all remaining batches to finish)    |
-        v
- [ STATE: FLUSHED ]
-        |
-        +---> 4. Await active TCP response socket writes      |
-        +---> 5. torch.cuda.synchronize() + context release   |
-        v
- [ STATE: TERMINATED ]
-        |
-        +---> sys.exit(0) cleanly before SIGKILL deadline
-```
+<figure class="flow-figure">
+<figcaption>Graceful shutdown</figcaption>
+<dl>
+<div><dt>Running</dt><dd>SIGTERM starts the drain.</dd></div>
+<div><dt>Draining</dt><dd>Return 503 on /live, wait two seconds for ingress to update and finish the queued batches.</dd></div>
+<div><dt>Flushed</dt><dd>Finish pending socket writes and synchronize the GPU before releasing its context.</dd></div>
+<div><dt>Terminated</dt><dd>Exit with status 0 before the SIGKILL deadline.</dd></div>
+</dl>
+</figure>
 
 ---
 

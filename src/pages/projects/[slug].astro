@@ -63,41 +63,42 @@ const entry = {id:project.id,...p};
           </section>}
         </div>
       </div>
+      {['modelarena','finance-tracker'].includes(project.id) && (
+        <header class="demo-intro">
+          <h2>Interactive examples</h2>
+          <p>These simulations use illustrative data. They run in your browser.</p>
+        </header>
+      )}
       {project.id === 'modelarena' && (
-        <section id="interactive-simulator" class="demo">
-          <div class="flex items-center gap-2 font-mono text-xs text-[#ff4500] tracking-widest uppercase mb-4">
-            <span class="w-1.5 h-1.5 rounded-full bg-[#ff4500] animate-pulse"></span>
-            <span>CONCEPTUAL SIMULATION // DYNAMIC VRAM REALLOCATION</span>
-          </div>
+        <details id="interactive-simulator" class="demo">
+          <summary>
+            <span class="demo-title">VRAM allocation</span>
+            <span>Step through a round to see how four jobs share 16 GB of GPU memory.</span>
+          </summary>
           <ModelArenaVramSimulator />
-        </section>
+        </details>
       )}
 
       <!-- HARDWARE ROOFLINE MODEL SIMULATOR -->
       {project.id === 'modelarena' && (
-        <section id="hardware-roofline" class="demo">
-          <div class="flex items-center gap-2 font-mono text-xs text-[#38bdf8] tracking-widest uppercase mb-4">
-            <span class="w-1.5 h-1.5 rounded-full bg-[#38bdf8] animate-pulse"></span>
-            <span>CONCEPTUAL SIMULATION // HARDWARE ROOFLINE MODEL</span>
-          </div>
+        <details id="hardware-roofline" class="demo">
+          <summary>
+            <span class="demo-title">Hardware roofline</span>
+            <span>Change the GPU or batch size to find out whether memory or compute limits throughput.</span>
+          </summary>
           <RooflineModelSimulator />
-        </section>
+        </details>
       )}
 
       <!-- INTERACTIVE ARCHITECTURE TOPOLOGY DAG -->
       {(project.id === 'modelarena' || project.id === 'finance-tracker') && (
-        <section id="architecture-dag" class="demo">
-          <div class="flex items-center justify-between flex-wrap gap-4 mb-4">
-            <div class="flex items-center gap-2 font-mono text-xs text-[#00ff66] tracking-widest uppercase">
-              <span class="w-1.5 h-1.5 rounded-full bg-[#00ff66] animate-pulse"></span>
-              <span>EXAMPLE TOPOLOGY // MICROSERVICE PIPELINE &amp; DATAFLOW DAG</span>
-            </div>
-            <span class="font-mono text-[11px] text-neutral-500">
-              ILLUSTRATIVE ONLY · CLICK A NODE TO INSPECT
-            </span>
-          </div>
+        <details id="architecture-dag" class="demo">
+          <summary>
+            <span class="demo-title">Architecture diagram</span>
+            <span>Choose a stage to inspect the data it receives and how it handles failure.</span>
+          </summary>
           <ArchitectureTopologyDAG projectId={project.id} />
-        </section>
+        </details>
       )}
 
 
@@ -110,6 +111,17 @@ const entry = {id:project.id,...p};
   </main>
 </Layout>
 <script>
+  function revealDemo(hash: string) {
+    const demo = document.getElementById(hash.slice(1));
+    if (demo instanceof HTMLDetailsElement && demo.matches('.demo')) demo.open = true;
+  }
+  revealDemo(location.hash);
+  window.addEventListener('hashchange', () => revealDemo(location.hash));
+  // The site handles same-page anchors with pushState, which skips hashchange.
+  document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach(link => {
+    link.addEventListener('click', () => revealDemo(link.hash));
+  });
+
   // 07 Shared Element Transition FLIP fallback (450ms) when native cross-document View Transition did not run.
   (() => {
     const hero = document.querySelector<HTMLElement>('[data-shared-visual]');
@@ -179,7 +191,18 @@ const entry = {id:project.id,...p};
   .sources {border-top:1px solid var(--rule);padding-top:2rem;margin-top:3rem}
   .sources a {display:block;padding:.75rem 0;font:.875rem/1.5 var(--font-mono);border-top:1px solid var(--rule)}
   a:hover {color:var(--accent-ink)}
-  .demo {background:#0a0a0a;color:#e8e7e1;padding:clamp(.75rem,2vw,2rem);margin-bottom:2rem;scroll-margin-top:1rem}
+  .demo-intro {padding:0 0 1.5rem}
+  .demo-intro h2 {font-size:clamp(1.75rem,3vw,2.5rem);letter-spacing:-.05em}
+  .demo-intro p {font-size:1rem;letter-spacing:normal;color:var(--muted);margin:.5rem 0 0}
+  .demo {background:var(--ink);color:var(--paper);padding-inline:clamp(.75rem,2vw,2rem);border-bottom:1px solid var(--rule-dark);scroll-margin-top:calc(var(--header-height) + 1rem)}
+  .demo[open] {padding-bottom:1rem}
+  summary {display:grid;grid-template-columns:1fr auto;gap:.35rem 1rem;cursor:pointer;padding:1.25rem 0;font-size:1rem;line-height:1.45;color:#d3d1c9}
+  summary::-webkit-details-marker {display:none}
+  .demo-title {font-size:clamp(1.35rem,2vw,1.75rem);color:var(--paper);letter-spacing:-.035em}
+  summary::after {content:'+';grid-area:1/2/3/3;align-self:center;color:var(--color-accent);font-size:2rem}
+  details[open] summary::after {content:'−'}
+  .demo :global(.dag-tab-btn) {min-width:0;overflow-wrap:anywhere}
+  .demo :global(div:has(> .dag-tab-btn)) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(8.5rem,100%),1fr))}
   .demo :global(.text-neutral-500) {color:#a3a3a0}
   .demo :global(.hw-indicator.text-accent) {color:#ff956e}
   .pager {border-top:1px solid var(--ink);display:flex;align-items:center;justify-content:space-between;padding-block:2rem;gap:1rem}

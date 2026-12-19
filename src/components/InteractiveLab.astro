@@ -30,7 +30,7 @@ const dagStages = [
     >
       <div class="lab-copy">
         <h2 id="lab-title">Data leakage</h2>
-        <p>Move the cutoff to see when training data overlaps with evaluation.</p>
+        <p>Move the cutoff. If training reaches the evaluation period, the model gets a glimpse of the answers.</p>
         <a class="lab-link studio-underline" href="/notes/eliminating-lookahead-bias/#interactive-simulator" data-magnetic data-magnetic-strength="0.22">
           Temporal splitter <span aria-hidden="true">→</span>
         </a>
@@ -92,7 +92,7 @@ const dagStages = [
     >
       <div class="lab-copy">
         <h2>VRAM arbiter</h2>
-        <p>Split a 16 GB memory pool between two competing workloads.</p>
+        <p>Divide 16 GB between two tasks. Giving one task more memory leaves less for the other.</p>
         <a class="lab-link studio-underline" href={arena + '#interactive-simulator'} data-magnetic data-magnetic-strength="0.22">
           Memory allocation <span aria-hidden="true">→</span>
         </a>
@@ -159,7 +159,7 @@ const dagStages = [
     >
       <div class="lab-copy">
         <h2>Roofline model</h2>
-        <p>Compare compute throughput with the memory bandwidth limit.</p>
+        <p>Change the work per byte to see what limits speed — moving data or doing the math.</p>
         <a class="lab-link studio-underline" href={arena + '#hardware-roofline'} data-magnetic data-magnetic-strength="0.22">
           Performance limits <span aria-hidden="true">→</span>
         </a>
@@ -254,7 +254,7 @@ const dagStages = [
     >
       <div class="lab-copy">
         <h2>Data flow</h2>
-        <p>Follow one request from the API to a worker and back.</p>
+        <p>Step through a request to see where it waits, where it runs and how the result gets back.</p>
         <a class="lab-link studio-underline" href={arena + '#architecture-dag'} data-magnetic data-magnetic-strength="0.22">
           Architecture explorer <span aria-hidden="true">→</span>
         </a>
@@ -1000,7 +1000,7 @@ const dagStages = [
   .scale-ticks {
     display: flex;
     justify-content: space-between;
-    font: .6875rem/1.3 var(--font-mono);
+    font: .75rem/1.3 var(--font-mono);
     color: var(--color-neutral);
     font-variant-numeric: tabular-nums;
   }
@@ -1043,7 +1043,7 @@ const dagStages = [
     justify-content: flex-start;
     background: var(--paper);
     color: var(--ink);
-    font: .6875rem/1 var(--font-mono);
+    font: .75rem/1 var(--font-mono);
     cursor: pointer;
     transition: background-color var(--motion-hover) var(--ease-studio), color var(--motion-hover) var(--ease-studio), transform var(--motion-press) var(--ease-studio);
   }
@@ -1086,7 +1086,7 @@ const dagStages = [
     align-items: center;
     justify-content: space-between;
     gap: .5rem;
-    font: .6875rem/1.3 var(--font-mono);
+    font: .75rem/1.3 var(--font-mono);
     text-transform: uppercase;
     letter-spacing: .04em;
     color: var(--color-neutral);
@@ -1288,7 +1288,7 @@ const dagStages = [
     padding-top: .35rem;
   }
   .illustrative {
-    font: .6875rem/1.4 var(--font-mono);
+    font: .75rem/1.4 var(--font-mono);
     text-transform: uppercase;
     letter-spacing: .05em;
     color: var(--color-neutral);
@@ -1304,7 +1304,7 @@ const dagStages = [
     border: 1px solid var(--rule-dark);
     border-radius: 999px;
     color: var(--color-neutral-200);
-    font: .6875rem/1.2 var(--font-mono);
+    font: .75rem/1.2 var(--font-mono);
     text-transform: uppercase;
     letter-spacing: .04em;
     cursor: pointer;

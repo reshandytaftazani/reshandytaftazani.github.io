@@ -16,17 +16,14 @@ featured: true
 
 In quantitative finance and algorithmic risk systems, the single most lethal failure mode is **lookahead bias (data leakage across time boundaries)**. A machine learning model predicting 5-day cumulative returns can easily achieve a backtested Sharpe ratio of $3.85$ and $82\%$ directional accuracy under standard cross-validation schemes. Yet, upon paper-trading deployment, performance instantly collapses into catastrophic drawdowns.
 
-```text
-+-------------------------------------------------------------------------+
-|                  THE CROSS-VALIDATION LEAKAGE ILLUSION                  |
-+-------------------------------------------------------------------------+
-
-  Cross-Validation Method        Backtest Sharpe     Live Trading Sharpe
-  -----------------------        ---------------     -------------------
-  Scikit-Learn K-Fold (Shuffle)       4.21                 -0.84  [TOTAL COLLAPSE]
-  Naive TimeSeriesSplit               2.65                 -0.12  [SEVERE LEAKAGE]
-  Purged & Embargoed Rolling Split    1.38                 +1.32  [VERIFIED ZERO-LEAK]
-```
+<figure class="flow-figure">
+<figcaption>Sharpe ratio • backtest → live trading</figcaption>
+<dl>
+<div><dt>Shuffled K-fold</dt><dd>4.21 → -0.84</dd></div>
+<div><dt>Naive time split</dt><dd>2.65 → -0.12</dd></div>
+<div><dt>Purge and embargo</dt><dd>1.38 → +1.32</dd></div>
+</dl>
+</figure>
 
 The model did not fail because market dynamics shifted; it failed because the training fold was inadvertently exposed to future ground-truth data points through overlapping label windows.
 
@@ -44,19 +41,14 @@ Here, the label is not fully realized until $t_{i,1} = t_{i,0} + \tau$.
 
 If observation $j$ falls into the training set with $t_{j,0} > t_{i,0}$, but $t_{j,0} < t_{i,1}$, the features of $j$ contain information directly influenced by the price path that determines the label $y_i$ of the test set. Training on $j$ while evaluating on $i$ leaks future price action backwards in time.
 
-```text
-+-------------------------------------------------------------------------+
-|                   LABEL OVERLAP TIMELINE CONTAMINATION                  |
-+-------------------------------------------------------------------------+
-
- Day:      t0       t1       t2       t3       t4       t5       t6
- Sample i: [====================================] (Label y_i formed at t4)
-                    ^
- Sample j:          [====================================] (Training Sample)
-                    |
-                    +-- [CRITICAL LEAKAGE]: Features at t1 already incorporate
-                        the intermediate market trajectory of Label y_i!
-```
+<figure class="flow-figure">
+<figcaption>How training sees a future return</figcaption>
+<dl>
+<div><dt>t₀ · Evaluation</dt><dd>Sample i starts here. Its return depends on prices through t₄.</dd></div>
+<div><dt>t₁ · Training</dt><dd>Sample j starts inside that window. Its features already reflect part of the same price path.</dd></div>
+<div><dt>t₄ · Label known</dt><dd>Only now can we calculate the full return for sample i.</dd></div>
+</dl>
+</figure>
 
 ### B. Serial Correlation and Autoregressive Memory
 
@@ -88,18 +80,16 @@ No training observations within $\mathcal{T}_{\text{embargo}}$ may enter the tra
 
 ## 4. Visual Partition Blueprint
 
-```text
-+-------------------------------------------------------------------------+
-|             PURGED & EMBARGOED CROSS-VALIDATION PARTITION               |
-+-------------------------------------------------------------------------+
-
- Timeline ---->
- [============ TRAIN FOLD ============] [PURGE] [=== TEST SET ===] [EMBARGO] [=== TRAIN FOLD ===]
-                                           ^                             ^
-                                           |                             |
-                                  Label Overlap Window           Autoregressive Buffer
-                                  (tau = 5 trading days)         (h = 3 trading days)
-```
+<figure class="flow-figure">
+<figcaption>Rolling split • in time order</figcaption>
+<dl>
+<div><dt>Train</dt><dd>Use earlier observations.</dd></div>
+<div><dt>Purge · 5 days</dt><dd>Remove training labels that overlap the test period.</dd></div>
+<div><dt>Test</dt><dd>Evaluate on the held-out samples.</dd></div>
+<div><dt>Embargo · 3 days</dt><dd>Leave a buffer after the test period.</dd></div>
+<div><dt>Train</dt><dd>Later observations can rejoin the training set.</dd></div>
+</dl>
+</figure>
 
 The temporal boundaries are non-negotiable:
 1. **Left Train Boundary:** Ends strictly before the start of the earliest label window that could intersect the test set.

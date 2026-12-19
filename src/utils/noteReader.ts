@@ -60,6 +60,42 @@ drawer.onclick=e=>{
   if(e.clientX<bounds.left || e.clientX>bounds.right || e.clientY<bounds.top || e.clientY>bounds.bottom) drawer.close();
 };;
 
+// Keep the original source available without the inline annotation buttons.
+article.querySelectorAll<HTMLElement>('pre[data-language="python"]').forEach((block, index) => {
+  const source = block.textContent;
+  const controls = document.createElement('div');
+  controls.className = 'code-tools';
+  const language = document.createElement('span');
+  language.textContent = 'Python';
+  const wrap = document.createElement('button');
+  wrap.type = 'button';
+  wrap.textContent = 'Wrap lines';
+  wrap.setAttribute('aria-pressed', 'true');
+  block.id = 'python-' + (index + 1);
+  wrap.setAttribute('aria-controls', block.id);
+  wrap.onclick = () => {
+    const unwrapped = block.classList.toggle('original-lines');
+    wrap.setAttribute('aria-pressed', String(!unwrapped));
+  };
+  const copy = document.createElement('button');
+  copy.type = 'button';
+  copy.textContent = 'Copy code';
+  copy.setAttribute('aria-live', 'polite');
+  let timer: number;
+  copy.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(source ?? '');
+      copy.textContent = 'Copied';
+    } catch {
+      copy.textContent = 'Copy failed';
+    }
+    clearTimeout(timer);
+    timer = window.setTimeout(() => copy.textContent = 'Copy code', 2000);
+  };
+  controls.append(language, wrap, copy);
+  block.before(controls);
+});
+
 // Shiki separates identifiers and punctuation into different spans.
 const reasons: [RegExp,string][] = [
   [/^assert len\(np\.intersect1d/,'assert-intersect'],
@@ -116,5 +152,18 @@ for(const node of nodes){
   pieces.forEach((piece,i)=>fragment.append(i%2 ? math(piece) : piece));
   node.parentNode!.replaceChild(fragment,node);
 }
+// Reuse the native column headers as labels when rows stack on small screens.
+article.querySelectorAll('table').forEach(table => {
+  const headers = table.tHead?.rows[0]?.cells;
+  if (!headers) return;
+  table.querySelectorAll('tbody td').forEach(cell => {
+    if (!(cell instanceof HTMLTableCellElement)) return;
+    cell.dataset.column = headers[cell.cellIndex]?.textContent ?? '';
+    const value = document.createElement('span');
+    value.append(...cell.childNodes);
+    cell.append(value);
+  });
+  table.classList.add('enhanced');
+});
 article.querySelectorAll<HTMLElement>('table,.formula,pre').forEach(el=>el.tabIndex=0);
 progress();

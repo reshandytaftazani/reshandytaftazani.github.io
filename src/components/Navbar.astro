@@ -63,6 +63,7 @@ const menuIndex = [
     </nav>
     <button
       id="mobile-menu-toggle-btn"
+      aria-label="Menu"
       type="button"
       aria-expanded="false"
       aria-controls="mobile-menu-drawer"
@@ -257,9 +258,10 @@ const menuIndex = [
       color: var(--paper);
     }
   }
-  @media (max-width: 66rem) {
+  @media (max-width: 76rem) {
     .nav-tools { display: none }
   }
+  @media (min-width: 76.01rem) { .menu-btn-inner span { display:none } }
   #mobile-menu-toggle-btn { gap: .625rem }
 
   /* Full-Width Numbered Swiss Menu Overlay (Frame 24) */

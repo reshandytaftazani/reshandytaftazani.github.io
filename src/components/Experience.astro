@@ -10,7 +10,7 @@ import { courses } from '../utils/education';
         <span id="academic-status-label">Study status</span>
       </button>
       <div class="status-drawer" data-open="false" inert>
-        <p id="study-status">Enrolled since 2025. This is my own profile update.</p>
+        <p id="study-status">Currently studying computer science at Universitas Indonesia.</p>
       </div>
     </div>
     <div>
@@ -22,6 +22,19 @@ import { courses } from '../utils/education';
     <div>
       <h4>Relevant coursework</h4>
       <ul>{courses.map(subject => <li>{subject}</li>)}</ul>
+    </div>
+  </div>
+  <div class="record contribution">
+    <span class="date">Oct – Dec 2026</span>
+    <div>
+      <h3>SaveBite</h3>
+      <p class="degree">Request Board developer</p>
+      <p>Team project · Universitas Indonesia</p>
+    </div>
+    <div>
+      <h4>My contribution</h4>
+      <p>I worked on the request and offer models, wrote acceptance tests and handled caching for personalized responses.</p>
+      <a href="/projects/savebite/">See the request flow <span aria-hidden="true">→</span></a>
     </div>
   </div>
 </section>
@@ -51,7 +64,9 @@ import { courses } from '../utils/education';
   #experience { position:relative; background:var(--paper); padding-bottom:clamp(4rem,8vw,8rem); border-top:1px solid }
   h2 { font-size:clamp(2rem,3.4vw,3.375rem); letter-spacing:-.06em; line-height:1.15; padding-block:clamp(1.25rem,2vw,2rem) }
   .record { display:grid; grid-template-columns:1fr 2.3fr 1.7fr; gap:4%; border-top:1px solid var(--rule); padding-top:2rem }
-  .period > span, h4 { font:var(--text-code) var(--font-mono); text-transform:uppercase }
+  .contribution { margin-top:2rem }
+  .contribution h4 { margin-bottom:.75rem }
+  .period > span, .date, h4 { font:var(--text-code) var(--font-mono); text-transform:uppercase }
   h3 { font-size:clamp(1.75rem,2.75vw,2.5rem); letter-spacing:-.055em; line-height:1.1 }
   p { color:var(--muted) }
   .degree { color:var(--ink); font-size:clamp(1.125rem,1.5vw,1.375rem); letter-spacing:-.025em; margin:.75rem 0 .2rem }
@@ -96,6 +111,7 @@ import { courses } from '../utils/education';
   li { padding:.45rem 0; border-bottom:1px solid var(--rule) }
   @media(max-width:62rem){
     .record { grid-template-columns:1fr 1fr; gap:1rem 2rem; padding-top:.5rem }
+    .date {grid-column:1/-1}
     .period { grid-column:1/-1; display:flex; align-items:center; gap:0 1rem; flex-wrap:wrap; justify-content:space-between }
     .status-drawer { flex-basis:100% }
     #study-status { max-width:none }
