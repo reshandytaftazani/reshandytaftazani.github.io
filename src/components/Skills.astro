@@ -14,6 +14,7 @@ const groups = domains.map(group => ({
       title: project.data.title,
       source: project.data.githubUrl + '/blob/' + project.data.revision + '/' + skill.path,
       examples: matches.map(p => p.data.title).join(', '),
+      exampleCount: matches.length,
     };
   }),
 }));
@@ -23,7 +24,6 @@ const initial = groups[0].skills[0];
 <section id="skills" class="reveal-init" aria-labelledby="skills-heading" tabindex="-1">
   <header class="skills-head">
     <div>
-      <p class="skills-eyebrow">05 &nbsp; / &nbsp; Skills</p>
       <h2 id="skills-heading">Technical skills</h2>
     </div>
     <a class="jump-link studio-underline" href="#notes">Notes <span aria-hidden="true">→</span></a>
@@ -49,8 +49,10 @@ const initial = groups[0].skills[0];
               data-source={skill.source}
               data-project={skill.project}
               data-examples={skill.examples}
+              data-example-count={String(skill.exampleCount)}
               data-name={skill.name}
               data-nodes={skill.nodes.join('|')}
+              data-cursor-label="INSPECT"
               aria-pressed={i === 0 && j === 0 ? 'true' : 'false'}
               aria-controls="desktop-inspector-panel"
             >
@@ -64,29 +66,73 @@ const initial = groups[0].skills[0];
     </div>
 
     <div id="desktop-inspector-panel" class="skills-inspector" aria-labelledby="inspector-parameter-name" role="region">
-      <div class="caption">
-        <span id="inspector-category-code">IN PRACTICE &nbsp; / &nbsp; {initial.name}</span>
+      <div class="inspector-stage" data-inspector-stage>
+        <div class="caption">
+          <span id="inspector-category-code">IN PRACTICE &nbsp; / &nbsp; {initial.name}</span>
+        </div>
+        <h3 id="inspector-parameter-name">{initial.title}</h3>
+        <div class="rel-diagram" id="inspector-rel-diagram" role="img" aria-label={`Architecture flow: ${initial.nodes.join(' to ')}`}>
+          <div class="rel-node" data-rel-node="0">{initial.nodes[0]}</div>
+          <span class="rel-connector" aria-hidden="true">
+            <span class="rel-rail"></span>
+            <span class="rel-pulse"></span>
+            <svg class="rel-arrow" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M2 6h7.5M6.5 2.5L10 6l-3.5 3.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="square" />
+            </svg>
+          </span>
+          <div class="rel-node is-focus" data-rel-node="1">{initial.nodes[1]}</div>
+          <span class="rel-connector is-delayed" aria-hidden="true">
+            <span class="rel-rail"></span>
+            <span class="rel-pulse"></span>
+            <svg class="rel-arrow" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M2 6h7.5M6.5 2.5L10 6l-3.5 3.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="square" />
+            </svg>
+          </span>
+          <div class="rel-node" data-rel-node="2">{initial.nodes[2]}</div>
+        </div>
+        <p id="inspector-system-invariant">{initial.example}</p>
+        <div class="telemetry-bar">
+          <span class="telemetry-count-chip" aria-hidden="true">
+            <span class="telemetry-dot"></span>
+            <span data-telemetry-count>{initial.exampleCount} {initial.exampleCount === 1 ? 'project' : 'projects'}</span>
+          </span>
+          <p id="inspector-production-telemetry">Used in {initial.examples}</p>
+        </div>
       </div>
-      <h3 id="inspector-parameter-name">{initial.title}</h3>
-      <div class="rel-diagram" id="inspector-rel-diagram" role="img" aria-label={`Architecture flow: ${initial.nodes.join(' to ')}`}>
-        <div class="rel-node" data-rel-node="0">{initial.nodes[0]}</div>
-        <div class="rel-node is-focus" data-rel-node="1">{initial.nodes[1]}</div>
-        <div class="rel-node" data-rel-node="2">{initial.nodes[2]}</div>
-      </div>
-      <p id="inspector-system-invariant">{initial.example}</p>
-      <p id="inspector-production-telemetry">Used in {initial.examples}</p>
       <div class="evidence">
-        <a id="inspector-bus-channel" class="studio-underline" href={initial.source} target="_blank" rel="noopener noreferrer">
-          View source <span aria-hidden="true">→</span>
+        <a
+          id="inspector-bus-channel"
+          class="evidence-pill"
+          data-magnetic
+          data-magnetic-strength="0.2"
+          data-cursor-label="SOURCE"
+          href={initial.source}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span class="evidence-inner" data-magnetic-inner>
+            <span>View source</span>
+            <span class="evidence-arrow" aria-hidden="true">→</span>
+          </span>
         </a>
-        <a id="inspector-blueprint-btn" class="studio-underline" href={'/projects/' + initial.project + '/'}>
-          <span id="inspector-blueprint-label">{initial.title}</span> <span aria-hidden="true">↗</span>
+        <a
+          id="inspector-blueprint-btn"
+          class="evidence-link studio-underline"
+          data-magnetic
+          data-magnetic-strength="0.2"
+          data-cursor-label="OPEN"
+          href={'/projects/' + initial.project + '/'}
+        >
+          <span class="evidence-inner" data-magnetic-inner>
+            <span id="inspector-blueprint-label">{initial.title}</span>
+            <span class="evidence-arrow" aria-hidden="true">↗</span>
+          </span>
         </a>
       </div>
     </div>
   </div>
 
-  <div class="skills-cats" role="tablist" aria-label="Skills by discipline">
+  <div class="skills-cats" data-skills-cats role="tablist" aria-label="Skills by discipline">
     {groups.map((group, i) => (
       <button
         type="button"
@@ -99,6 +145,7 @@ const initial = groups[0].skills[0];
         {group.title}
       </button>
     ))}
+    <span class="cats-indicator" data-cats-indicator aria-hidden="true"></span>
   </div>
 
   <div class="study">
@@ -115,13 +162,69 @@ const initial = groups[0].skills[0];
   if (root) {
     const get = (id: string) => document.getElementById(id)!;
     const inspector = get('desktop-inspector-panel');
+    const stageEl = inspector.querySelector<HTMLElement>('[data-inspector-stage]')!;
+    const telemetryCountEl = inspector.querySelector<HTMLElement>('[data-telemetry-count]')!;
     const relDiagram = get('inspector-rel-diagram');
     const relNodes = Array.from(relDiagram.querySelectorAll<HTMLElement>('[data-rel-node]'));
     const rows = Array.from(root.querySelectorAll<HTMLButtonElement>('.skill-row'));
+    const catsBar = root.querySelector<HTMLElement>('[data-skills-cats]')!;
+    const catsIndicator = root.querySelector<HTMLElement>('[data-cats-indicator]')!;
     const finePointer = matchMedia('(pointer:fine) and (hover:hover)');
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     let selected = rows[0];
+    let stageAnim: Animation | null = null;
+    let rowAnims: Animation[] = [];
+    let hasInitialized = false;
 
-    function inspect(row: HTMLButtonElement) {
+    function positionTabIndicator() {
+      const activeTab = catsBar.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+      if (!activeTab) return;
+      const barRect = catsBar.getBoundingClientRect();
+      const tabRect = activeTab.getBoundingClientRect();
+      if (!tabRect.width) return;
+      const x = tabRect.left - barRect.left;
+      const y = tabRect.bottom - barRect.top - 2;
+      catsIndicator.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scaleX(${tabRect.width.toFixed(1)})`;
+    }
+
+    function animateVisibleRows() {
+      rowAnims.forEach((a) => a.cancel());
+      rowAnims = [];
+      if (reducedMotion.matches) return;
+      const visibleRows = Array.from(root!.querySelectorAll<HTMLElement>('.discipline:not([hidden]) .skill-row'));
+      rowAnims = visibleRows.map((row, idx) =>
+        row.animate(
+          [
+            { opacity: 0.08, transform: 'translateY(8px)' },
+            { opacity: 1, transform: 'translateY(0)' },
+          ],
+          {
+            duration: 210,
+            delay: Math.min(idx * 35, 140),
+            easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+            fill: 'backwards',
+          }
+        )
+      );
+    }
+
+    function animateInspectorTransition() {
+      stageAnim?.cancel();
+      if (reducedMotion.matches) return;
+      stageAnim = stageEl.animate(
+        [
+          { opacity: 0.34, transform: 'translateY(6px)' },
+          { opacity: 1, transform: 'translateY(0)' },
+        ],
+        {
+          duration: 240,
+          easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+        }
+      );
+    }
+
+    function inspect(row: HTMLButtonElement, animate = true) {
+      const changed = selected !== row || !hasInitialized;
       selected = row;
       for (const item of rows) {
         item.setAttribute('aria-pressed', String(item === row));
@@ -132,6 +235,8 @@ const initial = groups[0].skills[0];
       get('inspector-parameter-name').textContent = data.title || '';
       get('inspector-system-invariant').textContent = data.example || '';
       get('inspector-production-telemetry').textContent = 'Used in ' + (data.examples || '');
+      const count = Number(data.exampleCount || '1');
+      telemetryCountEl.textContent = `${count} ${count === 1 ? 'project' : 'projects'}`;
       get('inspector-blueprint-label').textContent = data.title || '';
       get('inspector-blueprint-btn').setAttribute('href', '/projects/' + (data.project || '') + '/');
       get('inspector-bus-channel').setAttribute('href', data.source || '#');
@@ -139,25 +244,54 @@ const initial = groups[0].skills[0];
       const nodes = (data.nodes || '').split('|');
       relNodes.forEach((el, idx) => {
         el.textContent = nodes[idx] || '';
+        el.classList.remove('is-ping');
       });
       relDiagram.setAttribute('aria-label', `Architecture flow: ${nodes.join(' to ')}`);
+
+      if (animate && hasInitialized && changed) {
+        animateInspectorTransition();
+      }
+      hasInitialized = true;
     }
 
     sectionTabs(root, () => {
+      positionTabIndicator();
+      animateVisibleRows();
       const firstVisible = root.querySelector<HTMLButtonElement>('.discipline:not([hidden]) .skill-row');
-      if (firstVisible) inspect(firstVisible);
+      if (firstVisible) inspect(firstVisible, true);
+    });
+
+    relNodes.forEach((node) => {
+      let timer: number | undefined;
+      node.addEventListener('click', () => {
+        window.clearTimeout(timer);
+        node.classList.add('is-ping');
+        timer = window.setTimeout(() => node.classList.remove('is-ping'), 520);
+      });
     });
 
     for (const row of rows) {
       row.addEventListener('pointerenter', (event) => {
         if (event.pointerType !== 'mouse' || !finePointer.matches || selected === row) return;
-        inspect(row);
+        inspect(row, true);
       });
-      row.addEventListener('focus', () => inspect(row));
-      row.addEventListener('click', () => inspect(row));
+      row.addEventListener('focus', () => inspect(row, true));
+      row.addEventListener('click', () => inspect(row, true));
     }
 
-    inspect(selected);
+    const resizeObserver = new ResizeObserver(() => positionTabIndicator());
+    resizeObserver.observe(catsBar);
+    window.addEventListener('resize', positionTabIndicator, { passive: true });
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => positionTabIndicator());
+    }
+
+    inspect(selected, false);
+    positionTabIndicator();
+    requestAnimationFrame(() => {
+      positionTabIndicator();
+      catsBar.classList.add('is-ready');
+    });
   }
 </script>
 
@@ -205,55 +339,119 @@ const initial = groups[0].skills[0];
     align-items: start;
   }
   .skills-list-col { min-width: 0 }
-  .discipline:not([hidden]) { display: grid }
+  .discipline:not([hidden]) { display: grid; animation: none }
 
   .skill-row {
     position: relative;
+    overflow: hidden;
+    isolation: isolate;
     display: flex;
     align-items: center;
     gap: 1.25rem;
     width: 100%;
     min-height: 4.5rem;
-    padding: .9rem 0;
+    padding: .9rem .45rem .9rem .25rem;
     border-top: 1px solid var(--rule);
     text-align: left;
     cursor: pointer;
-    transition: color var(--motion-hover) var(--ease-studio), border-color var(--motion-hover) var(--ease-studio);
+    transition:
+      color var(--motion-hover) var(--ease-studio),
+      border-color var(--motion-hover) var(--ease-studio);
+  }
+  .skill-row::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(90deg, rgb(255 82 27 / 0.075), rgb(25 25 21 / 0.025));
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 320ms var(--ease-studio);
+    pointer-events: none;
+  }
+  .skill-row:hover::before,
+  .skill-row[aria-pressed='true']::before {
+    transform: scaleX(1);
   }
   .skill-row:last-child { border-bottom: 1px solid var(--rule) }
   .row-num {
     font: .78rem var(--font-mono);
+    font-variant-numeric: tabular-nums;
     color: var(--muted);
     flex-shrink: 0;
+    transition: color var(--motion-hover) var(--ease-studio);
   }
   .row-name {
     font-size: clamp(1.45rem, 2.35vw, 2.35rem);
     letter-spacing: -.045em;
     line-height: 1.1;
+    transition: transform 300ms var(--ease-studio), color var(--motion-hover) var(--ease-studio);
+    will-change: transform;
+  }
+  .skill-row:hover .row-name,
+  .skill-row[aria-pressed='true'] .row-name {
+    transform: translateX(8px);
   }
   .symbol {
+    position: relative;
     margin-left: auto;
-    font-size: 1.65rem;
-    line-height: 1;
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
     color: var(--ink);
+    transition: transform 280ms var(--ease-studio), color var(--motion-hover) var(--ease-studio);
   }
-  .symbol::after { content: '+' }
+  .symbol::before,
+  .symbol::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 14px;
+    height: 1.5px;
+    background: currentColor;
+    transform-origin: center;
+    transition: transform 280ms var(--ease-studio), opacity 220ms var(--ease-studio);
+  }
+  .symbol::before {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  .symbol::after {
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+  .skill-row:hover .symbol {
+    transform: rotate(90deg);
+  }
   .skill-row[aria-pressed='true'] {
     border-top-color: var(--color-accent);
     color: var(--accent-ink);
   }
   .skill-row[aria-pressed='true'] .row-num,
   .skill-row[aria-pressed='true'] .symbol { color: var(--accent-ink) }
-  .skill-row[aria-pressed='true'] .symbol::after { content: '−' }
+  .skill-row[aria-pressed='true'] .symbol {
+    transform: rotate(0deg);
+  }
+  .skill-row[aria-pressed='true'] .symbol::after {
+    transform: translate(-50%, -50%) rotate(0deg) scaleX(0);
+    opacity: 0;
+  }
   .skill-row:hover { color: var(--accent-ink) }
 
   /* Dark Inline Inspector (Frame 23 — no floating card) */
   .skills-inspector {
     background: #141411;
     color: var(--paper);
-    padding: clamp(1.25rem, 2.6vw, 2.25rem);
+    padding: clamp(1.35rem, 2.6vw, 2.25rem);
     display: grid;
     gap: 1.35rem;
+    min-width: 0;
+    border: 1px solid #2b2b27;
+    border-radius: 6px;
+    box-shadow: 0 22px 54px rgb(25 25 21 / .14), inset 0 1px 0 rgb(248 247 242 / .06);
+  }
+  .inspector-stage {
+    display: grid;
+    gap: 1.2rem;
     min-width: 0;
   }
   .caption {
@@ -267,57 +465,215 @@ const initial = groups[0].skills[0];
     letter-spacing: -.045em;
     line-height: 1.1;
   }
+
+  /* Directional Relationship Diagram */
   .rel-diagram {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
+    grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr) 26px minmax(0, 1fr);
+    align-items: center;
+    gap: 0;
     margin-block: .25rem;
+    min-width: 0;
   }
   .rel-node {
     display: flex;
     align-items: center;
+    justify-content: center;
+    text-align: center;
     min-height: 3.4rem;
-    padding: .65rem .75rem;
-    background: #2f2f2b;
+    padding: .65rem .6rem;
+    background: #242420;
+    border: 1px solid #383833;
     color: var(--paper);
     font: .875rem/1.2 var(--font-mono);
     overflow-wrap: anywhere;
+    cursor: pointer;
+    transition:
+      transform 220ms var(--ease-studio),
+      border-color 220ms var(--ease-studio),
+      background-color 220ms var(--ease-studio),
+      color 220ms var(--ease-studio);
+  }
+  .rel-node:hover,
+  .rel-node.is-ping {
+    border-color: var(--color-accent);
+    background: #2e2a26;
+    transform: translateY(-2px);
   }
   .rel-node.is-focus {
     background: var(--color-accent);
+    border-color: var(--color-accent);
     color: var(--ink);
     font-weight: 500;
   }
+  .rel-node.is-focus:hover,
+  .rel-node.is-focus.is-ping {
+    background: #ff6738;
+    border-color: var(--paper);
+    color: var(--ink);
+  }
+
+  .rel-connector {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    height: 16px;
+    overflow: hidden;
+  }
+  .rel-rail {
+    position: absolute;
+    left: 0;
+    right: 7px;
+    top: 50%;
+    height: 1px;
+    background: #3d3d37;
+    transform: translateY(-50%);
+  }
+  .rel-arrow {
+    position: relative;
+    z-index: 1;
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+    color: #8c8b83;
+  }
+  .rel-pulse {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 4px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--color-accent);
+    transform: translate(-4px, -50%);
+    opacity: 0;
+    animation: rel-flow-dot 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+  .rel-connector.is-delayed .rel-pulse {
+    animation-delay: 1.1s;
+  }
+  @keyframes rel-flow-dot {
+    0% {
+      transform: translate(-2px, -50%);
+      opacity: 0;
+    }
+    18% {
+      opacity: 1;
+    }
+    75% {
+      opacity: 1;
+    }
+    100% {
+      transform: translate(18px, -50%);
+      opacity: 0;
+    }
+  }
+
   #inspector-system-invariant {
     font-size: .975rem;
     line-height: 1.5;
     color: var(--color-neutral-200);
     max-width: 48ch;
   }
-  #inspector-production-telemetry {
-    font: .75rem/1.4 var(--font-mono);
-    text-transform: uppercase;
-    color: var(--color-neutral);
+
+  /* Live Project Count + Telemetry Chips */
+  .telemetry-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    min-width: 0;
   }
+  .telemetry-count-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    padding: .3rem .6rem;
+    background: rgb(255 82 27 / 0.12);
+    border: 1px solid rgb(255 82 27 / 0.38);
+    font: .6875rem/1.2 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: #ff8a62;
+    flex-shrink: 0;
+  }
+  .telemetry-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--color-accent);
+  }
+  #inspector-production-telemetry {
+    display: inline-flex;
+    align-items: center;
+    padding: .3rem .65rem;
+    background: #1e1e1a;
+    border: 1px solid #33332e;
+    font: .72rem/1.3 var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: .035em;
+    color: var(--color-neutral-200);
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
   .evidence {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: .5rem 1.75rem;
+    gap: .65rem 1.5rem;
     padding-top: .25rem;
   }
   .evidence a {
     display: inline-flex;
     align-items: center;
-    gap: .45rem;
     min-height: 44px;
-    font-size: clamp(1rem, 1.25vw, 1.1875rem);
+    font-size: clamp(.95rem, 1.2vw, 1.125rem);
     color: var(--paper);
+    transition:
+      color var(--motion-hover) var(--ease-studio),
+      border-color var(--motion-hover) var(--ease-studio),
+      background-color var(--motion-hover) var(--ease-studio);
   }
-  .evidence a:hover { color: var(--color-accent) }
+  .evidence-inner {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+  }
+  .evidence-arrow {
+    display: inline-block;
+    transition: transform 240ms var(--ease-studio);
+  }
+  .evidence-pill {
+    padding: .5rem 1.05rem;
+    border-radius: 999px;
+    border: 1px solid rgb(248 247 242 / 0.24);
+    background: rgb(248 247 242 / 0.03);
+  }
+  .evidence-pill:hover,
+  .evidence-pill:focus-visible {
+    color: var(--ink);
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+  }
+  .evidence-pill:hover .evidence-arrow,
+  .evidence-pill:focus-visible .evidence-arrow {
+    transform: translateX(3px);
+  }
+  .evidence-link:hover,
+  .evidence-link:focus-visible {
+    color: var(--color-accent);
+  }
+  .evidence-link:hover .evidence-arrow,
+  .evidence-link:focus-visible .evidence-arrow {
+    transform: translate(2px, -2px);
+  }
 
-  /* Category Tabs Strip (retains all 5 disciplines) */
+  /* Category Tabs Strip (retains all 5 disciplines + shared sliding indicator) */
   .skills-cats {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -340,6 +696,25 @@ const initial = groups[0].skills[0];
   .skills-cats [role="tab"][aria-selected="true"] {
     color: var(--accent-ink);
     border-bottom-color: var(--color-accent);
+  }
+  .skills-cats.is-ready [role="tab"][aria-selected="true"] {
+    border-bottom-color: transparent;
+  }
+  .cats-indicator {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 2px;
+    background: var(--color-accent);
+    transform-origin: left center;
+    pointer-events: none;
+    opacity: 0;
+    will-change: transform;
+  }
+  .skills-cats.is-ready .cats-indicator {
+    opacity: 1;
+    transition: transform 340ms var(--ease-studio);
   }
 
   .study {
@@ -365,8 +740,29 @@ const initial = groups[0].skills[0];
     .skills-stage { grid-template-columns: minmax(0, 1fr) }
   }
   @media (max-width: 45rem) {
-    .skill-row { min-height: 3.75rem; gap: .85rem }
-    .rel-node { min-height: 2.6rem; padding: .45rem .5rem; font-size: .72rem }
+    .skill-row { min-height: 3.75rem; gap: .85rem; padding-inline: .15rem }
+    .skill-row:hover .row-name,
+    .skill-row[aria-pressed='true'] .row-name { transform: translateX(6px) }
+    .rel-diagram { grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1fr) 16px minmax(0, 1fr) }
+    .rel-node { min-height: 2.6rem; padding: .45rem .35rem; font-size: .72rem }
+    .rel-arrow { width: 10px; height: 10px }
+    .skills-cats { gap: .15rem 1.1rem }
     .study { display: grid; gap: .5rem }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .skill-row:hover .row-name,
+    .skill-row[aria-pressed='true'] .row-name,
+    .skill-row:hover .symbol,
+    .rel-node:hover,
+    .rel-node.is-ping {
+      transform: none;
+    }
+    .rel-pulse,
+    .telemetry-dot {
+      animation: none;
+    }
+    .rel-pulse { opacity: 0 }
+    .skills-cats.is-ready .cats-indicator { transition: none }
   }
 </style>

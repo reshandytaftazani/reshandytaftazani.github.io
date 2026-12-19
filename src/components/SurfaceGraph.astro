@@ -14,7 +14,7 @@ surfaceRows(22)(0, .5, false, (back, front) => {
 ---
 
 <figure data-surface>
-  <div class="plot" role="img" aria-label="Synthetic mathematical surface. Orange marks higher elevations. Hover or touch to inspect coordinates, drag to rotate, double-click to reset.">
+  <div class="plot" role="img" data-cursor-label="DRAG" aria-label="Synthetic mathematical surface. Orange marks higher elevations. Hover or touch to inspect coordinates, drag to rotate, double-click to reset.">
     <svg viewBox="0 0 600 400" preserveAspectRatio="none" aria-hidden="true">
       {strips.map(({ path, wire }) => <g><path d={path} /><path d={wire} /></g>)}
     </svg>
@@ -103,8 +103,11 @@ surfaceRows(22)(0, .5, false, (back, front) => {
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    :global([data-home-intro]) figcaption {
-      animation: show-caption 360ms var(--ease-studio) 540ms backwards;
+    :global(html[data-home-intro="loading"]) figcaption {
+      opacity: 0;
+    }
+    :global(html[data-home-intro="revealed"]) figcaption {
+      animation: show-caption 520ms var(--ease-studio) 420ms both;
     }
     figcaption:focus-within { opacity: 1 !important }
   }
@@ -174,8 +177,11 @@ surfaceRows(22)(0, .5, false, (back, front) => {
     ctx.fillStyle = style.getPropertyValue('--ink');
     const paper = ctx.fillStyle;
 
-    // Frame 19 starts as a flat grid on first session visit. Raise the sampled surface over 900ms.
-    let intro = document.documentElement.hasAttribute('data-home-intro') && !motion.matches;
+    // Synchronize the 3D surface bloom with the Awwwards curved-curtain preloader reveal.
+    const introState = document.documentElement.dataset.homeIntro;
+    let introHolding = introState === 'loading' && !motion.matches;
+    let intro = (introState === 'loading' || introState === 'revealed') && !motion.matches;
+    let introElapsed = 0;
     let time = 0;
     let angle = 0.5;
     let angleTarget: number | null = null;
@@ -268,7 +274,7 @@ surfaceRows(22)(0, .5, false, (back, front) => {
 
     function draw() {
       ctx.clearRect(0, 0, 600, 400);
-      const progress = intro ? Math.min(1, time / .9) : 1;
+      const progress = introHolding ? 0 : intro ? Math.min(1, introElapsed / 1.05) : 1;
       const elevation = progress * progress * (3 - 2 * progress);
       const hit = project?.(
         time,
@@ -314,7 +320,10 @@ surfaceRows(22)(0, .5, false, (back, front) => {
         last = now;
         if (playing) {
           time += delta;
-          if (intro && time >= 0.9) intro = false;
+          if (!introHolding && intro) {
+            introElapsed += delta;
+            if (introElapsed >= 1.05) intro = false;
+          }
         }
         tilt += (tiltTarget - tilt) * (1 - Math.exp(-6 * delta));
 
@@ -512,6 +521,21 @@ surfaceRows(22)(0, .5, false, (back, front) => {
       viewport.disconnect();
       size.disconnect();
     }
+    window.addEventListener('swiss:intro-reveal', () => {
+      introHolding = false;
+      intro = !motion.matches;
+      introElapsed = 0;
+      sync();
+    }, options);
+    window.addEventListener('swiss:page-unveiled', () => {
+      if (introHolding) {
+        introHolding = false;
+        intro = !motion.matches;
+        introElapsed = 0;
+        sync();
+      }
+    }, options);
+
     window.addEventListener('pagehide', e => {
       if (e.persisted) cancelAnimationFrame(frame);
       else dispose();

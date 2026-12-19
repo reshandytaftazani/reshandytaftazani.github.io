@@ -3,146 +3,454 @@ import SurfaceGraph from './SurfaceGraph.astro';
 import { countLabel, getProjects, projectCounts } from '../utils/projects';
 
 const { systems, concepts } = projectCounts(await getProjects());
+
+const marqueeItems = [
+  'Machine Learning Engineering',
+  'Systems Architecture',
+  'Zero Data Leakage',
+  'Model Evaluation',
+  'Universitas Indonesia',
+  'Depok, ID',
+];
 ---
 
 <section class="enter studio-band" id="about" aria-labelledby="projects-title">
-  <div>
-    <p class="eyebrow">Machine Learning &nbsp;/&nbsp; Systems</p>
-    <h1 id="projects-title"><span class="line">Reshandy</span><br /> <span class="line">Taftazani<span aria-hidden="true">.</span></span></h1>
-    <p class="bio">
-      I build tools to compare ML models and keep data reliable.
-      I study computer science at <a href="https://cs.ui.ac.id/" target="_blank" rel="noopener noreferrer">Universitas Indonesia</a>.
-    </p>
-    <div class="actions">
-      <a href="#projects" aria-describedby="work-count">View projects <span aria-hidden="true">↓</span></a>
-      <span id="work-count" class="sr-only">{countLabel(systems, 'SYSTEM')} + {countLabel(concepts, 'CONCEPT')}</span>
-      <a href="/resume">Résumé <span aria-hidden="true">→</span></a>
+  <div class="hero-grid">
+    <div class="hero-copy">
+      <h1 id="projects-title">
+        <span class="line-mask"><span class="line line-1">Reshandy</span></span>
+        <span class="line-mask"><span class="line line-2">Taftazani<span class="accent-dot" aria-hidden="true">.</span></span></span>
+      </h1>
+
+      <p class="hero-role">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span>Machine Learning &amp; Systems &nbsp;·&nbsp; Universitas Indonesia</span>
+      </p>
+
+      <p class="bio">
+        I build tools to compare ML models and keep data reliable.
+        Studying computer science at <a href="https://cs.ui.ac.id/" target="_blank" rel="noopener noreferrer">Universitas Indonesia</a>.
+      </p>
+
+      <div class="actions">
+        <a
+          href="#projects"
+          class="btn-primary magnetic-fill"
+          aria-describedby="work-count"
+          data-magnetic
+          data-magnetic-strength="0.32"
+          data-cursor-label="EXPLORE"
+        >
+          <span class="btn-fill-bg" aria-hidden="true"></span>
+          <span class="btn-content" data-magnetic-inner>
+            <span>View projects</span>
+            <span class="btn-arrow" aria-hidden="true">↓</span>
+          </span>
+        </a>
+        <span id="work-count" class="sr-only">{countLabel(systems, 'SYSTEM')} + {countLabel(concepts, 'CONCEPT')}</span>
+
+        <a
+          href="/resume"
+          class="btn-secondary"
+          data-magnetic
+          data-magnetic-strength="0.24"
+          data-cursor-label="READ"
+        >
+          <span class="btn-content" data-magnetic-inner>
+            <span>Résumé</span>
+            <span class="btn-arrow" aria-hidden="true">→</span>
+          </span>
+        </a>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <SurfaceGraph />
     </div>
   </div>
-  <SurfaceGraph />
+
+  <!-- Awwwards SOTD Scroll-Velocity Kinetic Marquee Ribbon -->
+  <div class="hero-marquee" data-velocity-marquee data-marquee-speed="46" aria-hidden="true">
+    <div class="marquee-rail" data-marquee-rail>
+      <div class="marquee-copy" data-marquee-copy>
+        {marqueeItems.map((item) => (
+          <span class="marquee-item">
+            <span>{item}</span>
+            <i class="marquee-sep"></i>
+          </span>
+        ))}
+      </div>
+      <div class="marquee-copy">
+        {marqueeItems.map((item) => (
+          <span class="marquee-item">
+            <span>{item}</span>
+            <i class="marquee-sep"></i>
+          </span>
+        ))}
+      </div>
+      <div class="marquee-copy">
+        {marqueeItems.map((item) => (
+          <span class="marquee-item">
+            <span>{item}</span>
+            <i class="marquee-sep"></i>
+          </span>
+        ))}
+      </div>
+    </div>
+  </div>
 </section>
 
 <style>
   #about {
-    --space: clamp(3rem, 5.5vw, 5rem);
+    --space: clamp(2.5rem, 4.8vw, 4.5rem);
     position: relative;
-    display: grid;
-    grid-template-columns: 51% 49%;
-    align-items: center;
-    padding-block: calc(var(--header-height) + var(--space)) var(--space);
+    padding-top: calc(var(--header-height) + var(--space));
+    padding-bottom: 0;
+  }
 
-  }
-  .eyebrow {
-    display: flex;
+  .hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 51%) minmax(0, 49%);
+    gap: clamp(1.5rem, 3vw, 2.75rem);
     align-items: center;
-    gap: .625rem;
-    font: .75rem/1.4 var(--font-mono);
-    text-transform: uppercase;
+    padding-bottom: clamp(2.25rem, 4.5vw, 4rem);
   }
-  .eyebrow::before { content: ""; width: 9px; height: 9px; background: var(--color-accent) }
+
+  .hero-copy {
+    min-width: 0;
+  }
+
+  .hero-visual {
+    min-width: 0;
+  }
+
   h1 {
-    font: 400 clamp(4.375rem, 7.5vw, 7.375rem)/1.02 var(--font-sans);
-    letter-spacing: -.078em;
-    margin: 1.625rem 0 1.625rem -.045em;
+    font: 400 clamp(3.75rem, 7.2vw, 6.9rem)/0.98 var(--font-sans);
+    letter-spacing: -0.068em;
+    margin: 0 0 1.4rem -0.04em;
+    display: flex;
+    flex-direction: column;
   }
-  h1 [aria-hidden] { color: var(--color-accent) }
+
+  .line-mask {
+    display: block;
+    overflow: hidden;
+    padding-bottom: 0.08em;
+    margin-bottom: -0.08em;
+  }
+
+  .line {
+    display: inline-block;
+    will-change: transform;
+  }
+
+  .accent-dot {
+    color: var(--color-accent);
+  }
+
+  .hero-role {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font: 0.75rem/1.4 var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-neutral-200);
+    margin-bottom: 1.15rem;
+  }
+
+  .live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--color-accent);
+    flex-shrink: 0;
+  }
+
   .bio {
-    font-size: clamp(1.0625rem, 1.36vw, 1.3125rem);
-    max-width: min(46ch, 94%);
+    font-size: clamp(1.0625rem, 1.32vw, 1.275rem);
+    max-width: min(44ch, 96%);
     line-height: 1.5;
-    color: inherit;
+    color: var(--color-neutral-200);
   }
-  a {
-    transition:
-      color var(--motion-hover) var(--ease-studio),
-      background-color var(--motion-hover) var(--ease-studio),
-      background-size var(--motion-hover) var(--ease-studio),
-      transform var(--motion-press) var(--ease-studio);
-  }
-  a:hover { color: var(--accent-ink) }
+
   .bio a {
+    color: var(--paper);
     background-image: linear-gradient(currentColor, currentColor);
     background-position: 0 100%;
     background-repeat: no-repeat;
-    background-size: 0% 1px;
+    background-size: 100% 1px;
     padding-bottom: 1px;
+    transition: color var(--motion-hover) var(--ease-studio);
   }
-  .bio a:hover, .bio a:focus-visible { background-size: 100% 1px }
-  .actions { display: flex; align-items: center; gap: 1.5rem; margin-top: 2rem }
-  .actions a { display: inline-flex; align-items: center; gap: .25rem; min-height: 44px }
-  .actions a:last-child {
-    background-image: linear-gradient(currentColor, currentColor);
-    background-position: 0 calc(50% + .72em);
-    background-repeat: no-repeat;
-    background-size: 0% 1px;
+
+  .bio a:hover,
+  .bio a:focus-visible {
+    color: var(--color-accent);
   }
-  .actions a:last-child:hover, .actions a:last-child:focus-visible { background-size: 100% 1px }
-  .actions a:first-child {
-    min-height: 3rem;
-    padding-inline: 1rem;
-    gap: 1.25rem;
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.25rem 1.75rem;
+    margin-top: 2rem;
+  }
+
+  .btn-content {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 1rem;
+    will-change: transform;
+  }
+
+  .btn-primary {
+    position: relative;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    min-height: 3.25rem;
+    padding-inline: 1.35rem;
     background: var(--paper);
     color: var(--ink);
-    border-radius: 5px;
+    border-radius: 999px;
     font-weight: 500;
+    font-size: 0.975rem;
+    transition: color var(--motion-hover) var(--ease-studio);
   }
-  .actions a:first-child:hover { background: var(--color-accent); color: var(--ink) }
-  @media (max-width: 46.25rem) {
-    #about { display: block; --space: 1.875rem; padding-bottom: .5rem }
-    .eyebrow { font-size: .6875rem }
-    h1 { font-size: min(17vw, 5.3125rem); margin-block: .875rem }
-    .bio { font-size:1rem;max-width: 32ch; line-height: 1.4 }
-    .actions { margin-top: 1rem }
-    .actions a:first-child { min-height: 46px; padding-inline: 1rem; gap: .875rem }
-  }
-  @media (prefers-reduced-motion:no-preference) {
-    /* Standard return-to-home entrance (~560ms) */
-    #about.enter > div > *, #about.enter :global([data-surface]) {
-      animation: arrive 480ms var(--ease-studio) var(--arrival-delay, 0ms) backwards;
-    }
-    #about.enter .bio {--arrival-delay:80ms}
-    #about.enter .actions {--arrival-delay:140ms}
-    #about.enter :global([data-surface]) {--arrival-delay:180ms}
 
-    /* 07 Hero Storyboard (900ms total): Grid (0-280) -> Rise (120-740) -> Settle (540-900) */
-    :global([data-home-intro]) #about.enter .eyebrow {
-      animation: arrive 280ms var(--ease-studio) 60ms backwards;
-    }
-    :global([data-home-intro]) #about.enter h1,
-    :global([data-home-intro]) #about.enter :global([data-surface]) { animation: none }
-    :global([data-home-intro]) .line {
-      display: inline-block;
-      animation: reveal-name 500ms var(--ease-studio) 120ms backwards;
-    }
-    :global([data-home-intro]) .line:last-child { animation-delay: 210ms }
-    :global([data-home-intro]) #about.enter .bio {
-      animation: arrive 420ms var(--ease-studio) 320ms backwards;
-    }
-    :global([data-home-intro]) #about.enter .actions {
-      animation: arrive 420ms var(--ease-studio) 400ms backwards;
-    }
-    #about.enter .actions:focus-within, #about.enter .bio:focus-within { opacity: 1 !important }
-    .actions a:active { transform: scale(.98) }
-    .actions span { display: inline-block; transition: transform var(--motion-hover) var(--ease-studio) }
-    .actions a:first-child:hover span { transform: translateY(3px) }
-    .actions a:last-child:hover span { transform: translateX(3px) }
+  .btn-fill-bg {
+    position: absolute;
+    left: -10%;
+    top: 105%;
+    width: 120%;
+    height: 150%;
+    z-index: 1;
+    background: var(--color-accent);
+    border-radius: 50%;
+    transform: translateY(0);
+    transition: transform 460ms var(--ease-studio), border-radius 460ms var(--ease-studio);
+    pointer-events: none;
   }
-  @keyframes reveal-name {
-    from { clip-path: inset(105% -10% -5%); transform: translateY(.24em) }
-    to { clip-path: inset(-12% -10% -12%); transform: none }
+
+  @media (hover: hover) {
+    .btn-primary:hover .btn-fill-bg,
+    .btn-primary:focus-visible .btn-fill-bg {
+      transform: translateY(-86%);
+      border-radius: 0%;
+    }
+    .btn-primary:hover {
+      color: var(--ink);
+    }
+    .btn-primary:hover .btn-arrow {
+      transform: translateY(3px);
+    }
   }
-  @keyframes arrive {
-    from {opacity:0;transform:translateY(12px)}
-    to {opacity:1;transform:none}
+
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 0.25rem;
+    color: var(--paper);
+    font-size: 0.975rem;
+    background-image: linear-gradient(currentColor, currentColor);
+    background-position: 0 calc(50% + 0.72em);
+    background-repeat: no-repeat;
+    background-size: 0% 1px;
+    transition:
+      color var(--motion-hover) var(--ease-studio),
+      background-size var(--motion-hover) var(--ease-studio);
+  }
+
+  .btn-secondary .btn-content {
+    gap: 0.4rem;
+  }
+
+  @media (hover: hover) {
+    .btn-secondary:hover,
+    .btn-secondary:focus-visible {
+      color: var(--color-accent);
+      background-size: 100% 1px;
+    }
+    .btn-secondary:hover .btn-arrow {
+      transform: translateX(4px);
+    }
+  }
+
+  .btn-arrow {
+    display: inline-block;
+    transition: transform var(--motion-hover) var(--ease-studio);
+  }
+
+  /* Scroll-Velocity Kinetic Marquee */
+  .hero-marquee {
+    position: relative;
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
+    border-top: 1px solid var(--rule-dark);
+    border-bottom: 1px solid var(--rule-dark);
+    overflow: hidden;
+    padding-block: clamp(0.85rem, 1.4vw, 1.15rem);
+    user-select: none;
+  }
+
+  .marquee-rail {
+    display: flex;
+    width: max-content;
+    will-change: transform;
+  }
+
+  .marquee-copy {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .marquee-item {
+    display: inline-flex;
+    align-items: center;
+    gap: clamp(1.25rem, 2.4vw, 2.25rem);
+    padding-right: clamp(1.25rem, 2.4vw, 2.25rem);
+    font: 0.78rem/1 var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-neutral-200);
+    white-space: nowrap;
+  }
+
+  .marquee-sep {
+    width: 6px;
+    height: 6px;
+    background: var(--color-accent);
+    display: inline-block;
+    transform: rotate(45deg);
+    flex-shrink: 0;
+  }
+
+  /* Synchronized First-Open Awwwards Reveal Choreography */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html[data-home-intro="loading"]) #about .hero-grid {
+      transform: translateY(28px) scale(0.985);
+    }
+    :global(html[data-home-intro="revealed"]) #about .hero-grid {
+      animation: hero-stage-settle 820ms var(--ease-studio) both;
+    }
+    :global(html[data-home-intro="loading"]) #about .line {
+      transform: translateY(112%) skewY(3deg);
+      opacity: 0;
+    }
+    :global(html[data-home-intro="loading"]) #about .hero-role,
+    :global(html[data-home-intro="loading"]) #about .bio,
+    :global(html[data-home-intro="loading"]) #about .actions {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    :global(html[data-home-intro="loading"]) #about .hero-marquee {
+      opacity: 0;
+    }
+
+    :global(html[data-home-intro="revealed"]) #about .line-1 {
+      animation: hero-line-rise 720ms var(--ease-studio) 20ms both;
+    }
+    :global(html[data-home-intro="revealed"]) #about .line-2 {
+      animation: hero-line-rise 760ms var(--ease-studio) 110ms both;
+    }
+    :global(html[data-home-intro="revealed"]) #about .hero-role {
+      animation: hero-fade-rise 580ms var(--ease-studio) 210ms both;
+    }
+    :global(html[data-home-intro="revealed"]) #about .bio {
+      animation: hero-fade-rise 600ms var(--ease-studio) 280ms both;
+    }
+    :global(html[data-home-intro="revealed"]) #about .actions {
+      animation: hero-fade-rise 600ms var(--ease-studio) 360ms both;
+    }
+    :global(html[data-home-intro="revealed"]) #about .hero-marquee {
+      animation: hero-fade-only 680ms var(--ease-studio) 420ms both;
+    }
+
+    .actions a:active {
+      transform: scale(0.97);
+    }
+  }
+
+  @keyframes hero-stage-settle {
+    from {
+      transform: translateY(28px) scale(0.985);
+    }
+    to {
+      transform: none;
+    }
+  }
+
+  @keyframes hero-line-rise {
+    from {
+      transform: translateY(112%) skewY(3deg);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0) skewY(0deg);
+      opacity: 1;
+    }
+  }
+
+  @keyframes hero-fade-rise {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes hero-fade-only {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @media (max-width: 54rem) {
+    .hero-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.5rem;
+      padding-bottom: 1.75rem;
+    }
+    #about {
+      --space: 1.75rem;
+    }
+    h1 {
+      font-size: clamp(3rem, 14.5vw, 5.15rem);
+      margin-bottom: 1rem;
+    }
+    .hero-role {
+      font-size: 0.6875rem;
+      margin-bottom: 0.85rem;
+    }
+    .bio {
+      font-size: 1rem;
+      max-width: 34ch;
+      line-height: 1.45;
+    }
+    .actions {
+      margin-top: 1.25rem;
+      gap: 0.85rem 1.25rem;
+    }
+    .btn-primary {
+      min-height: 46px;
+      padding-inline: 1.15rem;
+    }
   }
 </style>
+
 <script>
   const hero = document.getElementById('about')!;
   const surface = hero.querySelector<HTMLElement>('[data-surface]');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let rafId = 0;
 
-  // Gentle scroll-linked settle on the hero surface graph (natural scroll, no hijacking).
   function syncHeroSettle() {
     rafId = 0;
     if (!surface || reduced.matches) {
@@ -160,11 +468,4 @@ const { systems, concepts } = projectCounts(await getProjects());
   window.addEventListener('resize', scheduleSettle, { passive: true });
   reduced.addEventListener('change', syncHeroSettle);
   syncHeroSettle();
-
-  // Restore the entrance on history navigation without disturbing a saved scroll position.
-  window.addEventListener('pagehide', () => hero.classList.remove('enter'));
-  window.addEventListener('pageshow', event => {
-    if (event.persisted && window.scrollY < 2) hero.classList.add('enter');
-    syncHeroSettle();
-  });
 </script>

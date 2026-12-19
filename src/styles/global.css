@@ -85,6 +85,16 @@ body {
   font-family: var(--font-sans);
   line-height: 1.5;
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
 }
 
 /* Custom Cursor class applied when mouse device is detected */
@@ -275,27 +285,29 @@ html.has-custom-cursor textarea {
   }
 }
 
-/* Staggered one-time 12px section reveals (560ms, natural scroll) */
-html[data-js-reveal] .reveal-init {
-  opacity: 0;
-  transform: translateY(12px);
-  transition: opacity var(--motion-reveal) var(--ease-studio), transform var(--motion-reveal) var(--ease-studio);
-}
-
-html[data-js-reveal] .reveal-init.is-revealed {
+/* Non-blocking section reveals: always visible by default; WAAPI animates on active scroll */
+.reveal-init,
+.reveal-hero {
   opacity: 1;
   transform: none;
 }
 
-html[data-js-reveal] .reveal-hero {
-  opacity: 0;
-  transform: translateY(16px);
-  transition: opacity var(--motion-reveal) var(--ease-studio), transform var(--motion-reveal) var(--ease-studio);
+/* Smooth panel switching across Lab, Principles, and Skills tabs */
+@media (prefers-reduced-motion: no-preference) {
+  [role="tabpanel"]:not([hidden]) {
+    animation: tab-panel-enter 320ms var(--ease-studio) both;
+  }
 }
 
-html[data-js-reveal] .reveal-hero.is-revealed {
-  opacity: 1;
-  transform: none;
+@keyframes tab-panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* 06 Microinteractions: 180ms Swiss underline & 100ms .98 press */
@@ -367,7 +379,10 @@ html[data-js-reveal] .reveal-hero.is-revealed {
 html:has(.masthead) { scroll-padding-top:var(--header-height) }
 html:has(dialog[open]), body:has(dialog[open]) { overflow:hidden }
 html:has(.masthead) #about { scroll-margin-top: var(--space-3) }
-#terminal-active-line:focus-within {outline:3px solid var(--color-accent);outline-offset:3px}
+#terminal-active-line:focus-within {
+  border-top-color: rgb(255 82 27 / 0.55);
+  box-shadow: inset 2px 0 0 var(--color-accent);
+}
 html:has(dialog[open]) #swiss-cursor {visibility:hidden}
 html.has-custom-cursor dialog * {cursor:revert !important}
 .skip-link {
@@ -440,6 +455,7 @@ svg [font-family^="Hanken"] {font-family:var(--font-sans)}
   .no-print,
   #swiss-cursor,
   #swiss-cursor-dot,
+  #awwwards-preloader,
   #swiss-preloader,
   #swiss-shutter,
   #swiss-command-dialog,

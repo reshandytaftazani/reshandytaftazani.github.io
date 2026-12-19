@@ -12,7 +12,10 @@
   <div class="credits">
     <span>RESHANDY TAFTAZANI &nbsp; / &nbsp; {new Date().getFullYear()}</span>
     <span>Depok, ID &nbsp; 06.3627° S &nbsp; 106.8271° E</span>
-    <a href="#about" id="back-to-top">Back to top ↑</a>
+    <div class="credit-actions">
+      <button type="button" id="replay-intro-btn" data-cursor-label="REPLAY">Replay intro ↻</button>
+      <a href="#about" id="back-to-top" data-magnetic data-magnetic-strength="0.2">Back to top ↑</a>
+    </div>
   </div>
 </footer>
 <style>
@@ -38,13 +41,20 @@
   }
   a:hover, button:hover { color: var(--color-accent) }
   .credits { font: .8125rem var(--font-mono); color: #cbc9c1 }
+  .credit-actions { display: inline-flex; align-items: center; gap: 1.5rem; border: none; padding: 0 }
+  .credit-actions button { font: inherit; color: inherit }
   @media(max-width:45rem) {
     nav { column-gap: 1rem; font-size: .875rem }
     .credits { align-items: flex-start; flex-direction: column; gap: .75rem }
+    .credit-actions { gap: 1.25rem }
   }
 </style>
 <script>
   document.getElementById('back-to-top')?.addEventListener('click', () => {
     document.getElementById('brand-home-link')?.focus({ preventScroll: true });
+  });
+  document.getElementById('replay-intro-btn')?.addEventListener('click', () => {
+    const replay = (window as unknown as { replaySwissIntro?: () => void }).replaySwissIntro;
+    if (typeof replay === 'function') replay();
   });
 </script>

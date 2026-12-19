@@ -16,7 +16,13 @@ const email = 'reshandy.taftazani@ui.ac.id';
   </div>
 </div>
 
-<section id="contacts" class="reveal-init" aria-labelledby="contact-title" tabindex="-1">
+<section id="contacts" class="reveal-init" aria-labelledby="contact-title" tabindex="-1" data-scroll-curve-host>
+  <!-- Dennis Snellenberg-style Scroll-Responsive Curved Transition into Dark Canvas -->
+  <div class="contact-curve-wrap no-print" aria-hidden="true">
+    <svg class="contact-curve-svg" viewBox="0 0 1440 100" preserveAspectRatio="none">
+      <path data-scroll-curve d="M0,100 Q720,10 1440,100 L1440,100 L0,100 Z" />
+    </svg>
+  </div>
   <div class="site-frame">
     <div class="location">
       <button
@@ -39,21 +45,25 @@ const email = 'reshandy.taftazani@ui.ac.id';
           aria-pressed="false"
           aria-label="Toggle local time in Depok"
           title="Toggle local time in Depok"
+          data-cursor-label="TIME"
         ></button>
       </h2>
       <p>Working on an ML experiment or backend service? I’d love to hear about it.</p>
     </div>
 
     <div class="address">
-      <a href={'mailto:' + email}>{email}</a>
-      <button id="copy-email-btn" type="button" data-copy-state="idle">
-        <svg id="copy-btn-icon" class="icon-copy" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-          <rect x="6" y="6" width="10" height="10"/><path d="M3 12H2V2H12V3"/>
-        </svg>
-        <svg class="icon-check" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <path d="M3.5 9.5L7.2 13.2L14.5 5.5"/>
-        </svg>
-        <span id="copy-btn-label">Copy email</span>
+      <a href={'mailto:' + email} data-cursor-label="EMAIL">{email}</a>
+      <button id="copy-email-btn" type="button" data-copy-state="idle" data-magnetic data-magnetic-strength="0.28" data-cursor-label="COPY">
+        <span class="copy-fill" aria-hidden="true"></span>
+        <span class="copy-inner" data-magnetic-inner>
+          <svg id="copy-btn-icon" class="icon-copy" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <rect x="6" y="6" width="10" height="10"/><path d="M3 12H2V2H12V3"/>
+          </svg>
+          <svg class="icon-check" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M3.5 9.5L7.2 13.2L14.5 5.5"/>
+          </svg>
+          <span id="copy-btn-label">Copy email</span>
+        </span>
       </button>
     </div>
 
@@ -188,7 +198,7 @@ const email = 'reshandy.taftazani@ui.ac.id';
   .top-progress-band {
     background: var(--paper);
     color: var(--ink);
-    padding-block: clamp(1.75rem, 3.5vw, 3rem) clamp(1.25rem, 2.5vw, 2rem);
+    padding-block: clamp(1.75rem, 3.5vw, 3rem) clamp(3.5rem, 6.5vw, 6rem);
     border-top: 1px solid var(--rule);
   }
   .top-progress-inner { display: grid; gap: clamp(1.25rem, 2.5vw, 2.25rem) }
@@ -231,11 +241,30 @@ const email = 'reshandy.taftazani@ui.ac.id';
 
   /* Dark Contact Section */
   #contacts {
+    position: relative;
     color: var(--paper);
     background: var(--ink);
-    padding-block: clamp(2.4rem, 4.2vw, 4.25rem) 1.5rem;
+    padding-block: clamp(2.8rem, 4.8vw, 4.75rem) 1.5rem;
     display: grid;
     align-items: center;
+  }
+  .contact-curve-wrap {
+    position: absolute;
+    top: calc(-1 * clamp(32px, 5vw, 76px) + 1px);
+    left: 0;
+    width: 100%;
+    height: clamp(32px, 5vw, 76px);
+    overflow: hidden;
+    pointer-events: none;
+    line-height: 0;
+  }
+  .contact-curve-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .contact-curve-svg path {
+    fill: var(--ink);
   }
   .site-frame { min-width: 0 }
   .location, .invitation, .address, .profiles {
@@ -304,23 +333,59 @@ const email = 'reshandy.taftazani@ui.ac.id';
   a:hover, .location-btn:hover { color: var(--color-accent) }
   .invitation p { max-width: 31ch; font-size: clamp(1.125rem, 1.55vw, 1.375rem); color: var(--color-neutral-200); line-height: 1.45; letter-spacing: -.02em }
 
-  /* Copy button with 2s solid orange ✓ Copied state (Frame 24) */
+  /* Copy button with magnetic liquid fill + 2s solid orange ✓ Copied state */
   #copy-email-btn {
+    position: relative;
+    overflow: hidden;
     min-height: 48px;
-    padding: 0 1.15rem;
+    padding: 0 1.35rem;
     border: 1px solid var(--rule-dark);
-    border-radius: 3px;
+    border-radius: 999px;
     background: transparent;
     color: var(--paper);
     font-size: 1rem;
     font-weight: 500;
   }
-  #copy-email-btn:hover { border-color: var(--color-accent); color: var(--color-accent) }
+  .copy-fill {
+    position: absolute;
+    left: -10%;
+    top: 105%;
+    width: 120%;
+    height: 150%;
+    z-index: 1;
+    background: var(--color-accent);
+    border-radius: 50%;
+    transform: translateY(0);
+    transition: transform 420ms var(--ease-studio), border-radius 420ms var(--ease-studio);
+    pointer-events: none;
+  }
+  .copy-inner {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: .6rem;
+  }
+  @media (hover: hover) {
+    #copy-email-btn:hover .copy-fill,
+    #copy-email-btn:focus-visible .copy-fill {
+      transform: translateY(-86%);
+      border-radius: 0%;
+    }
+    #copy-email-btn:hover {
+      border-color: var(--color-accent);
+      color: var(--ink);
+    }
+  }
   #copy-email-btn .icon-check { display: none }
   #copy-email-btn[data-copy-state="copied"] {
     background: var(--color-accent);
     border-color: var(--color-accent);
     color: var(--ink);
+  }
+  #copy-email-btn[data-copy-state="copied"] .copy-fill {
+    transform: translateY(-86%);
+    border-radius: 0%;
   }
   #copy-email-btn[data-copy-state="copied"] .icon-copy { display: none }
   #copy-email-btn[data-copy-state="copied"] .icon-check { display: block }

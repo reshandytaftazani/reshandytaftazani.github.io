@@ -19,22 +19,66 @@ const menuIndex = [
 ];
 ---
 
-<header class="masthead no-print">
+<header class="masthead no-print" id="site-masthead">
   <div class="site-frame bar">
-    <a href="/" id="brand-home-link" class="brand" aria-label="Reshandy home">
+    <a href="/" id="brand-home-link" class="brand" aria-label="Reshandy home" data-magnetic data-magnetic-strength="0.18">
       <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Reshandy
     </a>
-    <div id="nav-clock-wrapper">DEPOK, ID &nbsp; / &nbsp; UTC +7</div>
+    <div id="nav-clock-wrapper" aria-label="Local time in Depok, Indonesia">
+      <span class="clock-dot" aria-hidden="true"></span>
+      <span>DEPOK, ID &nbsp;/&nbsp;</span>
+      <time id="header-live-clock">UTC +7</time>
+    </div>
     <nav aria-label="Primary">
       {primaryLinks.map(([id, name, url]) => (
         <a href={url} data-nav-link={id}>{name}</a>
       ))}
       <a href="/resume" class="resume">Résumé <span aria-hidden="true">→</span></a>
+      <div class="nav-tools" aria-label="Quick tools">
+        <button
+          type="button"
+          class="nav-kbd-btn"
+          data-open-command-palette
+          data-magnetic
+          data-magnetic-strength="0.22"
+          data-cursor-label="CMD"
+          aria-label="Open command palette (Ctrl+K)"
+          title="Command Palette (Ctrl+K)"
+        >
+          <span data-magnetic-inner class="nav-kbd-inner">⌘K</span>
+        </button>
+        <button
+          type="button"
+          class="nav-kbd-btn"
+          data-open-terminal
+          data-magnetic
+          data-magnetic-strength="0.22"
+          data-cursor-label="SHELL"
+          aria-label="Open interactive terminal (Ctrl+J)"
+          title="Interactive Terminal (Ctrl+J or `)"
+        >
+          <span data-magnetic-inner class="nav-kbd-inner">&gt;_</span>
+        </button>
+      </div>
     </nav>
-    <button id="mobile-menu-toggle-btn" type="button" aria-expanded="false" aria-controls="mobile-menu-drawer" aria-haspopup="dialog">
-      <span>Menu</span>
-      <svg width="20" height="18" viewBox="0 0 20 18" aria-hidden="true"><path d="M0 3.5h20M0 9h20M0 14.5h20"/></svg>
+    <button
+      id="mobile-menu-toggle-btn"
+      type="button"
+      aria-expanded="false"
+      aria-controls="mobile-menu-drawer"
+      aria-haspopup="dialog"
+      data-magnetic
+      data-magnetic-strength="0.24"
+      data-cursor-label="MENU"
+    >
+      <span data-magnetic-inner class="menu-btn-inner">
+        <span>Menu</span>
+        <svg width="20" height="18" viewBox="0 0 20 18" aria-hidden="true"><path d="M0 3.5h20M0 9h20M0 14.5h20"/></svg>
+      </span>
     </button>
+  </div>
+  <div class="masthead-progress" aria-hidden="true">
+    <div class="masthead-progress-bar" data-header-progress></div>
   </div>
 </header>
 
@@ -83,7 +127,52 @@ const menuIndex = [
 </dialog>
 
 <style>
-  .masthead { position: fixed; inset: 0 0 auto; z-index: 30; background: var(--paper); color: var(--ink) }
+  .masthead {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 30;
+    background: rgb(248 247 242 / 0.94);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: var(--ink);
+    transition: box-shadow 260ms var(--ease-studio), background-color 260ms var(--ease-studio);
+  }
+  .masthead.is-scrolled {
+    background: rgb(248 247 242 / 0.97);
+    box-shadow: 0 8px 28px rgb(25 25 21 / 0.06);
+  }
+  .masthead-progress {
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 2px;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .masthead-progress-bar {
+    height: 100%;
+    width: 100%;
+    background: var(--color-accent);
+    transform-origin: left center;
+    transform: scaleX(0);
+    will-change: transform;
+  }
+  .menu-btn-inner {
+    display: inline-flex;
+    align-items: center;
+    gap: .625rem;
+  }
+  #nav-clock-wrapper {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+  }
+  .clock-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--color-accent);
+    flex-shrink: 0;
+  }
   .bar, .brand, .menu-brand, nav, .menu-top, .menu-tools, .social, .social-links, .menu-extra-links, button, a { display: flex; align-items: center }
   .bar { height: var(--header-height); border-bottom: 1px solid var(--rule); gap: clamp(1rem, 2vw, 2rem) }
   button, a {
@@ -101,12 +190,18 @@ const menuIndex = [
   .brand, .menu-brand { font-size: 1.3125rem; letter-spacing: -.05em; gap: .75rem }
   .mark { display: flex; gap: 3px; transform: skew(-21deg); margin-left: 4px }
   @media (prefers-reduced-motion: no-preference) {
-    :global([data-home-intro]) .mark i {
+    :global(html[data-home-intro="revealed"]) .mark i {
       transform-origin: bottom;
-      animation: draw-mark 280ms var(--ease-studio) backwards;
+      animation: draw-mark 360ms var(--ease-studio) backwards;
     }
-    .mark i:nth-child(2) { animation-delay: 55ms }
-    .mark i:nth-child(3) { animation-delay: 110ms }
+    .mark i:nth-child(2) { animation-delay: 65ms }
+    .mark i:nth-child(3) { animation-delay: 130ms }
+    .brand:hover .mark i:nth-child(3) {
+      transform: scaleY(1.14);
+    }
+    .mark i {
+      transition: transform var(--motion-hover) var(--ease-studio);
+    }
   }
   @keyframes draw-mark { from { transform: scaleY(0) } }
   i { width: 7px; height: 25px; background: var(--ink) }
@@ -132,6 +227,39 @@ const menuIndex = [
   }
   .bar a[aria-current] { background-size: 100% 1px }
   .resume { padding-left: clamp(1rem, 2vw, 2rem); border-left: 1px solid var(--rule); background-position: clamp(1rem, 2vw, 2rem) calc(50% + .72em) }
+  .nav-tools {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    padding-left: clamp(.75rem, 1.4vw, 1.25rem);
+    border-left: 1px solid var(--rule);
+  }
+  .nav-kbd-btn {
+    min-width: 36px;
+    min-height: 32px;
+    padding-inline: .5rem;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    font: .6875rem/1 var(--font-mono);
+    letter-spacing: .04em;
+    color: var(--muted);
+    background: transparent;
+    transition:
+      color var(--motion-hover) var(--ease-studio),
+      border-color var(--motion-hover) var(--ease-studio),
+      background-color var(--motion-hover) var(--ease-studio);
+  }
+  .nav-kbd-inner { display: inline-flex; align-items: center }
+  @media (hover: hover) {
+    .nav-kbd-btn:hover, .nav-kbd-btn:focus-visible {
+      border-color: var(--ink);
+      background: var(--ink);
+      color: var(--paper);
+    }
+  }
+  @media (max-width: 66rem) {
+    .nav-tools { display: none }
+  }
   #mobile-menu-toggle-btn { gap: .625rem }
 
   /* Full-Width Numbered Swiss Menu Overlay (Frame 24) */
@@ -269,16 +397,35 @@ const menuIndex = [
 <script>
   const menu = document.querySelector<HTMLDialogElement>('#mobile-menu-drawer')!;
   const toggle = document.getElementById('mobile-menu-toggle-btn')!;
+  const masthead = document.getElementById('site-masthead');
+  const headerProgress = document.querySelector<HTMLElement>('[data-header-progress]');
   const clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', timeStyle: 'medium' });
   function updateTime() {
     const now = new Date();
-    for (const el of document.querySelectorAll<HTMLTimeElement>('#mobile-live-clock')) {
+    const formatted = clock.format(now) + ' WIB';
+    for (const el of document.querySelectorAll<HTMLTimeElement>('#mobile-live-clock, #header-live-clock')) {
       el.dateTime = now.toISOString();
-      el.textContent = clock.format(now) + ' WIB';
+      el.textContent = formatted;
     }
   }
   updateTime();
   setInterval(updateTime, 1000);
+
+  let navRaf = 0;
+  function syncMastheadProgress() {
+    navRaf = 0;
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const ratio = Math.max(0, Math.min(1, window.scrollY / maxScroll));
+    if (headerProgress) headerProgress.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    masthead?.classList.toggle('is-scrolled', window.scrollY > 24);
+  }
+  window.addEventListener('scroll', () => {
+    if (!navRaf) navRaf = requestAnimationFrame(syncMastheadProgress);
+  }, { passive: true });
+  window.addEventListener('resize', () => {
+    if (!navRaf) navRaf = requestAnimationFrame(syncMastheadProgress);
+  }, { passive: true });
+  syncMastheadProgress();
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let closeTimer = 0;

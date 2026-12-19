@@ -89,10 +89,10 @@ const ogImageURL = new URL(ogImage, Astro.site).toString();
 
     <link rel="preload" href="/fonts/FKGrotesk-Regular.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/FKGroteskMono-Regular.woff2" as="font" type="font/woff2" crossorigin />
-    <!-- Progressive reveal flag: only hides .reveal-init when JS is active and motion is allowed -->
+    <!-- Motion preference hook -->
     <script is:inline>
-      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        document.documentElement.dataset.jsReveal = "";
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.documentElement.dataset.reducedMotion = "true";
       }
     </script>
     <!-- Global Overlay State Engine: Detects active modals/drawers to prevent ESC key collisions -->
@@ -145,79 +145,110 @@ const ogImageURL = new URL(ogImage, Astro.site).toString();
 
     <slot />
 
-    <!-- One-time 12px Section Reveal Engine (560ms, natural scroll, reduced-motion immediate) -->
+    <!-- Awwwards Motion Engine: Magnetic Controls, Velocity Marquee, Scroll Curve, Non-Blocking Reveals -->
     <script>
-      function setupScrollReveals() {
+      import {
+        initMagneticControls,
+        initScrollCurveDividers,
+        initVelocityMarquee,
+        prefersReducedMotion,
+      } from "../utils/awwwardsMotion";
+
+      let cleanupMotion: Array<() => void> = [];
+
+      function setupAwwwardsExperience() {
+        cleanupMotion.forEach((fn) => fn());
+        cleanupMotion = [
+          initMagneticControls(document),
+          initVelocityMarquee(document),
+          initScrollCurveDividers(document),
+        ];
+
         const targets = Array.from(document.querySelectorAll<HTMLElement>(".reveal-init, .reveal-hero"));
-        if (!targets.length) return;
+        if (!targets.length || prefersReducedMotion()) return;
 
-        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-        const revealAll = () => {
-          targets.forEach((el) => el.classList.add("is-revealed"));
+        // Track active user scroll so initial static renders / full-page views stay 100% visible,
+        // while scrolling smoothly choreographs each entering section.
+        let hasScrolled = window.scrollY > 12;
+        const onFirstScroll = () => {
+          if (window.scrollY > 12) hasScrolled = true;
         };
+        window.addEventListener("scroll", onFirstScroll, { passive: true });
+        cleanupMotion.push(() => window.removeEventListener("scroll", onFirstScroll));
 
-        if (reduced.matches) {
-          delete document.documentElement.dataset.jsReveal;
-          revealAll();
-          return;
-        }
-
-        const revealVisible = () => {
-          const thresholdY = window.innerHeight * 0.96;
-          targets.forEach((el) => {
-            if (el.classList.contains("is-revealed")) return;
-            const rect = el.getBoundingClientRect();
-            if (rect.top <= thresholdY) {
-              el.classList.add("is-revealed");
-            }
-          });
-        };
-
-        const revealObserver = new IntersectionObserver(
-          (entries, observer) => {
+        const observer = new IntersectionObserver(
+          (entries, obs) => {
             entries.forEach((entry) => {
-              if (entry.isIntersecting) {
-                entry.target.classList.add("is-revealed");
-                observer.unobserve(entry.target);
+              if (!entry.isIntersecting) return;
+              const el = entry.target as HTMLElement;
+              obs.unobserve(el);
+              if (el.dataset.animatedReveal === "true") return;
+              el.dataset.animatedReveal = "true";
+              el.classList.add("is-revealed");
+
+              // Only animate elements entering from below during active browsing
+              if (hasScrolled && entry.boundingClientRect.top > 40) {
+                el.animate(
+                  [
+                    { opacity: 0.12, transform: "translateY(24px)" },
+                    { opacity: 1, transform: "translateY(0)" },
+                  ],
+                  {
+                    duration: 580,
+                    easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+                    fill: "both",
+                  }
+                );
+                // Gently stagger direct editorial rows inside the entering section
+                const rows = Array.from(
+                  el.querySelectorAll<HTMLElement>(":scope #projects-grid > div > article, :scope .note-row-wrap, :scope .discipline:not([hidden]) .skill-row")
+                ).slice(0, 6);
+                rows.forEach((row, idx) => {
+                  row.animate(
+                    [
+                      { opacity: 0.2, transform: "translateY(14px)" },
+                      { opacity: 1, transform: "translateY(0)" },
+                    ],
+                    {
+                      duration: 460,
+                      delay: Math.min(idx * 48, 220),
+                      easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+                      fill: "both",
+                    }
+                  );
+                });
               }
             });
           },
           {
-            threshold: 0.01,
-            rootMargin: "0px 0px -32px 0px",
+            threshold: 0.04,
+            rootMargin: "0px 0px -36px 0px",
           }
         );
 
-        revealVisible();
         targets.forEach((el) => {
-          if (!el.classList.contains("is-revealed")) {
-            revealObserver.observe(el);
-          }
-        });
-
-        window.addEventListener("swiss:page-unveiled", () => {
-          document.querySelectorAll(".reveal-hero").forEach((el) => {
+          const rect = el.getBoundingClientRect();
+          if (rect.top < window.innerHeight * 0.92) {
+            el.dataset.animatedReveal = "true";
             el.classList.add("is-revealed");
-          });
-          revealVisible();
-        });
-
-        window.addEventListener("hashchange", revealVisible);
-        window.addEventListener("pageshow", revealVisible);
-        reduced.addEventListener("change", () => {
-          if (reduced.matches) {
-            delete document.documentElement.dataset.jsReveal;
-            revealAll();
+          } else {
+            observer.observe(el);
           }
         });
+
+        cleanupMotion.push(() => observer.disconnect());
       }
 
       if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", setupScrollReveals);
+        document.addEventListener("DOMContentLoaded", setupAwwwardsExperience);
       } else {
-        setupScrollReveals();
+        setupAwwwardsExperience();
       }
-      document.addEventListener("astro:page-load", setupScrollReveals);
+      document.addEventListener("astro:page-load", setupAwwwardsExperience);
+      window.addEventListener("pagehide", () => {
+        cleanupMotion.forEach((fn) => fn());
+        cleanupMotion = [];
+      });
     </script>
   </body>
 </html>

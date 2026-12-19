@@ -88,11 +88,12 @@ const groups = archive ? ['project', 'concept'] : ['project'];
               id={'project-trigger-' + id}
               aria-expanded="false"
               aria-controls={'project-panel-' + id}
+              data-cursor-label="VIEW"
             >
               <span class="num">{twoDigits(p.order)}</span>
               <span class="title">{p.title}</span>
               <span class="intro">{studioLabels[id] ?? p.category}</span>
-              <span class="plus" aria-hidden="true">+</span>
+              <span class="plus" aria-hidden="true" data-magnetic data-magnetic-strength="0.35"></span>
             </button>
             <div
               class="project-drawer"
@@ -108,8 +109,9 @@ const groups = archive ? ['project', 'concept'] : ['project'];
                     <h3>{studioHeadlines[id] ?? p.subtitle}</h3>
                     <p>{studioCopy[id] ?? p.summary ?? p.problem}</p>
                     <div class="profile-actions">
-                      <a class="case-cta" href={'/projects/' + id + '/'} data-shared-case-link={id}>
-                        Case study <span aria-hidden="true">→</span>
+                      <a class="case-cta" href={'/projects/' + id + '/'} data-shared-case-link={id} data-magnetic data-magnetic-strength="0.26" data-cursor-label="OPEN">
+                        <span class="case-cta-fill" aria-hidden="true"></span>
+                        <span class="case-cta-inner" data-magnetic-inner>Case study <span aria-hidden="true">→</span></span>
                       </a>
                       <span class="stack-list">{studioStacks[id] ?? p.techStack.slice(0, 2).join('  /  ')}</span>
                       <span class="mobile-counter" aria-hidden="true">{twoDigits(p.order)} / {twoDigits(entries.length)}</span>
@@ -173,6 +175,7 @@ const groups = archive ? ['project', 'concept'] : ['project'];
 
     card.dataset.expanded = String(open);
     toggle.setAttribute('aria-expanded', String(open));
+    toggle.dataset.cursorLabel = open ? 'CLOSE' : 'VIEW';
     drawer.dataset.open = String(open);
     if (open) {
       drawer.removeAttribute('inert');
@@ -524,8 +527,24 @@ const groups = archive ? ['project', 'concept'] : ['project'];
   #projects:has(#projects-grid) .heading { align-items: center; padding-bottom: 2.25rem }
   #projects:has(#projects-grid) .filters::before { content: "01 —"; width: auto; height: auto; background: none; color: var(--accent-ink) }
   #projects:has(#projects-grid) .filters { color: var(--accent-ink) }
-  .title { justify-self: start; background: linear-gradient(currentColor, currentColor) left bottom / 0 1px no-repeat; padding-bottom: 3px }
-  .project-toggle[aria-expanded=false]:hover .title { background-size: 100% 1px }
+  .title {
+    justify-self: start;
+    background: linear-gradient(currentColor, currentColor) left bottom / 0 1px no-repeat;
+    padding: 0 0.08em 3px 0;
+    transition:
+      background-size var(--motion-hover) var(--ease-studio),
+      color var(--motion-hover) var(--ease-studio),
+      transform 280ms var(--ease-studio);
+  }
+  @media (hover: hover) {
+    .project-toggle[aria-expanded=false]:hover .title {
+      background-size: 100% 1px;
+      transform: translateX(8px);
+    }
+    .project-toggle[aria-expanded=false]:hover {
+      background-color: rgb(25 25 21 / 0.025);
+    }
+  }
   .project-toggle:focus-visible { outline: 3px solid var(--color-accent); outline-offset: -3px; box-shadow: none }
   .project-toggle:active { background: var(--ink) }
   .project-toggle:active :is(.num, .title, .intro, .plus) { color: var(--paper) !important }
@@ -605,21 +624,49 @@ const groups = archive ? ['project', 'concept'] : ['project'];
 
   .record > div:first-of-type { padding-right: 1rem }
   .case-cta {
+    position: relative;
+    overflow: hidden;
     display: inline-flex;
     align-items: center;
-    gap: 1.25rem;
     min-height: 46px;
-    padding: 0 1.15rem;
-    border-radius: 4px;
+    padding: 0 1.25rem;
+    border-radius: 999px;
     background: var(--ink);
     color: var(--paper);
     font-size: .9375rem;
     font-weight: 500;
-    transition: background-color var(--motion-hover) var(--ease-studio), color var(--motion-hover) var(--ease-studio), transform var(--motion-press) var(--ease-studio);
+    transition: color var(--motion-hover) var(--ease-studio);
   }
-  .case-cta span { display: inline-block; transition: transform var(--motion-hover) var(--ease-studio) }
-  .case-cta:hover { background: var(--color-accent); color: var(--ink) }
-  .case-cta:is(:hover, :focus-visible) span { transform: translateX(3px) }
+  .case-cta-fill {
+    position: absolute;
+    left: -10%;
+    top: 105%;
+    width: 120%;
+    height: 150%;
+    z-index: 1;
+    background: var(--color-accent);
+    border-radius: 50%;
+    transform: translateY(0);
+    transition: transform 420ms var(--ease-studio), border-radius 420ms var(--ease-studio);
+    pointer-events: none;
+  }
+  .case-cta-inner {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 1.1rem;
+  }
+  .case-cta-inner span { display: inline-block; transition: transform var(--motion-hover) var(--ease-studio) }
+  @media (hover: hover) {
+    .case-cta:hover .case-cta-fill,
+    .case-cta:focus-visible .case-cta-fill {
+      transform: translateY(-86%);
+      border-radius: 0%;
+    }
+    .case-cta:hover { color: var(--ink) }
+    .case-cta:is(:hover, :focus-visible) .case-cta-inner span { transform: translateX(4px) }
+  }
   @media (prefers-reduced-motion: no-preference) {
     .case-cta:active { transform: scale(.98) }
   }

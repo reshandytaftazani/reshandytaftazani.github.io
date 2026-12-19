@@ -5,23 +5,39 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
 
 <dialog id="terminal-modal" aria-label="Interactive UNIX terminal" aria-modal="true" class="no-print">
 <!-- Scrim Backdrop -->
-<div 
+<div
   id="terminal-scrim"
-  class="fixed inset-0 z-[99990] bg-black/60 backdrop-blur-[2px] opacity-0 pointer-events-none transition-opacity duration-300 no-print print:hidden"
+  class="fixed inset-0 z-[99990] bg-[#0b0b09]/65 backdrop-blur-[3px] opacity-0 pointer-events-none transition-opacity duration-300 no-print print:hidden"
   aria-hidden="true"
 ></div>
 
 <!-- Terminal Drawer Sliding Panel -->
 <div
   id="terminal-drawer"
-  class="fixed bottom-0 left-0 right-0 z-[99992] flex flex-col bg-[#08090a] border-t-2 border-accent/80 font-mono text-xs translate-y-full no-print print:hidden shadow-[0_-16px_50px_rgba(0,0,0,0.95)]"
+  class="fixed bottom-0 left-0 right-0 z-[99992] flex flex-col bg-[#11110e] border-t border-[#ff521b]/75 font-mono text-xs translate-y-full no-print print:hidden shadow-[0_-18px_54px_rgba(0,0,0,0.92)]"
 >
   <!-- Animated Top Accent Beam -->
   <div class="terminal-top-beam pointer-events-none absolute top-0 left-0 right-0 h-[2px] opacity-0 transition-opacity duration-500 z-10" aria-hidden="true"></div>
+
+  <!-- Draggable Top Resize Handle -->
+  <div
+    id="term-resize-handle"
+    role="separator"
+    aria-orientation="horizontal"
+    aria-label="Drag to resize terminal drawer height"
+    aria-valuemin="30"
+    aria-valuemax="92"
+    aria-valuenow="44"
+    title="Drag to resize height (double-click to maximize)"
+    class="group relative z-20 flex items-center justify-center w-full h-3 -mt-1 pt-1 bg-transparent select-none touch-none"
+  >
+    <span class="term-resize-grip w-10 h-[3px] rounded-full bg-[#3b3b32] group-hover:bg-[#ff521b] transition-colors"></span>
+  </div>
+
   <!-- Header Bar -->
-  <div class="flex items-center justify-between px-3 sm:px-4 py-2 bg-[#0e1113] border-b border-[#1c2227] select-none text-[11px] sm:text-xs">
+  <div class="flex items-center justify-between gap-2 px-3 sm:px-4 py-1.5 bg-[#161612] border-b border-[#282822] select-none text-[11px] sm:text-xs">
     <!-- Left: Identity & IPC Telemetry -->
-    <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+    <div class="flex items-center gap-2 sm:gap-3 min-w-0">
       <!-- Traffic Light Dots -->
       <div class="hidden sm:flex items-center gap-1.5 shrink-0" aria-hidden="true">
         <span class="w-2.5 h-2.5 rounded-full bg-[#ff5f56] border border-[#e0443e]/50"></span>
@@ -30,24 +46,24 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
       </div>
 
       <!-- Kernel Identity -->
-      <div class="flex items-center gap-1.5 font-bold tracking-wider text-foreground truncate">
-        <span class="text-accent">&gt;</span>
+      <div class="flex items-center gap-1.5 font-bold tracking-wider text-[#f8f7f2] truncate">
+        <span class="text-[#ff521b]">&gt;</span>
         <span class="truncate">[KERNEL // LINUX 6.8 RESHANDY-x86_64]</span>
       </div>
 
       <!-- Live Status Badge -->
-      <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-xs bg-emerald-950/60 border border-emerald-500/40 text-emerald-400 font-bold text-[10px] shrink-0">
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+      <div class="hidden sm:flex items-center gap-1.5 px-2 py-0.5 rounded-[2px] bg-emerald-950/60 border border-emerald-500/40 text-emerald-400 font-bold text-[10px] shrink-0">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
         <span class="tracking-widest">SUPERVISOR: ACTIVE</span>
       </div>
     </div>
 
     <!-- Right: Window Controls -->
-    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+    <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
       <button
         type="button"
         id="term-btn-help"
-        class="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-xs border border-[#2a2a2a] hover:border-accent bg-[#14181b] hover:bg-accent text-neutral-300 hover:text-black font-bold text-[10px] transition-colors cursor-pointer select-none"
+        class="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] border border-[#2f2f28] hover:border-[#ff521b] bg-[#1b1b16] hover:bg-[#ff521b] text-[#d4d3ca] hover:text-[#141411] font-bold text-[10px] transition-colors cursor-pointer select-none"
         title="Show command dictionary"
       >
         <span>[HELP]</span>
@@ -56,7 +72,7 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
       <button
         type="button"
         id="term-btn-clear"
-        class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-xs border border-[#2a2a2a] hover:border-accent bg-[#14181b] hover:bg-accent text-neutral-300 hover:text-black font-bold text-[10px] transition-colors cursor-pointer select-none"
+        class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] border border-[#2f2f28] hover:border-[#ff521b] bg-[#1b1b16] hover:bg-[#ff521b] text-[#d4d3ca] hover:text-[#141411] font-bold text-[10px] transition-colors cursor-pointer select-none"
         title="Clear screen buffer"
       >
         <span>[CLR]</span>
@@ -65,7 +81,7 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
       <button
         type="button"
         id="term-btn-resize"
-        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-xs border border-[#2a2a2a] hover:border-accent bg-[#14181b] hover:bg-accent text-neutral-300 hover:text-black font-bold text-[10px] transition-colors cursor-pointer select-none"
+        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] border border-[#2f2f28] hover:border-[#ff521b] bg-[#1b1b16] hover:bg-[#ff521b] text-[#d4d3ca] hover:text-[#141411] font-bold text-[10px] transition-colors cursor-pointer select-none"
         title="Toggle full screen / default height"
         aria-label="Maximize terminal drawer"
       >
@@ -75,11 +91,12 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
       <button
         type="button"
         id="term-btn-close"
-        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-xs border border-accent/40 hover:border-accent bg-accent/10 hover:bg-accent text-accent hover:text-black font-bold text-[10px] transition-colors cursor-pointer select-none"
+        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] border border-[#ff521b]/45 hover:border-[#ff521b] bg-[#ff521b]/10 hover:bg-[#ff521b] text-[#ff521b] hover:text-[#141411] font-bold text-[10px] transition-colors cursor-pointer select-none"
         title="Close terminal drawer (ESC)"
         aria-label="Close terminal drawer"
       >
-        <span>[ESC / CLOSE]</span>
+        <span class="hidden sm:inline">[ESC / CLOSE]</span>
+        <span class="sm:hidden">[ESC]</span>
       </button>
     </div>
   </div>
@@ -87,35 +104,37 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
   <!-- Terminal Screen (Scrollable History Buffer + Active Prompt) -->
   <div
     id="terminal-screen"
-    class="flex-1 overflow-y-auto p-3 sm:p-4 font-mono text-[11px] sm:text-xs leading-relaxed select-text space-y-3 bg-[#08090a] text-neutral-300 cursor-text"
+    class="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 font-mono text-[11px] sm:text-xs leading-relaxed select-text space-y-3 bg-[#11110e] text-[#d4d3ca] cursor-text"
   >
     <!-- Screen Log Buffer (Dynamic history items inserted here) -->
     <div id="terminal-log" class="space-y-3"></div>
 
-    <!-- Active Input Line with Blinking Monospaced Cursor & Dynamic Agent Badge -->
-    <div id="terminal-active-line" class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2.5 pt-2 border-t border-[#181f25]/80">
+    <!-- Active Input Line with Blinking Monospaced Cursor, Zsh Ghost Autocomplete & Dynamic Agent Badge -->
+    <div id="terminal-active-line" class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2.5 pt-2 border-t border-[#262620]/90">
       <div class="flex items-center gap-2 select-none shrink-0 font-bold">
-        <span 
-          id="term-status-badge" 
-          class="px-1.5 py-0.5 rounded-xs bg-emerald-950/70 text-emerald-400 border border-emerald-500/30 text-[9.5px] tracking-wider uppercase transition-colors"
+        <span
+          id="term-status-badge"
+          class="px-1.5 py-0.5 rounded-[2px] bg-emerald-950/70 text-emerald-400 border border-emerald-500/35 text-[9.5px] tracking-wider uppercase transition-colors"
         >
           ● IDLE
         </span>
-        <span class="text-neutral-400">guest@reshandy-kernel</span>
-        <span class="text-neutral-600">:</span>
+        <span class="text-[#aaa9a1]">guest@reshandy-kernel</span>
+        <span class="text-[#78776e]">:</span>
         <span class="text-[#38bdf8]">~</span>
-        <span class="text-accent font-bold">❯</span>
+        <span class="text-[#ff521b] font-bold">❯</span>
       </div>
-      <div class="relative flex-1 min-w-0 font-mono text-foreground flex items-center">
-        <!-- Rendered Text with Inline Hovering Cursor -->
+      <div class="relative flex-1 min-w-0 font-mono text-[#f8f7f2] flex items-center flex-wrap">
+        <!-- Rendered Text with Inline Hovering Cursor & Zsh Ghost Autocomplete -->
         <span id="term-before-cursor" class="whitespace-pre-wrap break-all"></span>
-        <span id="term-cursor" class="inline-block min-w-[8px] sm:min-w-[9px] h-4 bg-accent text-black font-bold text-center leading-4 select-none animate-pulse"> </span>
+        <span id="term-cursor" class="inline-block min-w-[8px] sm:min-w-[9px] h-4 bg-[#ff521b] text-[#11110e] font-bold text-center leading-4 select-none animate-pulse"> </span>
+        <span id="term-ghost-hint" class="text-[#7a7970] pointer-events-none select-none whitespace-pre" aria-hidden="true"></span>
         <span id="term-after-cursor" class="whitespace-pre-wrap break-all"></span>
-        
+
         <!-- Native invisible input receiving keyboard input & paste events -->
         <input
           type="text"
-          id="terminal-input" autofocus
+          id="terminal-input"
+          autofocus
           class="absolute inset-0 w-full h-full opacity-0 cursor-text z-10"
           autocomplete="off"
           autocorrect="off"
@@ -128,22 +147,28 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
   </div>
 
   <!-- Quick Command Pills / Status Footer -->
-  <div class="flex items-center justify-between px-3 sm:px-4 py-1.5 bg-[#0b0e10] border-t border-[#181d21] text-[10px] text-neutral-500 overflow-x-auto whitespace-nowrap gap-2 select-none">
+  <div class="flex items-center justify-between px-3 sm:px-4 py-1.5 bg-[#151511] border-t border-[#262620] text-[10px] text-[#94938a] overflow-x-auto whitespace-nowrap gap-2 select-none">
     <div class="flex items-center gap-1.5 shrink-0">
-      <span class="text-neutral-600 font-bold hidden sm:inline">QUICK:</span>
-      <button type="button" class="term-quick-cmd px-1.5 py-0.5 rounded-xs bg-[#121619] hover:bg-accent hover:text-black text-neutral-400 font-bold transition-colors cursor-pointer" data-cmd="help">help</button>
-      <button type="button" class="term-quick-cmd px-1.5 py-0.5 rounded-xs bg-[#121619] hover:bg-accent hover:text-black text-[#38bdf8] font-bold transition-colors cursor-pointer" data-cmd="whoami">whoami</button>
-      {quickProjects.map(({ id }) => (<button type="button" class="term-quick-cmd px-1.5 py-0.5 rounded-xs bg-[#121619] hover:bg-accent hover:text-black text-neutral-400 font-bold transition-colors cursor-pointer" data-cmd={"cat " + id}>cat {id}</button>))}
-      <button type="button" class="term-quick-cmd px-1.5 py-0.5 rounded-xs bg-[#121619] hover:bg-accent hover:text-black text-neutral-400 font-bold transition-colors cursor-pointer" data-cmd="roofline">roofline</button>
-      <button type="button" class="term-quick-cmd px-1.5 py-0.5 rounded-xs bg-[#121619] hover:bg-accent hover:text-black text-neutral-400 font-bold transition-colors cursor-pointer" data-cmd="curl /contact">curl /contact</button>
+      <span class="text-[#85847b] font-bold hidden sm:inline">QUICK:</span>
+      <button type="button" class="term-quick-cmd px-1.5 py-0.5 rounded-[2px] bg-[#1c1c17] border border-[#2b2b24] hover:border-[#ff521b] hover:bg-[#ff521b] hover:text-[#141411] text-[#c8c7be] font-bold transition-colors cursor-pointer" data-cmd="help">help</button>
+      <button type="button" class="term-quick-cmd px-1.5 py-0.5 rounded-[2px] bg-[#1c1c17] border border-[#2b2b24] hover:border-[#ff521b] hover:bg-[#ff521b] hover:text-[#141411] text-[#38bdf8] font-bold transition-colors cursor-pointer" data-cmd="whoami">whoami</button>
+      <button type="button" class="term-quick-cmd px-1.5 py-0.5 rounded-[2px] bg-[#1c1c17] border border-[#ff521b]/40 hover:border-[#ff521b] hover:bg-[#ff521b] hover:text-[#141411] text-[#ff521b] font-bold transition-colors cursor-pointer" data-cmd="bench">bench</button>
+      <button type="button" class="term-quick-cmd px-1.5 py-0.5 rounded-[2px] bg-[#1c1c17] border border-[#2b2b24] hover:border-[#ff521b] hover:bg-[#ff521b] hover:text-[#141411] text-[#c8c7be] font-bold transition-colors cursor-pointer" data-cmd="ls">ls</button>
+      {quickProjects.map(({ id }) => (
+        <button type="button" class="term-quick-cmd px-1.5 py-0.5 rounded-[2px] bg-[#1c1c17] border border-[#2b2b24] hover:border-[#ff521b] hover:bg-[#ff521b] hover:text-[#141411] text-[#c8c7be] font-bold transition-colors cursor-pointer" data-cmd={"cat " + id}>cat {id}</button>
+      ))}
+      <button type="button" class="term-quick-cmd px-1.5 py-0.5 rounded-[2px] bg-[#1c1c17] border border-[#2b2b24] hover:border-[#ff521b] hover:bg-[#ff521b] hover:text-[#141411] text-[#c8c7be] font-bold transition-colors cursor-pointer" data-cmd="roofline">roofline</button>
+      <button type="button" class="term-quick-cmd px-1.5 py-0.5 rounded-[2px] bg-[#1c1c17] border border-[#2b2b24] hover:border-[#ff521b] hover:bg-[#ff521b] hover:text-[#141411] text-[#c8c7be] font-bold transition-colors cursor-pointer" data-cmd="curl /contact">curl /contact</button>
     </div>
 
-    <div class="hidden lg:flex items-center gap-3 shrink-0 text-neutral-500 text-[10px]">
-      <span><kbd class="text-neutral-400">`</kbd> or <kbd class="text-neutral-400">Ctrl+J</kbd> toggle</span>
+    <div class="hidden lg:flex items-center gap-3 shrink-0 text-[#94938a] text-[10px]">
+      <span><kbd class="text-[#d4d3ca]">Tab</kbd>/<kbd class="text-[#d4d3ca]">→</kbd> complete</span>
       <span>•</span>
-      <span><kbd class="text-neutral-400">↑↓</kbd> history</span>
+      <span><kbd class="text-[#d4d3ca]">`</kbd> or <kbd class="text-[#d4d3ca]">Ctrl+J</kbd> toggle</span>
       <span>•</span>
-      <span><kbd class="text-neutral-400">ESC</kbd> close</span>
+      <span><kbd class="text-[#d4d3ca]">↑↓</kbd> history</span>
+      <span>•</span>
+      <span><kbd class="text-[#d4d3ca]">ESC</kbd> close</span>
     </div>
   </div>
 </div>
@@ -167,6 +192,7 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
   }
   #terminal-modal::backdrop { background: transparent; }
   #terminal-modal:not([open]) { pointer-events: none; }
+  #terminal-input:focus-visible { outline: none !important; box-shadow: none !important; }
 
   @media print {
     #terminal-drawer,
@@ -183,6 +209,20 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
                 backdrop-filter 320ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
+  /* Draggable Top Resize Handle */
+  #term-resize-handle {
+    cursor: ns-resize !important;
+  }
+
+  #terminal-drawer.is-resizing {
+    transition: none !important;
+  }
+
+  #terminal-drawer.is-resizing #term-resize-handle .term-resize-grip {
+    background-color: #ff521b;
+    width: 3.5rem;
+  }
+
   /* Default Drawer Height & Accelerated Exit Motion */
   #terminal-drawer {
     position: fixed !important;
@@ -197,7 +237,7 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
                 height 380ms cubic-bezier(0.16, 1, 0.3, 1),
                 box-shadow 320ms ease-in;
     will-change: transform, height;
-    box-shadow: 0 -16px 50px rgba(0, 0, 0, 0.95);
+    box-shadow: 0 -18px 54px rgba(0, 0, 0, 0.92);
   }
 
   @media (min-width: 768px) {
@@ -211,7 +251,7 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
   #terminal-drawer.is-open {
     transform: translateY(0) !important;
     pointer-events: auto !important;
-    box-shadow: 0 -24px 60px rgba(0, 0, 0, 0.98), 0 -2px 28px rgba(255, 69, 0, 0.28);
+    box-shadow: 0 -24px 64px rgba(0, 0, 0, 0.95), 0 -2px 28px rgba(255, 82, 27, 0.24);
     transition: transform 440ms cubic-bezier(0.16, 1, 0.3, 1),
                 height 400ms cubic-bezier(0.16, 1, 0.3, 1),
                 box-shadow 440ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -235,24 +275,24 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
     height: 92vh !important;
   }
 
-  /* Luminous top border sweep beam */
+  /* Luminous Safety Orange top border sweep beam */
   @keyframes beamSweep {
     0% {
       background-position: -200% 0;
-      opacity: 0.7;
+      opacity: 0.72;
     }
     50% {
       opacity: 1;
     }
     100% {
       background-position: 200% 0;
-      opacity: 0.7;
+      opacity: 0.72;
     }
   }
 
   #terminal-drawer.translate-y-0 .terminal-top-beam {
     opacity: 1;
-    background: linear-gradient(90deg, transparent 0%, #ff4500 50%, transparent 100%);
+    background: linear-gradient(90deg, transparent 0%, #ff521b 50%, transparent 100%);
     background-size: 200% 100%;
     animation: beamSweep 3.2s infinite linear;
   }
@@ -261,11 +301,8 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
   @keyframes termEntranceAppear {
     0% {
       opacity: 0;
-      transform: translateY(14px);
-      filter: brightness(1.25);
-    }
-    70% {
-      filter: brightness(1.05);
+      transform: translateY(12px);
+      filter: brightness(1.18);
     }
     100% {
       opacity: 1;
@@ -275,14 +312,14 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
   }
 
   .term-entrance-appear {
-    animation: termEntranceAppear 360ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation: termEntranceAppear 340ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 
   /* Entrance keyframes for command execution cards */
   @keyframes termCardEntrance {
     0% {
       opacity: 0;
-      transform: translateY(12px) scale(0.995);
+      transform: translateY(10px) scale(0.995);
     }
     100% {
       opacity: 1;
@@ -291,7 +328,7 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
   }
 
   .term-card-entrance {
-    animation: termCardEntrance 280ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation: termCardEntrance 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 
   /* Entrance keyframes for streaming lines */
@@ -310,37 +347,75 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
     animation: termLineEntrance 140ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 
-  /* Scanline texture for authentic UNIX terminal buffer */
+  /* Subtle warm obsidian scanline texture */
   #terminal-screen {
     background-image: linear-gradient(
-      rgba(14, 18, 22, 0) 50%,
-      rgba(0, 0, 0, 0.3) 50%
+      rgba(22, 22, 18, 0) 50%,
+      rgba(0, 0, 0, 0.24) 50%
     );
     background-size: 100% 4px;
   }
 
-  /* Sleek monospaced scrollbar */
+  /* Sleek warm obsidian scrollbar */
   #terminal-screen::-webkit-scrollbar {
     width: 6px;
   }
   #terminal-screen::-webkit-scrollbar-track {
-    background: #08090a;
+    background: #11110e;
   }
   #terminal-screen::-webkit-scrollbar-thumb {
-    background: #22292f;
+    background: #2f2f28;
     border-radius: 2px;
   }
   #terminal-screen::-webkit-scrollbar-thumb:hover {
-    background: #ff4500;
+    background: #ff521b;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #terminal-modal,
+    #terminal-scrim,
+    #terminal-drawer,
+    #terminal-drawer.translate-y-0,
+    #terminal-drawer.is-open,
+    #terminal-drawer.is-closing {
+      transition: none !important;
+    }
+    #terminal-drawer.translate-y-0 .terminal-top-beam,
+    .term-entrance-appear,
+    .term-card-entrance,
+    .term-line-entrance {
+      animation: none !important;
+    }
   }
 </style>
 
 <script>
   import { playClick, playSuccess, playViolation } from "../utils/audio";
+  import { projectCatalog } from "../utils/projectCatalog";
 
-  import { projectCatalog } from '../utils/projectCatalog';
   const projects = projectCatalog();
   const projectNames = projects.map(p => p.id).join(" | ");
+
+  const AUTOCOMPLETE_COMMANDS = Array.from(
+    new Set([
+      "help",
+      "whoami",
+      ...projects.map(p => "cat " + p.id),
+      "cat modelarena",
+      "cat threadcap",
+      "cat finance-tracker",
+      "cat savebite",
+      "roofline",
+      "curl /contact",
+      "bench",
+      "eval",
+      "ls",
+      "projects",
+      "replay",
+      "clear",
+      "exit",
+    ])
+  );
 
   function setupTerminalDrawer() {
     const modal = document.querySelector<HTMLDialogElement>("#terminal-modal");
@@ -351,7 +426,9 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
     const input = document.getElementById("terminal-input") as HTMLInputElement | null;
     const beforeCursor = document.getElementById("term-before-cursor");
     const cursor = document.getElementById("term-cursor");
+    const ghostHint = document.getElementById("term-ghost-hint");
     const afterCursor = document.getElementById("term-after-cursor");
+    const resizeHandle = document.getElementById("term-resize-handle");
     const btnResize = document.getElementById("term-btn-resize");
     const btnResizeText = document.getElementById("term-btn-resize-text");
     const btnClose = document.getElementById("term-btn-close");
@@ -359,15 +436,34 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
     const btnClear = document.getElementById("term-btn-clear");
     const statusBadge = document.getElementById("term-status-badge");
 
-    if (!modal || !drawer || !scrim || !screen || !log || !input || !beforeCursor || !cursor || !afterCursor) {
+    if (
+      !modal ||
+      !drawer ||
+      !scrim ||
+      !screen ||
+      !log ||
+      !input ||
+      !beforeCursor ||
+      !cursor ||
+      !ghostHint ||
+      !afterCursor
+    ) {
       return;
     }
+
+    if (modal.dataset.termBound === "true") return;
+    modal.dataset.termBound = "true";
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     let returnFocus: HTMLElement | null = null;
     let isOpen = false;
     let isMaximized = false;
     let isStreaming = false;
+    let currentGhostSuggestion = "";
     let activeTrainingInterval: ReturnType<typeof setInterval> | null = null;
+    let activeStreamBadge: HTMLElement | null = null;
+    let activeStreamFoldRow: HTMLElement | null = null;
     let isClosingTimeout: ReturnType<typeof setTimeout> | null = null;
     const commandHistory: string[] = [];
     let historyIndex = -1;
@@ -376,13 +472,13 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
     function setKernelStatus(state: "idle" | "busy" | "exec") {
       if (!statusBadge) return;
       if (state === "exec") {
-        statusBadge.className = "px-1.5 py-0.5 rounded-xs bg-amber-950/80 text-amber-400 border border-amber-500/40 text-[9.5px] tracking-wider uppercase font-bold animate-pulse";
+        statusBadge.className = "px-1.5 py-0.5 rounded-[2px] bg-amber-950/80 text-amber-400 border border-amber-500/40 text-[9.5px] tracking-wider uppercase font-bold animate-pulse";
         statusBadge.textContent = "⚡ EXEC";
       } else if (state === "busy") {
-        statusBadge.className = "px-1.5 py-0.5 rounded-xs bg-accent/20 text-accent border border-accent/40 text-[9.5px] tracking-wider uppercase font-bold animate-pulse";
+        statusBadge.className = "px-1.5 py-0.5 rounded-[2px] bg-[#ff521b]/20 text-[#ff521b] border border-[#ff521b]/45 text-[9.5px] tracking-wider uppercase font-bold animate-pulse";
         statusBadge.textContent = "▲ BUSY";
       } else {
-        statusBadge.className = "px-1.5 py-0.5 rounded-xs bg-emerald-950/70 text-emerald-400 border border-emerald-500/30 text-[9.5px] tracking-wider uppercase font-bold";
+        statusBadge.className = "px-1.5 py-0.5 rounded-[2px] bg-emerald-950/70 text-emerald-400 border border-emerald-500/35 text-[9.5px] tracking-wider uppercase font-bold";
         statusBadge.textContent = "● IDLE";
       }
     }
@@ -413,18 +509,29 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
           } else if (/true|false/.test(match)) {
             cls = "text-[#f472b6] font-bold"; // boolean
           } else if (/null/.test(match)) {
-            cls = "text-neutral-500 italic"; // null
+            cls = "text-[#8f8e85] italic"; // null
           }
           return `<span class="${cls}">${escapeHtml(match)}</span>`;
         }
       );
     }
 
-    // Update the custom monospaced block cursor representation
+    // Compute zsh-style ghost autocomplete suffix when caret is at end of input
+    function computeGhostSuggestion(val: string, selStart: number, selEnd: number): string {
+      if (isStreaming || !val || selStart !== val.length || selEnd !== val.length) {
+        return "";
+      }
+      const lower = val.toLowerCase();
+      const match = AUTOCOMPLETE_COMMANDS.find((c) => c.startsWith(lower) && c.length > lower.length);
+      return match ?? "";
+    }
+
+    // Update the custom monospaced block cursor & inline ghost autocomplete
     function updateCursorDisplay() {
       const val = input.value;
       const selStart = input.selectionStart ?? val.length;
-      
+      const selEnd = input.selectionEnd ?? selStart;
+
       const before = val.slice(0, selStart);
       const charAtCursor = selStart < val.length ? val[selStart] : " ";
       const after = selStart < val.length ? val.slice(selStart + 1) : "";
@@ -432,6 +539,20 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
       beforeCursor.textContent = before;
       cursor.textContent = charAtCursor;
       afterCursor.textContent = after;
+
+      currentGhostSuggestion = computeGhostSuggestion(val, selStart, selEnd);
+      ghostHint.textContent = currentGhostSuggestion
+        ? currentGhostSuggestion.slice(val.length)
+        : "";
+    }
+
+    function acceptGhostCompletion(): boolean {
+      if (!currentGhostSuggestion) return false;
+      input.value = currentGhostSuggestion;
+      input.setSelectionRange(input.value.length, input.value.length);
+      updateCursorDisplay();
+      playClick(1350, 0.012, 0.03);
+      return true;
     }
 
     function scrollScreenToBottom() {
@@ -444,14 +565,14 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
     function renderBootBanner() {
       if (log.children.length === 0) {
         const banner = document.createElement("div");
-        banner.className = "p-3 sm:p-3.5 rounded-xs bg-[#0b0e12] border border-[#1b232c] text-neutral-300 space-y-2.5 shadow-sm term-entrance-appear";
+        banner.className = "p-3 sm:p-3.5 rounded-[2px] bg-[#161612] border border-[#2a2a23] text-[#d4d3ca] space-y-2.5 shadow-sm term-entrance-appear";
         banner.innerHTML = `
-          <div class="flex flex-wrap items-center justify-between border-b border-[#1f2832] pb-2 gap-2 text-[10.5px]">
+          <div class="flex flex-wrap items-center justify-between border-b border-[#282822] pb-2 gap-2 text-[10.5px]">
             <div class="flex items-center gap-2">
-              <span class="text-accent font-bold tracking-wider">[RESHANDY_KERNEL v2.4]</span>
-              <span class="text-neutral-500 font-mono">(x86_64-pc-linux-gnu)</span>
+              <span class="text-[#ff521b] font-bold tracking-wider">[RESHANDY_KERNEL v2.5]</span>
+              <span class="text-[#94938a] font-mono">(x86_64-pc-linux-gnu)</span>
             </div>
-            <div class="flex items-center gap-2 text-neutral-500 font-mono text-[10px]">
+            <div class="flex flex-wrap items-center gap-2 text-[#94938a] font-mono text-[10px]">
               <span class="text-emerald-400 font-bold">SQLITE_QUEUE: READY</span>
               <span>•</span>
               <span>CPU_WORKER: READY</span>
@@ -460,31 +581,32 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
             </div>
           </div>
 
-          <p class="text-foreground text-[11.5px] sm:text-xs font-semibold leading-relaxed">
+          <p class="text-[#f8f7f2] font-sans text-xs sm:text-[13px] font-medium leading-relaxed">
             Interactive ML &amp; Systems Engineering Shell. Defensive Invariants • Zero Data Leakage • Clean Hexagonal Architecture.
           </p>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10.5px] pt-0.5">
-            <div class="p-2 rounded-xs bg-[#101419] border border-[#1d2630]">
-              <span class="text-accent font-bold">SYSTEMS:</span>
-              <span class="text-neutral-300"> Worker Supervision, SQLite Queue</span>
+            <div class="p-2 rounded-[2px] bg-[#1b1b16] border border-[#2d2d26]">
+              <span class="text-[#ff521b] font-bold">SYSTEMS:</span>
+              <span class="text-[#d4d3ca]"> Worker Supervision, SQLite Queue</span>
             </div>
-            <div class="p-2 rounded-xs bg-[#101419] border border-[#1d2630]">
-              <span class="text-accent font-bold">ML / DATA:</span>
-              <span class="text-neutral-300"> Zero Leakage, Fold-Local Preprocessing, MLflow</span>
+            <div class="p-2 rounded-[2px] bg-[#1b1b16] border border-[#2d2d26]">
+              <span class="text-[#ff521b] font-bold">ML / DATA:</span>
+              <span class="text-[#d4d3ca]"> Zero Leakage, Fold-Local Preprocessing, MLflow</span>
             </div>
-            <div class="p-2 rounded-xs bg-[#101419] border border-[#1d2630]">
-              <span class="text-accent font-bold">FINTECH:</span>
-              <span class="text-neutral-300"> Integer Rupiah, Database Constraints, Backups</span>
+            <div class="p-2 rounded-[2px] bg-[#1b1b16] border border-[#2d2d26]">
+              <span class="text-[#ff521b] font-bold">FINTECH:</span>
+              <span class="text-[#d4d3ca]"> Integer Rupiah, Database Constraints, Backups</span>
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-1.5 pt-1 text-[11px] text-neutral-400">
-            <span class="text-neutral-500">Quick start:</span>
-            <button type="button" class="term-quick-cmd px-1.5 py-0.5 rounded-xs bg-[#151b22] hover:bg-accent hover:text-black text-neutral-300 font-bold transition-colors cursor-pointer" data-cmd="help">help</button>
-            <button type="button" class="term-quick-cmd px-1.5 py-0.5 rounded-xs bg-[#151b22] hover:bg-accent hover:text-black text-[#38bdf8] font-bold transition-colors cursor-pointer" data-cmd="whoami">whoami</button>
-            <button type="button" class="term-quick-cmd px-1.5 py-0.5 rounded-xs bg-[#151b22] hover:bg-accent hover:text-black text-emerald-400 font-bold transition-colors cursor-pointer" data-cmd="cat modelarena">cat modelarena</button>
-            <button type="button" class="term-quick-cmd px-1.5 py-0.5 rounded-xs bg-[#151b22] hover:bg-accent hover:text-black text-neutral-400 font-bold transition-colors cursor-pointer" data-cmd="roofline">roofline</button>
+          <div class="flex flex-wrap items-center gap-1.5 pt-1 text-[11px] text-[#aaa9a1]">
+            <span class="text-[#94938a]">Quick start:</span>
+            <button type="button" class="term-quick-cmd px-1.5 py-0.5 rounded-[2px] bg-[#20201a] border border-[#2f2f28] hover:border-[#ff521b] hover:bg-[#ff521b] hover:text-[#141411] text-[#d4d3ca] font-bold transition-colors cursor-pointer" data-cmd="help">help</button>
+            <button type="button" class="term-quick-cmd px-1.5 py-0.5 rounded-[2px] bg-[#20201a] border border-[#2f2f28] hover:border-[#ff521b] hover:bg-[#ff521b] hover:text-[#141411] text-[#38bdf8] font-bold transition-colors cursor-pointer" data-cmd="whoami">whoami</button>
+            <button type="button" class="term-quick-cmd px-1.5 py-0.5 rounded-[2px] bg-[#20201a] border border-[#ff521b]/45 hover:border-[#ff521b] hover:bg-[#ff521b] hover:text-[#141411] text-[#ff521b] font-bold transition-colors cursor-pointer" data-cmd="bench">bench</button>
+            <button type="button" class="term-quick-cmd px-1.5 py-0.5 rounded-[2px] bg-[#20201a] border border-[#2f2f28] hover:border-[#ff521b] hover:bg-[#ff521b] hover:text-[#141411] text-emerald-400 font-bold transition-colors cursor-pointer" data-cmd="ls">ls</button>
+            <button type="button" class="term-quick-cmd px-1.5 py-0.5 rounded-[2px] bg-[#20201a] border border-[#2f2f28] hover:border-[#ff521b] hover:bg-[#ff521b] hover:text-[#141411] text-[#d4d3ca] font-bold transition-colors cursor-pointer" data-cmd="cat modelarena">cat modelarena</button>
           </div>
         `;
         log.appendChild(banner);
@@ -494,7 +616,7 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
 
     // Open terminal drawer
     function openTerminal(trigger?: HTMLElement) {
-      if (isOpen || document.querySelector('dialog[open], #project-spec-dialog:not(.hidden), #swiss-command-dialog.is-open')) return;
+      if (isOpen || document.querySelector("dialog[open], #project-spec-dialog:not(.hidden), #swiss-command-dialog.is-open")) return;
       returnFocus = trigger ?? (document.activeElement as HTMLElement);
       modal.showModal();
       isOpen = true;
@@ -506,9 +628,9 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
       drawer.classList.add("translate-y-0", "is-open");
       scrim.classList.remove("opacity-0", "pointer-events-none");
       scrim.classList.add("opacity-100", "pointer-events-auto");
-      
+
       renderBootBanner();
-      
+
       requestAnimationFrame(() => {
         if (!isOpen) return;
         input.focus({ preventScroll: true });
@@ -525,29 +647,31 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
       modal.close();
       returnFocus?.focus({ preventScroll: true });
       returnFocus = null;
-      drawer.classList.remove("translate-y-0", "is-open");
+      drawer.classList.remove("translate-y-0", "is-open", "is-resizing");
       drawer.classList.add("translate-y-full", "is-closing");
       scrim.classList.remove("opacity-100", "pointer-events-auto");
       scrim.classList.add("opacity-0", "pointer-events-none");
-      
+
       if (isClosingTimeout) clearTimeout(isClosingTimeout);
       isClosingTimeout = setTimeout(() => {
         drawer.classList.remove("is-closing");
-        // Reset maximize cleanly while hidden offscreen
         if (isMaximized) {
           isMaximized = false;
           drawer.classList.remove("is-maximized");
+          drawer.style.height = "";
           if (btnResizeText) btnResizeText.textContent = "[MAX]";
           btnResize?.setAttribute("aria-label", "Maximize terminal drawer");
         }
         isClosingTimeout = null;
-      }, 340);
+      }, reducedMotion.matches ? 0 : 340);
 
-      // Stop background interval immediately if user closes during training stream
+      // Stop background interval immediately if user closes during streaming
       if (activeTrainingInterval) {
         clearInterval(activeTrainingInterval);
         activeTrainingInterval = null;
         isStreaming = false;
+        activeStreamBadge = null;
+        activeStreamFoldRow = null;
         input.disabled = false;
       }
 
@@ -565,33 +689,111 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
       }
     }
 
+    // Sync maximize button & handle ARIA
+    function syncMaximizeUi(maximized: boolean, currentVh?: number) {
+      isMaximized = maximized;
+      drawer.classList.toggle("is-maximized", maximized);
+      if (btnResizeText) btnResizeText.textContent = maximized ? "[RESTORE]" : "[MAX]";
+      btnResize?.setAttribute(
+        "aria-label",
+        maximized ? "Restore terminal drawer to default height" : "Maximize terminal drawer"
+      );
+      if (resizeHandle) {
+        const vhVal = currentVh ?? (maximized ? 92 : window.innerWidth >= 768 ? 44 : 60);
+        resizeHandle.setAttribute("aria-valuenow", String(Math.round(vhVal)));
+      }
+    }
+
     // Toggle maximize state with fluid spring animation
     function toggleMaximize() {
-      isMaximized = !isMaximized;
-      if (isMaximized) {
-        drawer.classList.add("is-maximized");
-        if (btnResizeText) btnResizeText.textContent = "[RESTORE]";
-        if (btnResize) btnResize.setAttribute("aria-label", "Restore terminal drawer to default height");
-      } else {
-        drawer.classList.remove("is-maximized");
-        if (btnResizeText) btnResizeText.textContent = "[MAX]";
-        if (btnResize) btnResize.setAttribute("aria-label", "Maximize terminal drawer");
-      }
+      drawer.style.height = "";
+      syncMaximizeUi(!isMaximized);
       playClick();
       scrollScreenToBottom();
     }
 
-    // Abort ongoing training stream
+    // Draggable Top Resize Handle (30vh – 92vh)
+    if (resizeHandle) {
+      let dragging = false;
+
+      const updateDragHeight = (clientY: number) => {
+        const vh = Math.min(92, Math.max(30, ((window.innerHeight - clientY) / window.innerHeight) * 100));
+        if (isMaximized) {
+          syncMaximizeUi(false, vh);
+        } else {
+          resizeHandle.setAttribute("aria-valuenow", String(Math.round(vh)));
+        }
+        drawer.style.height = `${vh.toFixed(2)}vh`;
+      };
+
+      resizeHandle.addEventListener("pointerdown", (e: PointerEvent) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        dragging = true;
+        drawer.classList.add("is-resizing");
+        try {
+          resizeHandle.setPointerCapture(e.pointerId);
+        } catch {}
+        updateDragHeight(e.clientY);
+      });
+
+      resizeHandle.addEventListener("pointermove", (e: PointerEvent) => {
+        if (!dragging) return;
+        e.preventDefault();
+        updateDragHeight(e.clientY);
+      });
+
+      const endDrag = (e: PointerEvent) => {
+        if (!dragging) return;
+        dragging = false;
+        drawer.classList.remove("is-resizing");
+        try {
+          if (resizeHandle.hasPointerCapture(e.pointerId)) {
+            resizeHandle.releasePointerCapture(e.pointerId);
+          }
+        } catch {}
+        const currentVh = (drawer.getBoundingClientRect().height / window.innerHeight) * 100;
+        if (currentVh >= 90) {
+          drawer.style.height = "";
+          syncMaximizeUi(true, 92);
+        }
+        playClick(1000, 0.01, 0.02);
+        scrollScreenToBottom();
+      };
+
+      resizeHandle.addEventListener("pointerup", endDrag);
+      resizeHandle.addEventListener("pointercancel", endDrag);
+      resizeHandle.addEventListener("dblclick", (e) => {
+        e.preventDefault();
+        toggleMaximize();
+      });
+    }
+
+    // Abort ongoing streaming benchmark
     function abortTraining() {
       if (activeTrainingInterval) {
         clearInterval(activeTrainingInterval);
         activeTrainingInterval = null;
       }
       isStreaming = false;
-      appendLogLine("^C", "text-neutral-500 font-bold");
-      appendLogLine("[TRAINING ABORTED BY USER (SIGINT)]", "text-amber-400 font-bold");
+      if (activeStreamBadge) {
+        activeStreamBadge.className = "px-1.5 py-0.5 rounded-[2px] border text-amber-400 border-amber-500/40 bg-amber-950/50 font-bold font-mono text-[9px] tracking-wider";
+        activeStreamBadge.textContent = "130 SIGINT";
+        activeStreamBadge = null;
+      }
+      if (activeStreamFoldRow) {
+        const statusEl = activeStreamFoldRow.querySelector<HTMLElement>("[data-fold-status]");
+        if (statusEl) {
+          statusEl.className = "text-amber-400 font-bold shrink-0";
+          statusEl.textContent = "ABORTED";
+        }
+        activeStreamFoldRow = null;
+      }
+      appendLogLine("^C", "text-[#94938a] font-bold");
+      appendLogLine("[BENCHMARK ABORTED BY USER (SIGINT)]", "text-amber-400 font-bold");
       input.disabled = false;
       input.focus();
+      updateCursorDisplay();
       setKernelStatus("idle");
       playViolation();
       scrollScreenToBottom();
@@ -599,39 +801,40 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
 
     // Append modern high-precision Developer CLI card output
     function appendLogEntry(
-      command: string, 
-      htmlOutput: string, 
-      statusBadge = "200 OK", 
+      command: string,
+      htmlOutput: string,
+      statusBadgeText = "200 OK",
       statusType: "success" | "warning" | "error" | "info" = "success",
       durationMs?: number
     ) {
       const entry = document.createElement("div");
       entry.className = "space-y-1.5 my-2.5 term-card-entrance";
-      
-      const badgeStyle = statusType === "success" 
-        ? "text-emerald-400 border-emerald-500/30 bg-emerald-950/40" 
-        : statusType === "warning"
-        ? "text-amber-400 border-amber-500/30 bg-amber-950/40"
-        : statusType === "error"
-        ? "text-rose-400 border-rose-500/30 bg-rose-950/40"
-        : "text-[#38bdf8] border-[#38bdf8]/30 bg-sky-950/40";
+
+      const badgeStyle =
+        statusType === "success"
+          ? "text-emerald-400 border-emerald-500/35 bg-emerald-950/45"
+          : statusType === "warning"
+          ? "text-amber-400 border-amber-500/35 bg-amber-950/45"
+          : statusType === "error"
+          ? "text-rose-400 border-rose-500/35 bg-rose-950/45"
+          : "text-[#38bdf8] border-[#38bdf8]/35 bg-sky-950/45";
 
       const ms = durationMs ?? Math.floor(Math.random() * 10 + 6);
 
       entry.innerHTML = `
-        <div class="flex items-center justify-between text-[10.5px] px-2.5 py-1.5 bg-[#0e1215] border border-[#1e262e] rounded-xs select-none">
+        <div class="flex items-center justify-between gap-2 text-[10.5px] px-2.5 py-1.5 bg-[#161612] border border-[#2a2a23] rounded-[2px] select-none">
           <div class="flex items-center gap-2 font-mono min-w-0 truncate">
-            <span class="text-accent font-bold">❯</span>
-            <span class="text-neutral-400 font-medium hidden sm:inline">guest@reshandy-kernel:~$</span>
-            <span class="text-foreground font-bold truncate">${escapeHtml(command)}</span>
+            <span class="text-[#ff521b] font-bold">❯</span>
+            <span class="text-[#94938a] font-medium hidden sm:inline">guest@reshandy-kernel:~$</span>
+            <span class="text-[#f8f7f2] font-bold truncate">${escapeHtml(command)}</span>
           </div>
-          <div class="flex items-center gap-2 text-neutral-500 text-[10px] font-mono shrink-0">
-            <span class="px-1.5 py-0.5 rounded-xs border ${badgeStyle} font-bold font-mono text-[9px] tracking-wider">${escapeHtml(statusBadge)}</span>
-            <span class="hidden sm:inline text-neutral-600">•</span>
-            <span class="text-neutral-400 font-mono hidden sm:inline">took ${ms}ms</span>
+          <div class="flex items-center gap-2 text-[#94938a] text-[10px] font-mono shrink-0">
+            <span class="px-1.5 py-0.5 rounded-[2px] border ${badgeStyle} font-bold font-mono text-[9px] tracking-wider">${escapeHtml(statusBadgeText)}</span>
+            <span class="hidden sm:inline text-[#6e6d65]">•</span>
+            <span class="text-[#aaa9a1] font-mono tabular-nums hidden sm:inline">took ${ms}ms</span>
           </div>
         </div>
-        <div class="term-stdout p-3 bg-[#0a0d0f]/95 border border-[#1b2228] rounded-xs font-mono text-[11px] sm:text-xs leading-relaxed space-y-2">
+        <div class="term-stdout p-3 bg-[#141411] border border-[#262620] rounded-[2px] font-mono text-[11px] sm:text-xs leading-relaxed space-y-2">
           ${htmlOutput}
         </div>
       `;
@@ -640,7 +843,7 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
     }
 
     // Append single raw line
-    function appendLogLine(text: string, className = "text-neutral-300") {
+    function appendLogLine(text: string, className = "text-[#d4d3ca]") {
       const line = document.createElement("div");
       line.className = className + " term-line-entrance";
       line.textContent = text;
@@ -648,10 +851,198 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
       scrollScreenToBottom();
     }
 
+    // Interactive Streaming Command: 5-fold Temporal CV & Zero-Leakage Guard Simulation
+    function runBenchSimulation(rawCmd: string) {
+      if (isStreaming) return;
+
+      isStreaming = true;
+      input.disabled = true;
+      currentGhostSuggestion = "";
+      ghostHint.textContent = "";
+      setKernelStatus("exec");
+      playClick(1250, 0.015, 0.03);
+
+      const benchStart = performance.now();
+      const foldSpecs = [
+        { fold: 1, window: "T01..T12 → T15..T18", purge: "14d", embargo: "7d", f1: "0.914", auc: "0.952" },
+        { fold: 2, window: "T01..T18 → T21..T24", purge: "14d", embargo: "7d", f1: "0.922", auc: "0.959" },
+        { fold: 3, window: "T01..T24 → T27..T30", purge: "14d", embargo: "7d", f1: "0.918", auc: "0.956" },
+        { fold: 4, window: "T01..T30 → T33..T36", purge: "14d", embargo: "7d", f1: "0.927", auc: "0.963" },
+        { fold: 5, window: "T01..T36 → T39..T42", purge: "14d", embargo: "7d", f1: "0.924", auc: "0.960" },
+      ];
+
+      const card = document.createElement("div");
+      card.className = "space-y-1.5 my-2.5 term-card-entrance";
+      card.innerHTML = `
+        <div class="flex items-center justify-between gap-2 text-[10.5px] px-2.5 py-1.5 bg-[#161612] border border-[#2a2a23] rounded-[2px] select-none">
+          <div class="flex items-center gap-2 font-mono min-w-0 truncate">
+            <span class="text-[#ff521b] font-bold">❯</span>
+            <span class="text-[#94938a] font-medium hidden sm:inline">guest@reshandy-kernel:~$</span>
+            <span class="text-[#f8f7f2] font-bold truncate">${escapeHtml(rawCmd)}</span>
+          </div>
+          <div class="flex items-center gap-2 text-[#94938a] text-[10px] font-mono shrink-0">
+            <span data-bench-badge class="px-1.5 py-0.5 rounded-[2px] border text-amber-400 border-amber-500/40 bg-amber-950/50 font-bold font-mono text-[9px] tracking-wider">⚡ STREAMING</span>
+            <span class="hidden sm:inline text-[#6e6d65]">•</span>
+            <span data-bench-time class="text-[#aaa9a1] font-mono tabular-nums hidden sm:inline">Ctrl+C to abort</span>
+          </div>
+        </div>
+        <div class="term-stdout p-3 bg-[#141411] border border-[#262620] rounded-[2px] font-mono text-[11px] sm:text-xs leading-relaxed space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[#282822] text-[10px]">
+            <span class="text-[#ff521b] font-bold tracking-wider">[5-FOLD TEMPORAL CV &amp; ZERO-LEAKAGE GUARD // SIMULATION]</span>
+            <span class="text-[#94938a] tabular-nums">PURGE=14d • EMBARGO=7d • SCALER=FOLD-LOCAL</span>
+          </div>
+          <div data-bench-folds class="space-y-1.5 tabular-nums"></div>
+          <div data-bench-summary></div>
+        </div>
+      `;
+
+      log.appendChild(card);
+      scrollScreenToBottom();
+
+      const foldsEl = card.querySelector<HTMLElement>("[data-bench-folds]");
+      const summaryEl = card.querySelector<HTMLElement>("[data-bench-summary]");
+      const badgeEl = card.querySelector<HTMLElement>("[data-bench-badge]");
+      const timeEl = card.querySelector<HTMLElement>("[data-bench-time]");
+      activeStreamBadge = badgeEl;
+
+      const totalBlocks = 12;
+      const stepsPerFold = reducedMotion.matches ? 1 : 4;
+      let foldIdx = 0;
+      let stepIdx = 0;
+      let currentRow: HTMLElement | null = null;
+
+      function renderBar(filled: number): string {
+        return "█".repeat(filled) + "░".repeat(totalBlocks - filled);
+      }
+
+      function createFoldRow(spec: typeof foldSpecs[number]): HTMLElement {
+        const row = document.createElement("div");
+        row.className = "flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-2.5 py-1.5 rounded-[2px] bg-[#181814] border border-[#282822] text-[10.5px] term-line-entrance";
+        row.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-[#f8f7f2] font-bold shrink-0">FOLD 0${spec.fold}/05</span>
+            <span class="text-[#8f8e85] hidden md:inline shrink-0">${spec.window}</span>
+            <span data-fold-bar class="text-[#ff521b] tracking-tighter shrink-0">[${renderBar(0)}]</span>
+            <span data-fold-pct class="text-[#aaa9a1] w-8 text-right shrink-0">0%</span>
+          </div>
+          <div class="flex items-center gap-2.5 text-[10px] shrink-0">
+            <span data-fold-guard class="text-[#94938a]">PURGE:${spec.purge} EMBARGO:${spec.embargo} OVERLAP:0</span>
+            <span data-fold-metrics class="text-[#78776e] hidden sm:inline">F1: — | AUC: —</span>
+            <span data-fold-status class="text-amber-400 font-bold">RUN</span>
+          </div>
+        `;
+        return row;
+      }
+
+      const tick = () => {
+        if (!foldsEl || !summaryEl) return;
+
+        if (foldIdx >= foldSpecs.length) {
+          if (activeTrainingInterval) {
+            clearInterval(activeTrainingInterval);
+            activeTrainingInterval = null;
+          }
+          const elapsed = Math.max(12, Math.round(performance.now() - benchStart));
+          if (badgeEl) {
+            badgeEl.className = "px-1.5 py-0.5 rounded-[2px] border text-emerald-400 border-emerald-500/35 bg-emerald-950/45 font-bold font-mono text-[9px] tracking-wider";
+            badgeEl.textContent = "PASS // 0 LEAK";
+          }
+          if (timeEl) {
+            timeEl.textContent = `took ${elapsed}ms`;
+          }
+
+          summaryEl.innerHTML = `
+            <div class="mt-2 p-2.5 sm:p-3 rounded-[2px] bg-[#181813] border border-emerald-500/35 space-y-2 term-card-entrance">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[10.5px] border-b border-[#2a2a23] pb-1.5">
+                <span class="text-emerald-400 font-bold">✔ LEAKAGE AUDIT: 0 VIOLATIONS (FOLD-LOCAL FIT VERIFIED)</span>
+                <span class="text-[#aaa9a1] tabular-nums">HOLDOUT TOKEN: SEALED</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10.5px] tabular-nums">
+                <div class="p-2 rounded-[2px] bg-[#13130f] border border-[#282822]">
+                  <div class="text-[#94938a] text-[9.5px] uppercase">Mean Val F1</div>
+                  <div class="text-[#f8f7f2] font-bold">0.921 ± 0.005</div>
+                </div>
+                <div class="p-2 rounded-[2px] bg-[#13130f] border border-[#282822]">
+                  <div class="text-[#94938a] text-[9.5px] uppercase">Mean ROC-AUC</div>
+                  <div class="text-[#38bdf8] font-bold">0.958 ± 0.004</div>
+                </div>
+                <div class="p-2 rounded-[2px] bg-[#13130f] border border-[#282822]">
+                  <div class="text-[#94938a] text-[9.5px] uppercase">Temporal Overlap</div>
+                  <div class="text-emerald-400 font-bold">0.00% (PASS)</div>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#94938a] pt-0.5">
+                <span>Interactive simulation of purge-embargo temporal CV invariants.</span>
+                <a href="/notes/eliminating-lookahead-bias#interactive-simulator" class="text-[#ff521b] underline font-bold hover:text-[#f8f7f2]">Open Visual Splitter ↗</a>
+              </div>
+            </div>
+          `;
+
+          isStreaming = false;
+          activeStreamBadge = null;
+          activeStreamFoldRow = null;
+          input.disabled = false;
+          input.focus();
+          updateCursorDisplay();
+          setKernelStatus("idle");
+          playSuccess();
+          scrollScreenToBottom();
+          return;
+        }
+
+        const spec = foldSpecs[foldIdx];
+        if (stepIdx === 0) {
+          currentRow = createFoldRow(spec);
+          activeStreamFoldRow = currentRow;
+          foldsEl.appendChild(currentRow);
+          scrollScreenToBottom();
+        }
+
+        stepIdx++;
+        const ratio = Math.min(1, stepIdx / stepsPerFold);
+        const filled = Math.round(ratio * totalBlocks);
+        const pct = Math.round(ratio * 100);
+
+        if (currentRow) {
+          const barEl = currentRow.querySelector<HTMLElement>("[data-fold-bar]");
+          const pctEl = currentRow.querySelector<HTMLElement>("[data-fold-pct]");
+          const metricsEl = currentRow.querySelector<HTMLElement>("[data-fold-metrics]");
+          const statusEl = currentRow.querySelector<HTMLElement>("[data-fold-status]");
+
+          if (barEl) {
+            barEl.textContent = `[${renderBar(filled)}]`;
+            if (ratio >= 1) {
+              barEl.className = "text-emerald-400 tracking-tighter shrink-0";
+            }
+          }
+          if (pctEl) pctEl.textContent = `${pct}%`;
+
+          if (ratio >= 1) {
+            if (metricsEl) {
+              metricsEl.className = "text-[#d4d3ca] hidden sm:inline";
+              metricsEl.textContent = `F1: ${spec.f1} | AUC: ${spec.auc}`;
+            }
+            if (statusEl) {
+              statusEl.className = "text-emerald-400 font-bold";
+              statusEl.textContent = "PASS";
+            }
+            playClick(1040 + foldIdx * 80, 0.01, 0.02);
+            foldIdx++;
+            stepIdx = 0;
+            currentRow = null;
+          }
+        }
+        scrollScreenToBottom();
+      };
+
+      tick();
+      activeTrainingInterval = setInterval(tick, reducedMotion.matches ? 40 : 95);
+    }
+
     // REPL Command Execution Engine
     function executeCommand(rawCommand: string) {
       const trimmed = rawCommand.trim();
-      if (!trimmed) return;
+      if (!trimmed || isStreaming) return;
 
       const startTime = performance.now();
 
@@ -673,68 +1064,85 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
           const tookMs = Math.round(performance.now() - startTime) || 8;
           const html = `
             <div class="overflow-x-auto space-y-2.5 text-[11px] sm:text-xs">
-              <div class="flex items-center justify-between pb-1.5 border-b border-[#222a32] text-[10px] text-neutral-400 font-mono">
-                <span class="text-accent font-bold tracking-wider">[KERNEL SUBSYSTEMS &amp; COMMAND REGISTRY]</span>
+              <div class="flex flex-wrap items-center justify-between pb-1.5 border-b border-[#2a2a23] gap-2 text-[10px] text-[#aaa9a1] font-mono">
+                <span class="text-[#ff521b] font-bold tracking-wider">[KERNEL SUBSYSTEMS &amp; COMMAND REGISTRY]</span>
                 <span class="text-emerald-400 font-bold">x86_64 ARCHITECTURE</span>
               </div>
               <table class="w-full text-left border-collapse font-mono text-[11px]">
                 <thead>
-                  <tr class="bg-[#12171c] text-neutral-400 border-b border-[#222a32] text-[10px] uppercase tracking-wider">
+                  <tr class="bg-[#191915] text-[#aaa9a1] border-b border-[#2a2a23] text-[10px] uppercase tracking-wider">
                     <th class="p-2">COMMAND</th>
                     <th class="p-2">ARGUMENTS</th>
                     <th class="p-2 hidden sm:table-cell">SUBSYSTEM</th>
                     <th class="p-2">DESCRIPTION</th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-[#1b222a]">
+                <tbody class="divide-y divide-[#23231d]">
                   <tr>
-                    <td class="p-2 text-accent font-bold">help</td>
-                    <td class="p-2 text-neutral-500">—</td>
-                    <td class="p-2 text-neutral-400 text-[10px] hidden sm:table-cell">[CORE]</td>
-                    <td class="p-2 text-neutral-300">Display this command dictionary &amp; kernel interfaces</td>
+                    <td class="p-2 text-[#ff521b] font-bold">help</td>
+                    <td class="p-2 text-[#85847b]">—</td>
+                    <td class="p-2 text-[#aaa9a1] text-[10px] hidden sm:table-cell">[CORE]</td>
+                    <td class="p-2 text-[#d4d3ca]">Display this command dictionary &amp; kernel interfaces</td>
                   </tr>
                   <tr>
-                    <td class="p-2 text-accent font-bold">whoami</td>
-                    <td class="p-2 text-neutral-500">—</td>
+                    <td class="p-2 text-[#ff521b] font-bold">whoami</td>
+                    <td class="p-2 text-[#85847b]">—</td>
                     <td class="p-2 text-[#38bdf8] text-[10px] hidden sm:table-cell">[IDENTITY]</td>
-                    <td class="p-2 text-neutral-300">Candidate profile, university degree, and systems engineering invariants</td>
+                    <td class="p-2 text-[#d4d3ca]">Candidate profile, university degree, and systems engineering invariants</td>
                   </tr>
-
                   <tr>
-                    <td class="p-2 text-accent font-bold">cat</td>
+                    <td class="p-2 text-[#ff521b] font-bold">bench <span class="text-[#85847b] font-normal">/ eval</span></td>
+                    <td class="p-2 text-[#85847b]">—</td>
+                    <td class="p-2 text-emerald-400 text-[10px] hidden sm:table-cell">[BENCH]</td>
+                    <td class="p-2 text-[#d4d3ca]">Stream live 5-fold temporal CV &amp; zero-leakage guard simulation (Ctrl+C aborts)</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2 text-[#ff521b] font-bold">ls <span class="text-[#85847b] font-normal">/ projects</span></td>
+                    <td class="p-2 text-[#85847b]">—</td>
+                    <td class="p-2 text-[#38bdf8] text-[10px] hidden sm:table-cell">[FS]</td>
+                    <td class="p-2 text-[#d4d3ca]">List all engineering projects with clickable manifest pills</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2 text-[#ff521b] font-bold">cat</td>
                     <td class="p-2 text-[#38bdf8]">[project]</td>
                     <td class="p-2 text-[#38bdf8] text-[10px] hidden sm:table-cell">[MANIFEST]</td>
-                    <td class="p-2 text-neutral-300">Display JSON architecture spec (${projectNames})</td>
+                    <td class="p-2 text-[#d4d3ca]">Display JSON architecture spec (${projectNames})</td>
                   </tr>
                   <tr>
-                    <td class="p-2 text-accent font-bold">roofline</td>
-                    <td class="p-2 text-neutral-500">—</td>
+                    <td class="p-2 text-[#ff521b] font-bold">roofline</td>
+                    <td class="p-2 text-[#85847b]">—</td>
                     <td class="p-2 text-amber-300 text-[10px] hidden sm:table-cell">[HARDWARE]</td>
-                    <td class="p-2 text-neutral-300">Conceptual roofline reference for NVIDIA A100, RTX 4090, and T4 (not a ModelArena measurement)</td>
+                    <td class="p-2 text-[#d4d3ca]">Conceptual roofline reference for NVIDIA A100, RTX 4090, and T4 (not a ModelArena measurement)</td>
                   </tr>
                   <tr>
-                    <td class="p-2 text-accent font-bold">curl</td>
+                    <td class="p-2 text-[#ff521b] font-bold">curl</td>
                     <td class="p-2 text-amber-300">/contact</td>
                     <td class="p-2 text-amber-300 text-[10px] hidden sm:table-cell">[NET]</td>
-                    <td class="p-2 text-neutral-300">HTTP/2 GET contact endpoints and social URLs</td>
+                    <td class="p-2 text-[#d4d3ca]">HTTP/2 GET contact endpoints and social URLs</td>
                   </tr>
                   <tr>
-                    <td class="p-2 text-accent font-bold">clear</td>
-                    <td class="p-2 text-neutral-500">—</td>
-                    <td class="p-2 text-neutral-400 text-[10px] hidden sm:table-cell">[SCREEN]</td>
-                    <td class="p-2 text-neutral-300">Clear terminal output screen buffer</td>
+                    <td class="p-2 text-[#ff521b] font-bold">replay</td>
+                    <td class="p-2 text-[#85847b]">—</td>
+                    <td class="p-2 text-[#ff521b] text-[10px] hidden sm:table-cell">[FX]</td>
+                    <td class="p-2 text-[#d4d3ca]">Close terminal and replay the opening Swiss intro animation</td>
                   </tr>
                   <tr>
-                    <td class="p-2 text-accent font-bold">exit</td>
-                    <td class="p-2 text-neutral-500">—</td>
-                    <td class="p-2 text-neutral-400 text-[10px] hidden sm:table-cell">[SHELL]</td>
-                    <td class="p-2 text-neutral-300">Slide down and close terminal drawer</td>
+                    <td class="p-2 text-[#ff521b] font-bold">clear</td>
+                    <td class="p-2 text-[#85847b]">—</td>
+                    <td class="p-2 text-[#aaa9a1] text-[10px] hidden sm:table-cell">[SCREEN]</td>
+                    <td class="p-2 text-[#d4d3ca]">Clear terminal output screen buffer</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2 text-[#ff521b] font-bold">exit</td>
+                    <td class="p-2 text-[#85847b]">—</td>
+                    <td class="p-2 text-[#aaa9a1] text-[10px] hidden sm:table-cell">[SHELL]</td>
+                    <td class="p-2 text-[#d4d3ca]">Slide down and close terminal drawer</td>
                   </tr>
                 </tbody>
               </table>
-              <div class="pt-1.5 flex flex-wrap items-center justify-between text-neutral-500 text-[10px]">
-                <span>Tip: Use <kbd class="text-neutral-400">↑</kbd> and <kbd class="text-neutral-400">↓</kbd> for history, <kbd class="text-neutral-400">Tab</kbd> for autocompletion.</span>
-                <span>Press <kbd class="text-neutral-400">ESC</kbd> to exit.</span>
+              <div class="pt-1.5 flex flex-wrap items-center justify-between gap-2 text-[#94938a] text-[10px]">
+                <span>Tip: Use <kbd class="text-[#d4d3ca]">↑</kbd>/<kbd class="text-[#d4d3ca]">↓</kbd> for history, <kbd class="text-[#d4d3ca]">Tab</kbd> or <kbd class="text-[#d4d3ca]">→</kbd> to accept ghost autocomplete, <kbd class="text-[#d4d3ca]">Ctrl+C</kbd> to abort streams.</span>
+                <span>Press <kbd class="text-[#d4d3ca]">ESC</kbd> to exit.</span>
               </div>
             </div>
           `;
@@ -743,68 +1151,127 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
           break;
         }
 
+        case "bench":
+        case "eval": {
+          runBenchSimulation(trimmed);
+          break;
+        }
+
+        case "ls":
+        case "projects": {
+          playSuccess();
+          const tookMs = Math.round(performance.now() - startTime) || 7;
+          const rowsHtml = projects
+            .map((p) => {
+              const mode = p.type === "concept" ? "drwx-conc" : "drwx-spec";
+              const badgeColor = p.type === "concept" ? "text-amber-300" : "text-emerald-400";
+              const stackPreview = p.techStack.slice(0, 3).join(" · ");
+              return `
+                <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded-[2px] bg-[#181814] border border-[#282822] hover:border-[#3d3d34] transition-colors">
+                  <div class="flex flex-wrap items-center gap-2 min-w-0">
+                    <span class="text-[#85847b] text-[10px] hidden sm:inline shrink-0">${mode}</span>
+                    <button
+                      type="button"
+                      class="term-quick-cmd px-1.5 py-0.5 rounded-[2px] bg-[#22221c] border border-[#ff521b]/45 hover:bg-[#ff521b] hover:text-[#141411] text-[#ff521b] font-bold text-[10.5px] transition-colors cursor-pointer shrink-0"
+                      data-cmd="cat ${escapeHtml(p.id)}"
+                    >cat ${escapeHtml(p.id)}</button>
+                    <span class="text-[#f8f7f2] font-semibold truncate">${escapeHtml(p.title)}</span>
+                    <span class="text-[#94938a] text-[10px] hidden md:inline truncate">${escapeHtml(stackPreview)}</span>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0 text-[10px]">
+                    <span class="${badgeColor} font-bold uppercase">${escapeHtml(p.status)}</span>
+                    <a href="/projects/${escapeHtml(p.id)}" class="text-[#38bdf8] hover:text-[#ff521b] underline font-bold">OPEN ↗</a>
+                  </div>
+                </div>
+              `;
+            })
+            .join("");
+
+          const html = `
+            <div class="space-y-2 text-[11px] sm:text-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[#282822] text-[10px]">
+                <span class="text-[#ff521b] font-bold tracking-wider">[DIRECTORY // /usr/local/projects]</span>
+                <span class="text-[#94938a] tabular-nums">total ${projects.length} entries — click any pill to inspect JSON manifest</span>
+              </div>
+              <div class="space-y-1.5">
+                ${rowsHtml}
+              </div>
+            </div>
+          `;
+          appendLogEntry(trimmed, html, "200 OK", "success", tookMs);
+          setKernelStatus("idle");
+          break;
+        }
+
+        case "replay": {
+          playSuccess();
+          closeTerminal();
+          (window as any).replaySwissIntro?.();
+          break;
+        }
+
         case "whoami": {
           playSuccess();
           const tookMs = Math.round(performance.now() - startTime) || 12;
           const html = `
-            <div class="space-y-3 bg-[#0d1115] p-3 sm:p-3.5 rounded-xs border border-[#1e2630]">
-              <div class="flex flex-wrap items-center justify-between border-b border-[#222c36] pb-2 gap-2">
+            <div class="space-y-3 bg-[#161612] p-3 sm:p-3.5 rounded-[2px] border border-[#2a2a23]">
+              <div class="flex flex-wrap items-center justify-between border-b border-[#282822] pb-2 gap-2">
                 <div class="flex items-center gap-2">
-                  <span class="text-accent font-bold text-sm sm:text-base tracking-wide">RESHANDY TAFTAZANI AULYA</span>
-                  <span class="text-[10px] text-neutral-500 font-mono">[CS @ UI]</span>
+                  <span class="text-[#ff521b] font-bold text-sm sm:text-base tracking-wide">RESHANDY TAFTAZANI AULYA</span>
+                  <span class="text-[10px] text-[#94938a] font-mono">[CS @ UI]</span>
                 </div>
                 <div class="flex items-center gap-2">
-                  <span class="px-2 py-0.5 rounded-xs bg-emerald-950/70 border border-emerald-500/40 text-emerald-400 font-bold text-[10px]">
+                  <span class="px-2 py-0.5 rounded-[2px] bg-emerald-950/70 border border-emerald-500/40 text-emerald-400 font-bold text-[10px]">
                     ● PROFILE
                   </span>
-                  <span class="text-[10px] text-neutral-500 font-mono">DEPOK, ID</span>
+                  <span class="text-[10px] text-[#94938a] font-mono">DEPOK, ID</span>
                 </div>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px] pt-0.5">
                 <div class="space-y-1">
-                  <div class="text-neutral-500 text-[10px] uppercase tracking-wider">Engineering Focus:</div>
-                  <div class="text-foreground font-semibold">Machine Learning &amp; Software Systems Engineering</div>
+                  <div class="text-[#94938a] text-[10px] uppercase tracking-wider">Engineering Focus:</div>
+                  <div class="text-[#f8f7f2] font-semibold">Machine Learning &amp; Software Systems Engineering</div>
                 </div>
                 <div class="space-y-1">
-                  <div class="text-neutral-500 text-[10px] uppercase tracking-wider">Institution &amp; Faculty:</div>
-                  <div class="text-foreground">Faculty of Computer Science, Universitas Indonesia (2025 – Present)</div>
+                  <div class="text-[#94938a] text-[10px] uppercase tracking-wider">Institution &amp; Faculty:</div>
+                  <div class="text-[#f8f7f2]">Faculty of Computer Science, Universitas Indonesia (2025 – Present)</div>
                 </div>
                 <div class="space-y-1">
-                  <div class="text-neutral-500 text-[10px] uppercase tracking-wider">Kernel Environment:</div>
-                  <div class="text-foreground font-mono">Linux 6.8.0-reshandy-kernel (x86_64)</div>
+                  <div class="text-[#94938a] text-[10px] uppercase tracking-wider">Kernel Environment:</div>
+                  <div class="text-[#f8f7f2] font-mono">Linux 6.8.0-reshandy-kernel (x86_64)</div>
                 </div>
                 <div class="space-y-1">
-                  <div class="text-neutral-500 text-[10px] uppercase tracking-wider">Toolchain &amp; Runtimes:</div>
-                  <div class="text-foreground font-mono">Python, Rust, TypeScript, JavaScript, PyTorch (CPU), FastAPI, Django, Tauri, React</div>
+                  <div class="text-[#94938a] text-[10px] uppercase tracking-wider">Toolchain &amp; Runtimes:</div>
+                  <div class="text-[#f8f7f2] font-mono">Python, Rust, TypeScript, JavaScript, PyTorch (CPU), FastAPI, Django, Tauri, React</div>
                 </div>
               </div>
 
-              <div class="pt-2 border-t border-[#222c36] space-y-2">
-                <div class="text-neutral-400 font-bold text-[10.5px] uppercase tracking-wider flex items-center justify-between">
+              <div class="pt-2 border-t border-[#282822] space-y-2">
+                <div class="text-[#aaa9a1] font-bold text-[10.5px] uppercase tracking-wider flex items-center justify-between">
                   <span>Core Engineering Invariants:</span>
                   <span class="text-emerald-400 text-[10px]">3 PRINCIPLES</span>
                 </div>
                 <div class="space-y-1.5 text-[11px]">
-                  <div class="flex items-start gap-2 bg-[#10151a] p-2 rounded-xs border border-[#1d2630]">
+                  <div class="flex items-start gap-2 bg-[#1b1b16] p-2 rounded-[2px] border border-[#2c2c25]">
                     <span class="text-emerald-400 font-bold">✔</span>
                     <div>
-                      <strong class="text-foreground">Zero Data Leakage:</strong>
-                      <span class="text-neutral-300"> Fold-local preprocessing, isolated validation splits, and single-use holdout tokens.</span>
+                      <strong class="text-[#f8f7f2]">Zero Data Leakage:</strong>
+                      <span class="text-[#d4d3ca]"> Fold-local preprocessing, isolated validation splits, and single-use holdout tokens.</span>
                     </div>
                   </div>
-                  <div class="flex items-start gap-2 bg-[#10151a] p-2 rounded-xs border border-[#1d2630]">
+                  <div class="flex items-start gap-2 bg-[#1b1b16] p-2 rounded-[2px] border border-[#2c2c25]">
                     <span class="text-emerald-400 font-bold">✔</span>
                     <div>
-                      <strong class="text-foreground">Defensive Architecture:</strong>
-                      <span class="text-neutral-300"> Integer rupiah accounting with database CHECK constraints eliminating float drift.</span>
+                      <strong class="text-[#f8f7f2]">Defensive Architecture:</strong>
+                      <span class="text-[#d4d3ca]"> Integer rupiah accounting with database CHECK constraints eliminating float drift.</span>
                     </div>
                   </div>
-                  <div class="flex items-start gap-2 bg-[#10151a] p-2 rounded-xs border border-[#1d2630]">
+                  <div class="flex items-start gap-2 bg-[#1b1b16] p-2 rounded-[2px] border border-[#2c2c25]">
                     <span class="text-emerald-400 font-bold">✔</span>
                     <div>
-                      <strong class="text-foreground">Worker Supervision:</strong>
-                      <span class="text-neutral-300"> Supervised worker architecture with durable SQLite job queue and restart recovery.</span>
+                      <strong class="text-[#f8f7f2]">Worker Supervision:</strong>
+                      <span class="text-[#d4d3ca]"> Supervised worker architecture with durable SQLite job queue and restart recovery.</span>
                     </div>
                   </div>
                 </div>
@@ -824,8 +1291,8 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
             const html = `
               <div class="space-y-1 text-amber-400 font-bold">
                 <div>cat: missing project manifest operand.</div>
-                <div class="text-neutral-400 font-normal text-[11px]">
-                  Usage: <span class="text-accent font-bold">cat [${projectNames}]</span>
+                <div class="text-[#aaa9a1] font-normal text-[11px]">
+                  Usage: <span class="text-[#ff521b] font-bold">cat [${projectNames}]</span>
                 </div>
               </div>
             `;
@@ -844,11 +1311,10 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
           if (!spec) {
             playViolation();
             const tookMs = Math.round(performance.now() - startTime) || 6;
-            const available = projectNames;
             const html = `
               <div class="space-y-1 text-amber-400 font-bold">
                 <div>cat: ${escapeHtml(target)}: No such project manifest in kernel space.</div>
-                <div class="text-neutral-400 font-normal text-[11px]">Available targets: [${available}]</div>
+                <div class="text-[#aaa9a1] font-normal text-[11px]">Available targets: [${projectNames}]</div>
               </div>
             `;
             appendLogEntry(trimmed, html, "404 NOT_FOUND", "warning", tookMs);
@@ -861,21 +1327,21 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
           const highlighted = syntaxHighlightJson(spec);
           const html = `
             <div class="space-y-2">
-              <div class="flex items-center justify-between text-[10px] text-neutral-500 border-b border-[#222a32] pb-1.5 font-mono">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#94938a] border-b border-[#282822] pb-1.5 font-mono">
                 <div class="flex items-center gap-2">
-                  <span class="text-accent font-bold">MANIFEST:</span>
-                  <span class="text-foreground">${escapeHtml(spec.title.toUpperCase())} // SPEC_v1.0.json</span>
+                  <span class="text-[#ff521b] font-bold">MANIFEST:</span>
+                  <span class="text-[#f8f7f2]">${escapeHtml(spec.title.toUpperCase())} // SPEC_v1.0.json</span>
                 </div>
                 <div class="flex items-center gap-2">
                   <span class="text-emerald-400 font-bold">[SPEC MANIFEST]</span>
                   <span>•</span>
-                  <span class="text-accent">${escapeHtml(spec.status)}</span>
+                  <span class="text-[#ff521b]">${escapeHtml(spec.status)}</span>
                 </div>
               </div>
-              <pre class="bg-[#0b0e11] p-3 rounded-xs border border-[#1b2228] overflow-x-auto text-[11px] leading-relaxed select-text">${highlighted}</pre>
-              <div class="flex items-center justify-between text-[10px] text-neutral-500 pt-0.5">
-                ${spec.githubUrl ? `<span>Repository: <a href="${spec.githubUrl}" target="_blank" rel="noopener noreferrer" class="text-[#38bdf8] underline hover:text-accent">${spec.githubUrl} ↗</a></span>` : ""}
-                <a href="/projects/${spec.id}">View ${spec.type} ↗</a>
+              <pre class="bg-[#10100d] p-3 rounded-[2px] border border-[#262620] overflow-x-auto text-[11px] leading-relaxed select-text">${highlighted}</pre>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#94938a] pt-0.5">
+                ${spec.githubUrl ? `<span>Repository: <a href="${spec.githubUrl}" target="_blank" rel="noopener noreferrer" class="text-[#38bdf8] underline hover:text-[#ff521b]">${spec.githubUrl} ↗</a></span>` : ""}
+                <a href="/projects/${spec.id}" class="text-[#ff521b] underline font-bold hover:text-[#f8f7f2]">View ${spec.type} ↗</a>
               </div>
             </div>
           `;
@@ -889,9 +1355,9 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
           const tookMs = Math.round(performance.now() - startTime) || 6;
           const html = `
             <div class="space-y-1 text-amber-400 font-bold">
-              <div>run: interactive execution runner disabled in audited kernel.</div>
-              <div class="text-neutral-400 font-normal text-[11px]">
-                Use <span class="text-accent font-bold">cat [project]</span> to inspect project descriptions.
+              <div>run: arbitrary execution disabled in audited kernel.</div>
+              <div class="text-[#aaa9a1] font-normal text-[11px]">
+                Use <button type="button" class="term-quick-cmd text-[#ff521b] font-bold underline cursor-pointer" data-cmd="bench">bench</button> for the 5-fold temporal CV simulation or <span class="text-[#ff521b] font-bold">cat [project]</span> to inspect manifests.
               </div>
             </div>
           `;
@@ -922,15 +1388,15 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
           const highlighted = syntaxHighlightJson(contactObj);
           const html = `
             <div class="space-y-2">
-              <div class="text-[10px] text-neutral-500 border-b border-[#222a32] pb-1 font-mono flex items-center justify-between">
+              <div class="text-[10px] text-[#94938a] border-b border-[#282822] pb-1 font-mono flex flex-wrap items-center justify-between gap-2">
                 <span>HTTP/2 200 OK • content-type: application/json • target: ${escapeHtml(endpoint)}</span>
                 <span class="text-emerald-400 font-bold">TLSv1.3</span>
               </div>
-              <pre class="bg-[#0b0e11] p-3 rounded-xs border border-[#1b2228] overflow-x-auto text-[11px] leading-relaxed select-text">${highlighted}</pre>
+              <pre class="bg-[#10100d] p-3 rounded-[2px] border border-[#262620] overflow-x-auto text-[11px] leading-relaxed select-text">${highlighted}</pre>
               <div class="flex flex-wrap items-center gap-2 pt-1 text-[10.5px]">
-                <a href="mailto:reshandy.taftazani@ui.ac.id" class="px-2 py-0.5 rounded-xs bg-[#161c22] hover:bg-accent hover:text-black text-foreground font-bold transition-colors">EMAIL ↗</a>
-                <a href="https://github.com/reshandytaftazani" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded-xs bg-[#161c22] hover:bg-accent hover:text-black text-foreground font-bold transition-colors">GITHUB ↗</a>
-                <a href="https://linkedin.com/in/reshandy-taftazani-aulya" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded-xs bg-[#161c22] hover:bg-accent hover:text-black text-foreground font-bold transition-colors">LINKEDIN ↗</a>
+                <a href="mailto:reshandy.taftazani@ui.ac.id" class="px-2 py-0.5 rounded-[2px] bg-[#1e1e19] border border-[#2f2f28] hover:border-[#ff521b] hover:bg-[#ff521b] hover:text-[#141411] text-[#f8f7f2] font-bold transition-colors">EMAIL ↗</a>
+                <a href="https://github.com/reshandytaftazani" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded-[2px] bg-[#1e1e19] border border-[#2f2f28] hover:border-[#ff521b] hover:bg-[#ff521b] hover:text-[#141411] text-[#f8f7f2] font-bold transition-colors">GITHUB ↗</a>
+                <a href="https://linkedin.com/in/reshandy-taftazani-aulya" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded-[2px] bg-[#1e1e19] border border-[#2f2f28] hover:border-[#ff521b] hover:bg-[#ff521b] hover:text-[#141411] text-[#f8f7f2] font-bold transition-colors">LINKEDIN ↗</a>
               </div>
             </div>
           `;
@@ -944,38 +1410,38 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
           const tookMs = Math.round(performance.now() - startTime) || 9;
           const html = `
             <div class="space-y-2.5 text-[11px] sm:text-xs">
-              <div class="flex items-center justify-between border-b border-[#222a32] pb-1.5 text-[10px]">
-                <span class="text-accent font-bold tracking-wider">[HARDWARE ROOFLINE MODEL // CONCEPTUAL REFERENCE, NOT A MODELARENA MEASUREMENT]</span>
-                <span class="text-neutral-400 font-mono">P_attainable = min( Peak_FLOPS, Bandwidth &times; Intensity )</span>
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#282822] pb-1.5 text-[10px]">
+                <span class="text-[#ff521b] font-bold tracking-wider">[HARDWARE ROOFLINE MODEL // CONCEPTUAL REFERENCE, NOT A MODELARENA MEASUREMENT]</span>
+                <span class="text-[#aaa9a1] font-mono">P_attainable = min( Peak_FLOPS, Bandwidth &times; Intensity )</span>
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 font-mono text-[10.5px]">
-                <div class="p-2.5 bg-[#101419] border border-[#1e2630] rounded-xs space-y-1">
-                  <div class="text-white font-bold text-[11px] flex items-center justify-between">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 font-mono text-[10.5px] tabular-nums">
+                <div class="p-2.5 bg-[#181814] border border-[#2b2b24] rounded-[2px] space-y-1">
+                  <div class="text-[#f8f7f2] font-bold text-[11px] flex items-center justify-between">
                     <span>NVIDIA A100 SXM4</span>
                     <span class="text-emerald-400 text-[9.5px]">DATACENTER</span>
                   </div>
-                  <div class="text-neutral-400 text-[10px]">BW: 1,555 GB/s | Peak: 312 TF</div>
+                  <div class="text-[#aaa9a1] text-[10px]">BW: 1,555 GB/s | Peak: 312 TF</div>
                   <div class="text-[#38bdf8] font-bold">Knee: 200.6 FLOP/B</div>
                 </div>
-                <div class="p-2.5 bg-[#101419] border border-[#1e2630] rounded-xs space-y-1">
-                  <div class="text-white font-bold text-[11px] flex items-center justify-between">
+                <div class="p-2.5 bg-[#181814] border border-[#2b2b24] rounded-[2px] space-y-1">
+                  <div class="text-[#f8f7f2] font-bold text-[11px] flex items-center justify-between">
                     <span>NVIDIA RTX 4090</span>
                     <span class="text-[#38bdf8] text-[9.5px]">WORKSTATION</span>
                   </div>
-                  <div class="text-neutral-400 text-[10px]">BW: 1,008 GB/s | Peak: 82.6 TF</div>
+                  <div class="text-[#aaa9a1] text-[10px]">BW: 1,008 GB/s | Peak: 82.6 TF</div>
                   <div class="text-[#38bdf8] font-bold">Knee: 81.9 FLOP/B</div>
                 </div>
-                <div class="p-2.5 bg-[#101419] border border-[#1e2630] rounded-xs space-y-1">
-                  <div class="text-white font-bold text-[11px] flex items-center justify-between">
+                <div class="p-2.5 bg-[#181814] border border-[#2b2b24] rounded-[2px] space-y-1">
+                  <div class="text-[#f8f7f2] font-bold text-[11px] flex items-center justify-between">
                     <span>NVIDIA T4</span>
                     <span class="text-amber-400 text-[9.5px]">INFERENCE</span>
                   </div>
-                  <div class="text-neutral-400 text-[10px]">BW: 320 GB/s | Peak: 65 TF</div>
+                  <div class="text-[#aaa9a1] text-[10px]">BW: 320 GB/s | Peak: 65 TF</div>
                   <div class="text-[#38bdf8] font-bold">Knee: 203.1 FLOP/B</div>
                 </div>
               </div>
-              <div class="pt-0.5 text-neutral-400 text-[10px]">
-                Interactive visualizer: <a href="/projects/modelarena#hardware-roofline" class="text-accent underline font-bold" target="_self">/projects/modelarena#hardware-roofline ↗</a>
+              <div class="pt-0.5 text-[#aaa9a1] text-[10px]">
+                Interactive visualizer: <a href="/projects/modelarena#hardware-roofline" class="text-[#ff521b] underline font-bold hover:text-[#f8f7f2]" target="_self">/projects/modelarena#hardware-roofline ↗</a>
               </div>
             </div>
           `;
@@ -989,6 +1455,8 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
             clearInterval(activeTrainingInterval);
             activeTrainingInterval = null;
             isStreaming = false;
+            activeStreamBadge = null;
+            activeStreamFoldRow = null;
             input.disabled = false;
           }
           playClick();
@@ -1009,8 +1477,8 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
           const html = `
             <div class="space-y-1 text-rose-400 font-bold">
               <div>zsh: command not found: ${escapeHtml(cmd)}</div>
-              <div class="text-neutral-400 font-normal text-[11px]">
-                Type <button type="button" class="term-quick-cmd text-accent font-bold underline cursor-pointer" data-cmd="help">help</button> to view available kernel interfaces.
+              <div class="text-[#aaa9a1] font-normal text-[11px]">
+                Type <button type="button" class="term-quick-cmd text-[#ff521b] font-bold underline cursor-pointer" data-cmd="help">help</button> to view available kernel interfaces.
               </div>
             </div>
           `;
@@ -1037,9 +1505,8 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
 
     // Screen click redirects focus to input
     screen.addEventListener("click", (e) => {
-      // If user clicked a quick command inside stdout
-      const target = e.target as HTMLElement;
-      if (target && target.classList.contains("term-quick-cmd")) {
+      const target = (e.target as HTMLElement | null)?.closest<HTMLElement>(".term-quick-cmd");
+      if (target) {
         const cmd = target.getAttribute("data-cmd");
         if (cmd) {
           executeCommand(cmd);
@@ -1056,7 +1523,7 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
       }
     });
 
-    // Keyboard navigation & execution
+    // Keyboard navigation, zsh ghost completion & execution
     input.addEventListener("keydown", (e: KeyboardEvent) => {
       if (e.key === "Enter") {
         e.preventDefault();
@@ -1094,23 +1561,31 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
         return;
       }
 
+      if (e.key === "ArrowRight") {
+        const selStart = input.selectionStart ?? input.value.length;
+        const selEnd = input.selectionEnd ?? selStart;
+        if (selStart === input.value.length && selEnd === input.value.length && currentGhostSuggestion) {
+          e.preventDefault();
+          acceptGhostCompletion();
+          return;
+        }
+      }
+
       if (e.key === "Tab" && !e.shiftKey) {
+        if (currentGhostSuggestion) {
+          e.preventDefault();
+          acceptGhostCompletion();
+          return;
+        }
         const val = input.value.trim().toLowerCase();
         if (!val) return;
-        const candidates = [
-          "help", 
-          "whoami", 
-          ...projects.map(p => "cat " + p.id),
-          "roofline",
-          "curl /contact", 
-          "clear", 
-          "exit"
-        ];
-        const match = candidates.find((c) => c.startsWith(val));
-        if (match && match !== val) {
+        const match = AUTOCOMPLETE_COMMANDS.find((c) => c.startsWith(val) && c !== val);
+        if (match) {
           e.preventDefault();
           input.value = match;
+          input.setSelectionRange(input.value.length, input.value.length);
           updateCursorDisplay();
+          playClick(1350, 0.012, 0.03);
         }
       }
     });
@@ -1118,9 +1593,9 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
     // Keep both ends of the tab order inside the dialog, including dynamic log links.
     modal.addEventListener("keydown", (event) => {
       if (event.key !== "Tab" || event.defaultPrevented) return;
-      const controls = Array.from(drawer.querySelectorAll<HTMLElement>(
-        "button:enabled, input:enabled, a[href], [tabindex]"
-      )).filter(el => el.tabIndex >= 0 && el.getClientRects().length > 0);
+      const controls = Array.from(
+        drawer.querySelectorAll<HTMLElement>("button:enabled, input:enabled, a[href], [tabindex]")
+      ).filter((el) => el.tabIndex >= 0 && el.getClientRects().length > 0);
       const first = controls[0];
       const last = controls[controls.length - 1];
       if (document.activeElement === (event.shiftKey ? first : last)) {
@@ -1128,7 +1603,8 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
         (event.shiftKey ? last : first).focus();
       }
     });
-    modal.addEventListener("cancel", event => {
+
+    modal.addEventListener("cancel", (event) => {
       event.preventDefault();
       closeTerminal();
     });
@@ -1138,11 +1614,12 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
     window.addEventListener("keydown", (e: KeyboardEvent) => {
       const activeEl = document.activeElement;
       const isTerminalInput = activeEl === input;
-      const isOtherInput = activeEl && (
-        activeEl.tagName === "INPUT" ||
-        activeEl.tagName === "TEXTAREA" ||
-        (activeEl as HTMLElement).isContentEditable
-      ) && !isTerminalInput;
+      const isOtherInput =
+        activeEl &&
+        (activeEl.tagName === "INPUT" ||
+          activeEl.tagName === "TEXTAREA" ||
+          (activeEl as HTMLElement).isContentEditable) &&
+        !isTerminalInput;
 
       // Check if Command Palette is currently active
       const cmdDialog = document.getElementById("swiss-command-dialog");
@@ -1153,7 +1630,7 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
       const isSpecModalOpen = Boolean(specModal && !specModal.classList.contains("hidden"));
 
       // If other interactive inputs/modals are active, do NOT intercept backtick or Ctrl+J
-      if (!isOpen && (document.querySelector('dialog[open]') || isCmdPaletteOpen || isSpecModalOpen || isOtherInput)) {
+      if (!isOpen && (document.querySelector("dialog[open]") || isCmdPaletteOpen || isSpecModalOpen || isOtherInput)) {
         return;
       }
 
@@ -1192,7 +1669,7 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
         return;
       }
 
-      // Ctrl+C aborts streaming training
+      // Ctrl+C aborts streaming benchmark
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c" && isOpen) {
         if (isStreaming) {
           e.preventDefault();
@@ -1214,8 +1691,8 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
       input.focus();
     });
 
-    // Quick Command Pills
-    document.querySelectorAll<HTMLButtonElement>(".term-quick-cmd").forEach((btn) => {
+    // Quick Command Pills in footer
+    drawer.querySelectorAll<HTMLButtonElement>(".term-quick-cmd").forEach((btn) => {
       btn.addEventListener("click", () => {
         const cmd = btn.getAttribute("data-cmd");
         if (cmd) {
@@ -1242,13 +1719,17 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
     window.addEventListener("terminal:toggle", () => toggleTerminal());
 
     // Lifecycle cleanup to guarantee zero memory leaks across page transitions
-    document.addEventListener("astro:before-swap", () => {
-      if (activeTrainingInterval) {
-        clearInterval(activeTrainingInterval);
-        activeTrainingInterval = null;
-      }
-      isStreaming = false;
-    }, { once: true });
+    document.addEventListener(
+      "astro:before-swap",
+      () => {
+        if (activeTrainingInterval) {
+          clearInterval(activeTrainingInterval);
+          activeTrainingInterval = null;
+        }
+        isStreaming = false;
+      },
+      { once: true }
+    );
   }
 
   // Idempotent initialization

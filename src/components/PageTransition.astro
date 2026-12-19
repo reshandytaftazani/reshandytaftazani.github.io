@@ -1,73 +1,560 @@
-<!-- Non-blocking indicators keep content and keyboard navigation available. -->
+<!-- Awwwards SOTD Curved-Curtain Preloader & Route Transition (Dennis Snellenberg × Swiss Editorial) -->
+<div id="awwwards-preloader" class="no-print" aria-hidden="true" hidden>
+  <div class="preloader-surface">
+    <div class="preloader-grid" aria-hidden="true">
+      <span></span><span></span><span></span><span></span>
+      <span class="hide-sm"></span><span class="hide-sm"></span>
+      <span class="hide-md"></span><span class="hide-md"></span>
+      <span class="hide-lg"></span><span class="hide-lg"></span>
+      <span class="hide-xl"></span><span class="hide-xl"></span>
+    </div>
+
+    <div class="site-frame preloader-inner">
+      <div class="preloader-top">
+        <div class="preloader-brand">
+          <span class="preloader-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="preloader-name">RESHANDY TAFTAZANI</span>
+        </div>
+        <span class="preloader-coords">DEPOK, ID &nbsp; / &nbsp; 06.36° S &nbsp; 106.82° E</span>
+      </div>
+
+      <div class="preloader-center">
+        <div class="preloader-greeting">
+          <span class="preloader-dot" aria-hidden="true"></span>
+          <span class="preloader-word-mask">
+            <span class="preloader-word" data-preloader-word>Hello</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="preloader-bottom">
+        <div class="preloader-meta">
+          <span class="preloader-role">MACHINE LEARNING &nbsp; / &nbsp; SYSTEMS</span>
+          <span class="preloader-hint">CLICK OR ESC TO SKIP</span>
+        </div>
+        <div class="preloader-counter" data-preloader-counter>000</div>
+      </div>
+    </div>
+
+    <div class="preloader-progress-track">
+      <div class="preloader-progress-bar" data-preloader-bar></div>
+    </div>
+  </div>
+
+  <!-- Signature Elastic SVG Curved Bottom Edge -->
+  <svg class="preloader-curve" viewBox="0 0 1440 180" preserveAspectRatio="none" aria-hidden="true">
+    <path data-preloader-curve-path d="M0,0 L1440,0 L1440,0 Q720,0 0,0 Z" />
+  </svg>
+</div>
+
+<!-- Lightweight top sweep for subpage transitions -->
 <div id="swiss-preloader" aria-hidden="true" class="no-print" hidden></div>
 <div id="swiss-shutter" aria-hidden="true" class="no-print" hidden></div>
+
 <style>
-  #swiss-preloader, #swiss-shutter {
-    position:fixed; inset:0 0 auto; height:3px; pointer-events:none; z-index:50;
-    transform-origin:left; background:var(--color-accent);
-    animation: sweep 400ms ease-out forwards;
+  #awwwards-preloader {
+    position: fixed;
+    inset: 0;
+    z-index: 99990;
+    pointer-events: auto;
+    cursor: pointer;
+    transform: translate3d(0, 0, 0);
+    will-change: transform;
   }
-  #swiss-shutter { animation-duration:160ms }
+
+  #awwwards-preloader[hidden] {
+    display: none;
+  }
+
+  .preloader-surface {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: var(--ink);
+    color: var(--paper);
+    overflow: hidden;
+  }
+
+  .preloader-grid {
+    position: absolute;
+    inset: 0 var(--gutter);
+    max-width: var(--content-width);
+    margin-inline: auto;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-left: 1px solid rgb(248 247 242 / 0.05);
+    pointer-events: none;
+  }
+  .preloader-grid span {
+    border-right: 1px solid rgb(248 247 242 / 0.05);
+    height: 100%;
+  }
+  .preloader-grid .hide-sm,
+  .preloader-grid .hide-md,
+  .preloader-grid .hide-lg,
+  .preloader-grid .hide-xl {
+    display: none;
+  }
+  @media (min-width: 40rem) {
+    .preloader-grid { grid-template-columns: repeat(6, 1fr); }
+    .preloader-grid .hide-sm { display: block; }
+  }
+  @media (min-width: 48rem) {
+    .preloader-grid { grid-template-columns: repeat(8, 1fr); }
+    .preloader-grid .hide-md { display: block; }
+  }
+  @media (min-width: 64rem) {
+    .preloader-grid { grid-template-columns: repeat(10, 1fr); }
+    .preloader-grid .hide-lg { display: block; }
+  }
+  @media (min-width: 80rem) {
+    .preloader-grid { grid-template-columns: repeat(12, 1fr); }
+    .preloader-grid .hide-xl { display: block; }
+  }
+
+  .preloader-inner {
+    position: relative;
+    z-index: 2;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding-block: clamp(1.5rem, 3.2vw, 2.5rem);
+    will-change: transform, opacity;
+  }
+
+  .preloader-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    font: 0.75rem/1.3 var(--font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-neutral);
+  }
+
+  .preloader-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--paper);
+  }
+
+  .preloader-mark {
+    display: inline-flex;
+    gap: 3px;
+    transform: skew(-21deg);
+  }
+  .preloader-mark i {
+    width: 6px;
+    height: 19px;
+    background: var(--paper);
+    transform-origin: bottom;
+    animation: preloader-bar-rise 420ms var(--ease-studio) backwards;
+  }
+  .preloader-mark i:nth-child(2) { animation-delay: 65ms; }
+  .preloader-mark i:nth-child(3) {
+    background: var(--color-accent);
+    animation-delay: 130ms;
+  }
+  @keyframes preloader-bar-rise {
+    from { transform: scaleY(0); }
+    to { transform: scaleY(1); }
+  }
+
+  .preloader-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    padding-block: 1rem;
+  }
+
+  .preloader-greeting {
+    display: inline-flex;
+    align-items: center;
+    gap: clamp(0.75rem, 1.8vw, 1.35rem);
+  }
+
+  .preloader-dot {
+    width: clamp(10px, 1.2vw, 14px);
+    height: clamp(10px, 1.2vw, 14px);
+    border-radius: 50%;
+    background: var(--color-accent);
+    flex-shrink: 0;
+  }
+
+  .preloader-word-mask {
+    display: inline-block;
+    overflow: hidden;
+    padding-block: 0.14em;
+  }
+
+  .preloader-word {
+    display: inline-block;
+    font: 400 clamp(2.65rem, 8.2vw, 6.5rem)/1.02 var(--font-sans);
+    letter-spacing: -0.055em;
+    color: var(--paper);
+    will-change: transform, opacity;
+  }
+
+  @keyframes preloader-word-in {
+    from {
+      opacity: 0;
+      transform: translateY(26%);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .preloader-word.is-entering {
+    animation: preloader-word-in 210ms var(--ease-studio) both;
+  }
+
+  .preloader-word.is-accent-end::after {
+    content: ".";
+    color: var(--color-accent);
+  }
+
+  .preloader-bottom {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .preloader-meta {
+    display: grid;
+    gap: 0.35rem;
+    font: 0.72rem/1.4 var(--font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .preloader-role { color: var(--color-neutral-200); }
+  .preloader-hint { color: var(--color-neutral); font-size: 0.65rem; opacity: 0.75; }
+
+  .preloader-counter {
+    font: 400 clamp(3rem, 7.5vw, 5.75rem)/0.88 var(--font-mono);
+    letter-spacing: -0.06em;
+    font-variant-numeric: tabular-nums;
+    color: var(--paper);
+  }
+
+  .preloader-progress-track {
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 3px;
+    background: rgb(248 247 242 / 0.1);
+  }
+  .preloader-progress-bar {
+    height: 100%;
+    width: 100%;
+    background: var(--color-accent);
+    transform-origin: left center;
+    transform: scaleX(0);
+    will-change: transform;
+  }
+
+  .preloader-curve {
+    position: absolute;
+    top: calc(100% - 1px);
+    left: 0;
+    width: 100%;
+    height: clamp(72px, 14vh, 170px);
+    display: block;
+    pointer-events: none;
+  }
+  .preloader-curve path {
+    fill: var(--ink);
+  }
+
+  @media (max-width: 45rem) {
+    .preloader-coords { display: none; }
+    .preloader-hint { display: none; }
+    .preloader-top { justify-content: flex-start; }
+  }
+
+  /* Subpage lightweight sweep */
+  #swiss-preloader, #swiss-shutter {
+    position: fixed;
+    inset: 0 0 auto;
+    height: 3px;
+    pointer-events: none;
+    z-index: 50;
+    transform-origin: left;
+    background: var(--color-accent);
+    animation: sweep 380ms var(--ease-studio) forwards;
+  }
+  #swiss-shutter { animation-duration: 180ms; }
   @keyframes sweep {
-    from { transform:scaleX(0) }
-    70% { transform:scaleX(1); opacity:1 }
-    to { transform:scaleX(1); opacity:0 }
+    from { transform: scaleX(0); }
+    70% { transform: scaleX(1); opacity: 1; }
+    to { transform: scaleX(1); opacity: 0; }
   }
 </style>
+
 <script is:inline>
   (() => {
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const overlay = document.getElementById('awwwards-preloader');
+    const innerEl = overlay?.querySelector('.preloader-inner');
+    const wordEl = overlay?.querySelector('[data-preloader-word]');
+    const counterEl = overlay?.querySelector('[data-preloader-counter]');
+    const barEl = overlay?.querySelector('[data-preloader-bar]');
+    const curvePath = overlay?.querySelector('[data-preloader-curve-path]');
     const boot = document.getElementById('swiss-preloader');
     const shutter = document.getElementById('swiss-shutter');
-    const clear = () => { boot.hidden = shutter.hidden = true; };
-    const show = el => {
-      if (motion.matches) return;
-      el.hidden = false;
-      el.addEventListener('animationend', () => el.hidden = true, {once:true});
-      setTimeout(() => el.hidden = true, 500);
-    };
-    try {
-      if (!sessionStorage.getItem('swiss_boot_seen')) {
-        sessionStorage.setItem('swiss_boot_seen','1');
-        if (location.pathname !== '/') show(boot);
-      }
-    } catch { /* Skip the intro if storage is unavailable. */ }
     const root = document.documentElement;
-    try {
-      if (location.pathname === '/' && !location.hash && !motion.matches &&
-          !sessionStorage.getItem('home_intro_seen')) {
-        sessionStorage.setItem('home_intro_seen', '1');
-        root.dataset.homeIntro = '';
+
+    const clearBars = () => {
+      if (boot) boot.hidden = true;
+      if (shutter) shutter.hidden = true;
+    };
+
+    const showBar = el => {
+      if (!el || motion.matches) return;
+      el.hidden = false;
+      el.addEventListener('animationend', () => { el.hidden = true; }, { once: true });
+      setTimeout(() => { el.hidden = true; }, 450);
+    };
+
+    const words = [
+      { text: 'Hello', ms: 260, accent: false },
+      { text: 'Halo', ms: 165, accent: false },
+      { text: 'Bonjour', ms: 145, accent: false },
+      { text: 'こんにちは', ms: 145, accent: false },
+      { text: 'Reshandy', ms: 240, accent: true },
+    ];
+
+    let activeCancel = null;
+
+    function runCurvedPreloader(forceReplay) {
+      if (!overlay || !wordEl || !counterEl || !barEl || !curvePath) return false;
+      if (motion.matches && !forceReplay) return false;
+      if (activeCancel) activeCancel();
+
+      let cancelled = false;
+      let lifting = false;
+      let wordTimer = 0;
+      let rafId = 0;
+      const totalCountMs = 980;
+      const liftMs = 720;
+      const startTime = performance.now();
+
+      root.dataset.homeIntro = 'loading';
+      overlay.hidden = false;
+      overlay.style.transform = 'translate3d(0, 0, 0)';
+      overlay.style.opacity = '1';
+      if (innerEl) {
+        innerEl.style.transform = 'translate3d(0, 0, 0)';
+        innerEl.style.opacity = '1';
       }
-    } catch { /* Keep the standard entrance when storage is blocked. */ }
+      curvePath.setAttribute('d', 'M0,0 L1440,0 L1440,0 Q720,0 0,0 Z');
+      barEl.style.transform = 'scaleX(0)';
+      counterEl.textContent = '000';
+      wordEl.classList.remove('is-accent-end');
+      wordEl.textContent = words[0].text;
+      document.body.style.overflow = 'hidden';
+
+      const finish = () => {
+        if (cancelled) return;
+        cancelled = true;
+        window.clearTimeout(wordTimer);
+        cancelAnimationFrame(rafId);
+        overlay.hidden = true;
+        overlay.style.transform = '';
+        document.body.style.overflow = '';
+        root.dataset.homeIntro = 'done';
+        overlay.removeEventListener('click', triggerLift);
+        window.removeEventListener('keydown', onKey);
+        activeCancel = null;
+        window.dispatchEvent(new CustomEvent('swiss:page-unveiled'));
+      };
+
+      const easeInOutExpo = t =>
+        t === 0 ? 0 : t === 1 ? 1 : t < 0.5 ? Math.pow(2, 20 * t - 10) / 2 : (2 - Math.pow(2, -20 * t + 10)) / 2;
+
+      function triggerLift() {
+        if (lifting || cancelled) return;
+        lifting = true;
+        window.clearTimeout(wordTimer);
+        cancelAnimationFrame(rafId);
+        counterEl.textContent = '100';
+        barEl.style.transform = 'scaleX(1)';
+        wordEl.textContent = 'Reshandy';
+        wordEl.classList.add('is-accent-end');
+
+        const liftStart = performance.now();
+        let revealedDispatched = false;
+
+        const animateLift = now => {
+          if (cancelled) return;
+          const t = Math.min(1, (now - liftStart) / liftMs);
+          const eased = easeInOutExpo(t);
+          const yPct = -eased * 100;
+          // Elastic curve bows down deeply during mid-lift, then flattens smoothly at the top
+          const bow = Math.sin(t * Math.PI) * 190;
+          overlay.style.transform = `translate3d(0, ${yPct.toFixed(3)}%, 0)`;
+          curvePath.setAttribute('d', `M0,0 L1440,0 L1440,0 Q720,${bow.toFixed(1)} 0,0 Z`);
+          if (innerEl) {
+            const parallaxY = -eased * 48;
+            const fade = Math.max(0, 1 - t * 1.65);
+            innerEl.style.transform = `translate3d(0, ${parallaxY.toFixed(1)}px, 0)`;
+            innerEl.style.opacity = fade.toFixed(3);
+          }
+
+          if (!revealedDispatched && t >= 0.18) {
+            revealedDispatched = true;
+            root.dataset.homeIntro = 'revealed';
+            window.dispatchEvent(new CustomEvent('swiss:intro-reveal'));
+          }
+
+          if (t < 1) {
+            rafId = requestAnimationFrame(animateLift);
+          } else {
+            finish();
+          }
+        };
+
+        rafId = requestAnimationFrame(animateLift);
+      }
+
+      const onKey = e => {
+        if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          triggerLift();
+        }
+      };
+
+      overlay.addEventListener('click', triggerLift);
+      window.addEventListener('keydown', onKey);
+
+      activeCancel = () => {
+        cancelled = true;
+        window.clearTimeout(wordTimer);
+        cancelAnimationFrame(rafId);
+        overlay.hidden = true;
+        document.body.style.overflow = '';
+        overlay.removeEventListener('click', triggerLift);
+        window.removeEventListener('keydown', onKey);
+      };
+
+      // Smooth 000 -> 100 counter & orange progress bar
+      const tickCount = now => {
+        if (cancelled || lifting) return;
+        const p = Math.min(1, (now - startTime) / totalCountMs);
+        // Smooth power curve so numbers feel weighted and crisp
+        const easedP = 1 - Math.pow(1 - p, 2.2);
+        const val = Math.min(100, Math.round(easedP * 100));
+        counterEl.textContent = String(val).padStart(3, '0');
+        barEl.style.transform = `scaleX(${easedP.toFixed(4)})`;
+        if (p < 1) {
+          rafId = requestAnimationFrame(tickCount);
+        } else {
+          triggerLift();
+        }
+      };
+      rafId = requestAnimationFrame(tickCount);
+
+      // Multilingual greeting cadence with smooth masked micro-lift on each word
+      let idx = 0;
+      const nextWord = () => {
+        if (cancelled || lifting) return;
+        const step = words[idx];
+        wordEl.classList.remove('is-entering');
+        wordEl.textContent = step.text;
+        wordEl.classList.toggle('is-accent-end', step.accent);
+        void wordEl.offsetWidth;
+        wordEl.classList.add('is-entering');
+        idx++;
+        if (idx < words.length) {
+          wordTimer = window.setTimeout(nextWord, step.ms);
+        }
+      };
+      nextWord();
+
+      // Safety ceiling so preloader can never get stuck
+      window.setTimeout(() => {
+        if (!cancelled) finish();
+      }, 2400);
+
+      return true;
+    }
+
+    // Expose public replay API for testing & Footer control
+    window.replaySwissIntro = () => {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      runCurvedPreloader(true);
+    };
+
+    const isHome = location.pathname === '/' || location.pathname === '/index.html';
+    let isInternalReturn = false;
+    try {
+      isInternalReturn = sessionStorage.getItem('swiss_internal_nav') === '1';
+      sessionStorage.removeItem('swiss_internal_nav');
+    } catch { /* ignore storage errors */ }
+
+    let navType = 'navigate';
+    try {
+      const entry = performance.getEntriesByType('navigation')[0];
+      if (entry && 'type' in entry) navType = entry.type;
+    } catch { /* ignore */ }
+
+    const shouldPlayFullIntro =
+      isHome &&
+      !location.hash &&
+      !motion.matches &&
+      !isInternalReturn &&
+      navType !== 'back_forward';
+
+    if (shouldPlayFullIntro) {
+      runCurvedPreloader(false);
+    } else {
+      root.dataset.homeIntro = 'done';
+      if (!isHome) showBar(boot);
+    }
+
     window.addEventListener('pagehide', () => {
+      if (activeCancel) activeCancel();
       delete root.dataset.homeIntro;
-      clear();
+      clearBars();
     });
+
     window.addEventListener('pageshow', e => {
-      if (e.persisted) clear();
+      if (e.persisted) {
+        if (activeCancel) activeCancel();
+        clearBars();
+        root.dataset.homeIntro = 'done';
+      }
       window.dispatchEvent(new CustomEvent('swiss:page-unveiled'));
     });
+
     window.navigateWithCurtain = path => {
       const target = new URL(path, location.href);
       if (target.origin !== location.origin) return;
-      if (target.pathname.replace(/\/$/,'') === location.pathname.replace(/\/$/,'') && target.search === location.search) {
+      if (target.pathname.replace(/\/$/, '') === location.pathname.replace(/\/$/, '') && target.search === location.search) {
         const anchor = document.getElementById(target.hash.slice(1));
         if (target.hash !== location.hash) history.pushState(null, '', target.href);
         if (anchor) anchor.scrollIntoView({ behavior: motion.matches ? 'auto' : 'smooth' });
         else scrollTo({ top: 0, behavior: motion.matches ? 'auto' : 'smooth' });
         return;
       }
-      show(shutter);
+      try { sessionStorage.setItem('swiss_internal_nav', '1'); } catch { /* ignore */ }
+      showBar(shutter);
       location.assign(target.href);
     };
+
     document.addEventListener('click', e => {
       const link = e.target.closest('a[href]');
       if (!link || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey ||
           link.target || link.hasAttribute('download') || link.origin !== location.origin || link.pathname === location.pathname) return;
-      // Skip the generic shutter bar when a 450ms shared project visual transition is active.
+      try { sessionStorage.setItem('swiss_internal_nav', '1'); } catch { /* ignore */ }
       if (link.hasAttribute('data-shared-case-link')) return;
-      show(shutter);
+      showBar(shutter);
     });
   })();
 </script>

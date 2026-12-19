@@ -55,9 +55,9 @@ import Footer from '../components/Footer.astro';
 
 <style>
   @media (prefers-reduced-motion: no-preference) {
-    :global([data-home-intro]) .swiss-grid-lines {
+    :global(html[data-home-intro="revealed"]) .swiss-grid-lines {
       transform-origin: top center;
-      animation: swiss-grid-draw 320ms var(--ease-studio) both;
+      animation: swiss-grid-draw 520ms var(--ease-studio) both;
     }
   }
   @keyframes swiss-grid-draw {

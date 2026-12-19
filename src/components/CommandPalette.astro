@@ -1,55 +1,136 @@
 ---
 import SoundToggle from './SoundToggle.astro';
-// CommandPalette.astro — Global Swiss Terminal Command Palette (Ctrl + K / Cmd + K)
-// High-precision keyboard-driven navigation, system telemetry, and quick actions
+// CommandPalette.astro — Global Swiss-Raycast Command Palette (Ctrl + K / Cmd + K)
+// High-precision keyboard-driven navigation, category filtering, fuzzy highlight, and system actions
 ---
 
-<div 
-  id="swiss-command-dialog" 
-  class="fixed inset-0 z-[99998] hidden bg-black/80 backdrop-blur-sm p-4 sm:p-6 lg:p-12 items-start justify-center overflow-y-auto no-print print:hidden"
+<div
+  id="swiss-command-dialog"
+  class="fixed inset-0 z-[99998] hidden bg-[#0c0c0a]/80 backdrop-blur-md p-3 sm:p-6 lg:p-12 items-start justify-center overflow-y-auto no-print print:hidden"
   role="dialog"
   aria-modal="true"
   aria-label="Command Palette"
 >
-  <div 
+  <div
     id="swiss-command-container"
-    class="relative w-full max-w-2xl bg-[#0f0f0f] border border-[#2a2a2a] shadow-[0_25px_60px_rgba(0,0,0,0.9)] overflow-hidden font-mono text-xs mt-8 sm:mt-16 will-change-transform"
+    class="relative w-full max-w-2xl bg-[#141411] border border-[#2f2f28] rounded-[8px] shadow-[0_32px_84px_rgba(0,0,0,0.88),0_1px_0_rgba(248,247,242,0.06)_inset] overflow-hidden font-mono text-xs mt-6 sm:mt-16 will-change-transform"
   >
+    <!-- Top Safety Orange Hairline Accent -->
+    <div
+      class="pointer-events-none absolute top-0 inset-x-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#ff521b] to-transparent opacity-90"
+      aria-hidden="true"
+    ></div>
+
     <!-- Command Header & Search Bar -->
-    <div class="flex items-center gap-3 px-4 py-3.5 border-b border-[#222] bg-[#141414]">
-      <span class="text-accent font-bold text-sm select-none">&gt;</span>
-      <input 
-        type="text" 
-        id="command-input" aria-label="Search commands and projects" role="combobox" aria-expanded="true" aria-controls="command-results"
-        placeholder="Type a command, project name, or action... (ESC to exit)" 
-        class="w-full bg-transparent text-foreground placeholder-neutral-500 font-mono text-xs sm:text-sm focus:outline-none tracking-wide"
+    <div class="cmd-search-bar flex items-center gap-2.5 sm:gap-3 px-3.5 sm:px-4 py-3.5 border-b border-[#262620] bg-[#191915]">
+      <span class="text-[#ff521b] font-bold text-sm select-none shrink-0" aria-hidden="true">&gt;</span>
+      <input
+        type="text"
+        id="command-input"
+        aria-label="Search commands and projects"
+        role="combobox"
+        aria-expanded="true"
+        aria-controls="command-results"
+        placeholder="Type a command, system, or action..."
+        class="w-full min-w-0 bg-transparent text-[#f8f7f2] placeholder-[#8f8e85] font-sans text-xs sm:text-sm focus:outline-none tracking-tight caret-[#ff521b]"
         autocomplete="off"
         spellcheck="false"
       />
-      <div class="flex items-center gap-1.5 shrink-0 select-none text-[10px] text-neutral-500">
+      <div class="flex items-center gap-1.5 shrink-0 select-none text-[10px] text-[#9c9b92]">
         <SoundToggle />
-        <kbd class="px-1.5 py-0.5 rounded-xs border border-[#333] bg-[#0a0a0a] text-neutral-400 font-mono">ESC</kbd>
+        <kbd class="px-1.5 py-0.5 rounded-[2px] border border-[#32322b] bg-[#11110e] text-[#aaa9a1] font-mono text-[10px]">ESC</kbd>
       </div>
+    </div>
+
+    <!-- Category Filter Strip -->
+    <div
+      id="command-category-bar"
+      class="flex items-center justify-between gap-2 px-3.5 sm:px-4 py-2 border-b border-[#24241e] bg-[#12120f] overflow-x-auto cmd-no-scrollbar select-none"
+      role="tablist"
+      aria-label="Filter command category"
+    >
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button
+          type="button"
+          class="cmd-cat-pill"
+          data-category="ALL"
+          role="tab"
+          aria-selected="true"
+        >
+          <span>ALL</span>
+          <span class="cmd-cat-count tabular-nums" data-cat-count="ALL">0</span>
+        </button>
+        <button
+          type="button"
+          class="cmd-cat-pill"
+          data-category="NAVIGATION"
+          role="tab"
+          aria-selected="false"
+        >
+          <span>NAVIGATION</span>
+          <span class="cmd-cat-count tabular-nums" data-cat-count="NAVIGATION">0</span>
+        </button>
+        <button
+          type="button"
+          class="cmd-cat-pill"
+          data-category="SYSTEMS"
+          role="tab"
+          aria-selected="false"
+        >
+          <span>SYSTEMS</span>
+          <span class="cmd-cat-count tabular-nums" data-cat-count="SYSTEMS">0</span>
+        </button>
+        <button
+          type="button"
+          class="cmd-cat-pill"
+          data-category="ACTIONS"
+          role="tab"
+          aria-selected="false"
+        >
+          <span>ACTIONS</span>
+          <span class="cmd-cat-count tabular-nums" data-cat-count="ACTIONS">0</span>
+        </button>
+      </div>
+      <span class="hidden sm:inline-flex items-center gap-1 text-[10px] text-[#85847b] shrink-0 font-mono">
+        <kbd class="px-1 py-0.5 rounded-[2px] border border-[#2c2c26] bg-[#191915] text-[#aaa9a1]">←</kbd>
+        <kbd class="px-1 py-0.5 rounded-[2px] border border-[#2c2c26] bg-[#191915] text-[#aaa9a1]">→</kbd>
+      </span>
     </div>
 
     <!-- Commands List -->
-    <div 
-      id="command-results" 
-      class="max-h-[60vh] overflow-y-auto p-2 divide-y divide-[#1a1a1a]"
-      role="listbox" aria-label="Commands"
+    <div
+      id="command-results"
+      class="relative max-h-[56vh] overflow-y-auto p-2 bg-[#141411]"
+      role="listbox"
+      aria-label="Commands"
     >
-      <!-- Results injected & filtered via JavaScript -->
+      <!-- Smooth Sliding Active-Row Highlight -->
+      <div
+        id="command-active-highlight"
+        class="pointer-events-none absolute left-2 right-2 top-0 rounded-[2px] bg-[#ff521b]/[0.13] border border-[#ff521b]/50 opacity-0 z-0"
+        aria-hidden="true"
+      ></div>
+      <div id="command-results-list" class="relative z-10">
+        <!-- Results injected & filtered via JavaScript -->
+      </div>
     </div>
 
-    <!-- Telemetry Footer -->
-    <div class="flex items-center justify-between px-4 py-2 border-t border-[#1f1f1f] bg-[#0a0a0a] text-[10px] text-neutral-500 font-mono select-none">
-      <div class="flex items-center gap-3">
-        <span><kbd class="text-neutral-400">↑↓</kbd> NAVIGATE</span>
-        <span><kbd class="text-neutral-400">↵</kbd> EXECUTE</span>
+    <!-- Live Action Preview & Telemetry Footer -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3 px-3.5 sm:px-4 py-2.5 border-t border-[#24241e] bg-[#10100d] text-[10px] text-[#94938a] font-mono select-none">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-1.5 h-1.5 rounded-full bg-[#ff521b] shrink-0" aria-hidden="true"></span>
+        <span
+          id="command-preview-text"
+          class="text-[#d8d7ce] truncate tracking-tight"
+          aria-live="polite"
+        >→ /</span>
       </div>
-      <div class="flex items-center gap-1.5 text-accent">
-        <span class="w-1.5 h-1.5 rounded-full bg-accent animate-pulse"></span>
-        <span class="font-bold">SWISS CLI // v2.4</span>
+      <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <span><kbd class="text-[#d4d3ca]">↑↓</kbd> MOVE</span>
+          <span><kbd class="text-[#d4d3ca]">↵</kbd> RUN</span>
+        </div>
+        <span class="text-[#ff521b] font-bold tracking-wider">SWISS CLI // v2.5</span>
       </div>
     </div>
   </div>
@@ -57,14 +138,100 @@ import SoundToggle from './SoundToggle.astro';
 
 <script>
   import { projectCatalog } from '../utils/projectCatalog';
+  import { playClick, playSuccess } from '../utils/audio';
+
+  type CommandCategory = "NAVIGATION" | "SYSTEMS" | "ACTIONS";
+  type FilterCategory = "ALL" | CommandCategory;
+
   interface CommandItem {
     id: string;
     label: string;
-    category: "NAVIGATION" | "SYSTEMS" | "ACTIONS";
+    category: CommandCategory;
     shortcut?: string;
     icon?: string;
+    preview: string;
     action: () => void;
     keywords: string;
+  }
+
+  interface ScoredCommand {
+    item: CommandItem;
+    indices: number[];
+    score: number;
+  }
+
+  function escapeHtml(str: string): string {
+    return str
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  function fuzzyMatchText(text: string, query: string): { matched: boolean; score: number; indices: number[] } {
+    if (!query) return { matched: true, score: 1, indices: [] };
+    const lowerText = text.toLowerCase();
+    const lowerQuery = query.toLowerCase();
+
+    // Direct contiguous substring match gets highest priority
+    const subIdx = lowerText.indexOf(lowerQuery);
+    if (subIdx !== -1) {
+      const indices: number[] = [];
+      for (let i = 0; i < lowerQuery.length; i++) indices.push(subIdx + i);
+      const startsWord = subIdx === 0 || /[\s/:(-]/.test(lowerText[subIdx - 1]);
+      return { matched: true, score: (startsWord ? 120 : 90) - subIdx * 0.2, indices };
+    }
+
+    // Subsequence fuzzy match
+    const indices: number[] = [];
+    let qi = 0;
+    let consecutive = 0;
+    let bonus = 0;
+    for (let ti = 0; ti < lowerText.length && qi < lowerQuery.length; ti++) {
+      if (lowerText[ti] === lowerQuery[qi]) {
+        indices.push(ti);
+        if (indices.length > 1 && indices[indices.length - 1] === indices[indices.length - 2] + 1) {
+          consecutive += 1;
+          bonus += consecutive * 4;
+        } else {
+          consecutive = 0;
+        }
+        if (ti === 0 || /[\s/:(-]/.test(lowerText[ti - 1])) {
+          bonus += 8;
+        }
+        qi++;
+      }
+    }
+
+    if (qi === lowerQuery.length) {
+      const span = indices[indices.length - 1] - indices[0] + 1;
+      return { matched: true, score: 45 + bonus - span * 0.4, indices };
+    }
+
+    return { matched: false, score: 0, indices: [] };
+  }
+
+  function highlightLabel(label: string, indices: number[]): string {
+    if (!indices.length) return escapeHtml(label);
+    const indexSet = new Set(indices);
+    let out = "";
+    let inMark = false;
+
+    for (let i = 0; i < label.length; i++) {
+      const ch = escapeHtml(label[i]);
+      const isHit = indexSet.has(i);
+      if (isHit && !inMark) {
+        out += '<mark class="cmd-match">';
+        inMark = true;
+      } else if (!isHit && inMark) {
+        out += "</mark>";
+        inMark = false;
+      }
+      out += ch;
+    }
+    if (inMark) out += "</mark>";
+    return out;
   }
 
   function setupCommandPalette() {
@@ -73,11 +240,22 @@ import SoundToggle from './SoundToggle.astro';
     const input = document.getElementById("command-input") as HTMLInputElement | null;
     const muteButton = dialog?.querySelector<HTMLButtonElement>("[data-mute]");
     const resultsContainer = document.getElementById("command-results");
+    const resultsList = document.getElementById("command-results-list");
+    const activeHighlight = document.getElementById("command-active-highlight");
+    const previewText = document.getElementById("command-preview-text");
+    const categoryButtons = Array.from(document.querySelectorAll<HTMLButtonElement>(".cmd-cat-pill"));
 
-    if (!dialog || !container || !input || !resultsContainer) return;
+    if (!dialog || !container || !input || !resultsContainer || !resultsList || !activeHighlight) return;
+    if (dialog.dataset.cmdBound === "true") return;
+    dialog.dataset.cmdBound = "true";
 
+    const filterOrder: FilterCategory[] = ["ALL", "NAVIGATION", "SYSTEMS", "ACTIONS"];
+    const categories: CommandCategory[] = ["NAVIGATION", "SYSTEMS", "ACTIONS"];
+
+    let activeCategory: FilterCategory = "ALL";
     let selectedIndex = 0;
-    let filteredCommands: CommandItem[] = [];
+    let filteredEntries: ScoredCommand[] = [];
+    let ignoreHoverUntil = 0;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     function navigateWithCurtain(targetPath: string) {
@@ -106,6 +284,7 @@ import SoundToggle from './SoundToggle.astro';
         category: "NAVIGATION",
         shortcut: "G H",
         icon: "⌂",
+        preview: "→ /",
         action: () => navigateWithCurtain("/"),
         keywords: "home root landing selected works about",
       },
@@ -115,6 +294,7 @@ import SoundToggle from './SoundToggle.astro';
         category: "NAVIGATION",
         shortcut: "G P",
         icon: "⊞",
+        preview: "→ /projects",
         action: () => navigateWithCurtain("/projects"),
         keywords: "projects directory archive systems catalog all",
       },
@@ -123,6 +303,7 @@ import SoundToggle from './SoundToggle.astro';
         label: "Open Interactive Lab",
         category: "NAVIGATION",
         icon: "∿",
+        preview: "→ /#lab",
         action: () => {
           navigateWithCurtain("/#lab");
           document.getElementById("lab")?.focus({ preventScroll: true });
@@ -135,6 +316,7 @@ import SoundToggle from './SoundToggle.astro';
         category: "NAVIGATION",
         shortcut: "G N",
         icon: "§",
+        preview: "→ /notes",
         action: () => navigateWithCurtain("/notes"),
         keywords: "notes field notes articles blog journal posix lookahead hexagonal feature store writing dispatches",
       },
@@ -144,6 +326,7 @@ import SoundToggle from './SoundToggle.astro';
         category: "NAVIGATION",
         shortcut: "G R",
         icon: "↗",
+        preview: "→ /resume",
         action: () => navigateWithCurtain("/resume"),
         keywords: "resume cv curriculum vitae print pdf education fasilkom ui",
       },
@@ -153,6 +336,7 @@ import SoundToggle from './SoundToggle.astro';
         category: "NAVIGATION",
         shortcut: "G E",
         icon: "↓",
+        preview: "→ /#experience",
         action: () => jumpToSection("experience"),
         keywords: "experience education track university of indonesia fasilkom ui",
       },
@@ -162,6 +346,7 @@ import SoundToggle from './SoundToggle.astro';
         category: "NAVIGATION",
         shortcut: "G L",
         icon: "↓",
+        preview: "→ /#principles",
         action: () => jumpToSection("principles"),
         keywords: "principles philosophy architecture defensive invariants zero data leakage",
       },
@@ -171,6 +356,7 @@ import SoundToggle from './SoundToggle.astro';
         category: "NAVIGATION",
         shortcut: "G S",
         icon: "↓",
+        preview: "→ /#skills",
         action: () => jumpToSection("skills"),
         keywords: "skills tech stack python pytorch scikit-learn mlflow fastapi django sqlite postgresql react docker",
       },
@@ -180,6 +366,7 @@ import SoundToggle from './SoundToggle.astro';
         category: "NAVIGATION",
         shortcut: "G C",
         icon: "↓",
+        preview: "→ /#contacts",
         action: () => jumpToSection("contacts"),
         keywords: "contact say hello email linkedin github",
       },
@@ -191,6 +378,7 @@ import SoundToggle from './SoundToggle.astro';
         category: "SYSTEMS",
         shortcut: "SPEC",
         icon: "●",
+        preview: "→ /projects/" + p.id,
         action: () => navigateWithCurtain("/projects/" + p.id),
         keywords: [p.id, p.subtitle, p.role, p.category, ...p.techStack].join(" ").toLowerCase(),
       })),
@@ -200,6 +388,7 @@ import SoundToggle from './SoundToggle.astro';
         category: "SYSTEMS",
         shortcut: "SIM",
         icon: "▲",
+        preview: "→ /projects/modelarena#hardware-roofline",
         action: () => navigateWithCurtain("/projects/modelarena#hardware-roofline"),
         keywords: "roofline model hardware intensity simulator flops byte a100 rtx 4090 t4 memory bound compute bound",
       },
@@ -209,16 +398,17 @@ import SoundToggle from './SoundToggle.astro';
         category: "SYSTEMS",
         shortcut: "DAG",
         icon: "❖",
+        preview: "→ /projects/modelarena#architecture-dag",
         action: () => navigateWithCurtain("/projects/modelarena#architecture-dag"),
         keywords: "topology dag directed acyclic graph pipeline event ingestion purge embargo arbitration dataflow",
       },
-
       {
         id: "note-posix",
         label: "Field Note: POSIX Signal Traps in Async Python",
         category: "SYSTEMS",
         shortcut: "NOTE",
         icon: "§",
+        preview: "→ /notes/posix-signals-async-python",
         action: () => navigateWithCurtain("/notes/posix-signals-async-python"),
         keywords: "posix signals sigterm async python runtime process supervision graceful drain",
       },
@@ -228,6 +418,7 @@ import SoundToggle from './SoundToggle.astro';
         category: "SYSTEMS",
         shortcut: "NOTE",
         icon: "§",
+        preview: "→ /notes/eliminating-lookahead-bias",
         action: () => navigateWithCurtain("/notes/eliminating-lookahead-bias"),
         keywords: "lookahead bias purge embargo rolling splits temporal time-series cross-validation financial",
       },
@@ -237,6 +428,7 @@ import SoundToggle from './SoundToggle.astro';
         category: "SYSTEMS",
         shortcut: "NOTE",
         icon: "§",
+        preview: "→ /notes/hexagonal-architecture-feature-stores",
         action: () => navigateWithCurtain("/notes/hexagonal-architecture-feature-stores"),
         keywords: "hexagonal ports adapters feature stores redis contract pydantic v2 online serving",
       },
@@ -246,6 +438,7 @@ import SoundToggle from './SoundToggle.astro';
         category: "SYSTEMS",
         shortcut: "SIM",
         icon: "►",
+        preview: "→ /notes/eliminating-lookahead-bias#interactive-simulator",
         action: () => navigateWithCurtain("/notes/eliminating-lookahead-bias#interactive-simulator"),
         keywords: "simulator purge embargo temporal lookahead leakage timeseries cross validation interactive play live lab",
       },
@@ -255,17 +448,31 @@ import SoundToggle from './SoundToggle.astro';
         category: "SYSTEMS",
         shortcut: "SIM",
         icon: "►",
+        preview: "→ /projects/modelarena#interactive-simulator",
         action: () => navigateWithCurtain("/projects/modelarena#interactive-simulator"),
         keywords: "simulator modelarena vram gpu memory allocation tournament agent rl interactive play live lab",
       },
 
       // System Actions
       {
+        id: "act-replay-intro",
+        label: "Replay Opening Intro Animation",
+        category: "ACTIONS",
+        shortcut: "INTRO",
+        icon: "↺",
+        preview: "⚡ Trigger curved intro",
+        action: () => {
+          (window as any).replaySwissIntro?.();
+        },
+        keywords: "replay intro preloader animation curtain awwwards",
+      },
+      {
         id: "act-copy-email",
         label: "Copy Institutional Email (UI)",
         category: "ACTIONS",
         shortcut: "COPY",
         icon: "@",
+        preview: "⚡ Copy reshandy.taftazani@ui.ac.id",
         action: () => {
           navigator.clipboard?.writeText("reshandy.taftazani@ui.ac.id").then(
             () => alertFeedback("EMAIL COPIED: reshandy.taftazani@ui.ac.id"),
@@ -280,6 +487,7 @@ import SoundToggle from './SoundToggle.astro';
         category: "ACTIONS",
         shortcut: "EXT ↗",
         icon: "↗",
+        preview: "↗ github.com/reshandytaftazani",
         action: () => window.open("https://github.com/reshandytaftazani", "_blank", "noopener,noreferrer"),
         keywords: "github open profile repository source code",
       },
@@ -289,6 +497,7 @@ import SoundToggle from './SoundToggle.astro';
         category: "ACTIONS",
         shortcut: "EXT ↗",
         icon: "↗",
+        preview: "↗ linkedin.com/in/reshandy-taftazani-aulya",
         action: () => window.open("https://linkedin.com/in/reshandy-taftazani-aulya", "_blank", "noopener,noreferrer"),
         keywords: "linkedin social professional network",
       },
@@ -298,6 +507,7 @@ import SoundToggle from './SoundToggle.astro';
         category: "ACTIONS",
         shortcut: "PRINT",
         icon: "↗",
+        preview: "⚡ Print / Save Technical CV PDF",
         action: () => {
           if (window.location.pathname.startsWith("/resume")) {
             closePalette();
@@ -314,6 +524,7 @@ import SoundToggle from './SoundToggle.astro';
         category: "ACTIONS",
         shortcut: "TERM $",
         icon: ">_",
+        preview: "⚡ Launch UNIX Kernel Drawer",
         action: () => {
           closePalette();
           window.dispatchEvent(new CustomEvent("terminal:open"));
@@ -326,6 +537,7 @@ import SoundToggle from './SoundToggle.astro';
         category: "ACTIONS",
         shortcut: "RSS",
         icon: "↗",
+        preview: "→ /rss.xml",
         action: () => {
           closePalette();
           navigateWithCurtain("/rss.xml");
@@ -336,76 +548,207 @@ import SoundToggle from './SoundToggle.astro';
 
     function alertFeedback(msg: string) {
       const banner = document.createElement("div");
-      banner.className = "fixed bottom-6 right-6 z-[999999] bg-accent text-black font-mono font-bold text-xs px-4 py-2.5 rounded-xs shadow-lg";
+      banner.className = "fixed bottom-6 right-6 z-[999999] bg-[#ff521b] text-[#141411] font-mono font-bold text-xs px-4 py-2.5 rounded-[2px] shadow-[0_12px_32px_rgba(0,0,0,0.65)]";
       banner.textContent = msg;
       document.body.appendChild(banner);
       setTimeout(() => banner.remove(), 2500);
     }
 
-    function renderResults(query: string) {
-      const q = query.toLowerCase().trim();
-      filteredCommands = q
-        ? commands.filter(
-            (c) =>
-              c.label.toLowerCase().includes(q) ||
-              c.keywords.toLowerCase().includes(q) ||
-              c.category.toLowerCase().includes(q)
-          )
-        : commands;
+    function scoreCommands(query: string): ScoredCommand[] {
+      const q = query.trim();
+      if (!q) {
+        return commands.map((item) => ({ item, indices: [], score: 1 }));
+      }
+      const lowerQ = q.toLowerCase();
+      const matched: ScoredCommand[] = [];
 
-      const categories: CommandItem["category"][] = ["NAVIGATION", "SYSTEMS", "ACTIONS"];
-      filteredCommands = categories.flatMap(category => filteredCommands.filter(item => item.category === category));
-      selectedIndex = Math.min(selectedIndex, Math.max(0, filteredCommands.length - 1));
+      for (const item of commands) {
+        const labelHit = fuzzyMatchText(item.label, q);
+        if (labelHit.matched) {
+          matched.push({ item, indices: labelHit.indices, score: labelHit.score });
+          continue;
+        }
+        const keywordHit =
+          item.keywords.toLowerCase().includes(lowerQ) ||
+          item.category.toLowerCase().includes(lowerQ) ||
+          item.preview.toLowerCase().includes(lowerQ);
+        if (keywordHit) {
+          matched.push({ item, indices: [], score: 20 });
+        }
+      }
+      return matched;
+    }
 
-      if (filteredCommands.length === 0) {
-        input.removeAttribute("aria-activedescendant");
-        const empty = document.createElement("div");
-        empty.className = "py-8 text-center text-neutral-400 font-mono text-xs";
-        empty.textContent = 'NO MATCHING COMMANDS FOUND FOR "' + query.toUpperCase() + '"';
-        resultsContainer.replaceChildren(empty);
+    function updateCategoryPills(allMatched: ScoredCommand[]) {
+      const counts: Record<FilterCategory, number> = {
+        ALL: allMatched.length,
+        NAVIGATION: 0,
+        SYSTEMS: 0,
+        ACTIONS: 0,
+      };
+      for (const entry of allMatched) {
+        counts[entry.item.category]++;
+      }
+
+      categoryButtons.forEach((btn) => {
+        const cat = (btn.dataset.category || "ALL") as FilterCategory;
+        const isActive = cat === activeCategory;
+        btn.setAttribute("aria-selected", isActive ? "true" : "false");
+        btn.classList.toggle("is-active", isActive);
+        const countEl = btn.querySelector<HTMLElement>("[data-cat-count]");
+        if (countEl) countEl.textContent = String(counts[cat] ?? 0);
+      });
+    }
+
+    function positionHighlight(immediate = false) {
+      const selectedEl = resultsList.querySelector<HTMLElement>(`[data-command-idx="${selectedIndex}"]`);
+      if (!selectedEl) {
+        activeHighlight.style.opacity = "0";
         return;
       }
 
-      // Group by category
+      let top = 0;
+      let node: HTMLElement | null = selectedEl;
+      while (node && node !== resultsContainer) {
+        top += node.offsetTop;
+        node = node.offsetParent as HTMLElement | null;
+      }
+      const height = selectedEl.offsetHeight;
+
+      if (immediate || reducedMotion.matches) {
+        activeHighlight.style.transition = "none";
+      } else {
+        activeHighlight.style.transition = "";
+      }
+
+      activeHighlight.style.transform = `translate3d(0, ${Math.round(top)}px, 0)`;
+      activeHighlight.style.height = `${Math.round(height)}px`;
+      activeHighlight.style.opacity = "1";
+
+      if (immediate && !reducedMotion.matches) {
+        // Force reflow so subsequent movements animate cleanly
+        void activeHighlight.offsetHeight;
+        activeHighlight.style.transition = "";
+      }
+    }
+
+    function updatePreview() {
+      if (!previewText) return;
+      const active = filteredEntries[selectedIndex];
+      if (!active) {
+        previewText.textContent = "— No matching command";
+        return;
+      }
+      previewText.textContent = active.item.preview;
+    }
+
+    function applySelection(nextIndex: number, opts: { scroll?: boolean; immediate?: boolean; audio?: boolean } = {}) {
+      if (filteredEntries.length === 0) {
+        activeHighlight.style.opacity = "0";
+        input.removeAttribute("aria-activedescendant");
+        updatePreview();
+        return;
+      }
+
+      const clamped = Math.max(0, Math.min(nextIndex, filteredEntries.length - 1));
+      const changed = clamped !== selectedIndex;
+      selectedIndex = clamped;
+
+      const items = resultsList.querySelectorAll<HTMLElement>(".command-item");
+      items.forEach((el) => {
+        const idx = Number(el.dataset.commandIdx);
+        const isSel = idx === selectedIndex;
+        el.setAttribute("aria-selected", isSel ? "true" : "false");
+        el.classList.toggle("is-selected", isSel);
+      });
+
+      input.setAttribute("aria-activedescendant", "command-option-" + selectedIndex);
+      updatePreview();
+
+      if (opts.scroll) {
+        ignoreHoverUntil = performance.now() + 140;
+        const selectedEl = resultsList.querySelector<HTMLElement>(`[data-command-idx="${selectedIndex}"]`);
+        selectedEl?.scrollIntoView({ block: "nearest" });
+      }
+
+      positionHighlight(opts.immediate);
+
+      if (opts.audio && changed) {
+        playClick(1120, 0.012, 0.025);
+      }
+    }
+
+    function renderResults(query: string) {
+      const allMatched = scoreCommands(query);
+      updateCategoryPills(allMatched);
+
+      const scoped =
+        activeCategory === "ALL"
+          ? allMatched
+          : allMatched.filter((entry) => entry.item.category === activeCategory);
+
+      const visibleCategories: CommandCategory[] =
+        activeCategory === "ALL" ? categories : [activeCategory];
+
+      filteredEntries = visibleCategories.flatMap((cat) =>
+        scoped
+          .filter((entry) => entry.item.category === cat)
+          .sort((a, b) => b.score - a.score)
+      );
+
+      selectedIndex = Math.min(selectedIndex, Math.max(0, filteredEntries.length - 1));
+
+      if (filteredEntries.length === 0) {
+        input.removeAttribute("aria-activedescendant");
+        activeHighlight.style.opacity = "0";
+        const empty = document.createElement("div");
+        empty.className = "py-9 px-4 text-center text-[#9c9b92] font-mono text-xs space-y-1.5";
+        const msg = document.createElement("div");
+        msg.textContent = query.trim()
+          ? `NO MATCHING COMMANDS FOR "${query.trim().toUpperCase()}"`
+          : `NO COMMANDS IN [${activeCategory}]`;
+        const hint = document.createElement("div");
+        hint.className = "text-[10px] text-[#78776e]";
+        hint.textContent = "Try switching category pills or clearing the filter.";
+        empty.append(msg, hint);
+        resultsList.replaceChildren(empty);
+        updatePreview();
+        return;
+      }
+
       let html = "";
       let itemIdx = 0;
 
-      categories.forEach((cat) => {
-        const catItems = filteredCommands.filter((c) => c.category === cat);
-        if (catItems.length === 0) return;
+      visibleCategories.forEach((cat) => {
+        const catEntries = filteredEntries.filter((e) => e.item.category === cat);
+        if (catEntries.length === 0) return;
 
         html += `
-          <div class="pt-2 pb-1 px-2 text-[10px] uppercase font-bold text-neutral-500 tracking-widest flex items-center justify-between">
-            <span>[${cat}]</span>
-            <span class="text-neutral-600">${catItems.length}</span>
+          <div class="pt-2.5 pb-1 px-2.5 text-[10px] uppercase font-medium text-[#8a8980] tracking-[0.14em] flex items-center justify-between select-none">
+            <span>${cat}</span>
+            <span class="tabular-nums text-[#6f6e66]">${catEntries.length}</span>
           </div>
-          <div class="space-y-0.5 pb-2">
+          <div class="space-y-0.5 pb-1.5">
         `;
 
-        catItems.forEach((item) => {
+        catEntries.forEach(({ item, indices }) => {
           const isSelected = itemIdx === selectedIndex;
+          const labelHtml = highlightLabel(item.label, indices);
           html += `
-            <div 
-              id="command-option-${itemIdx}" data-command-idx="${itemIdx}"
-              class="command-item flex items-center justify-between px-3 py-2 rounded-xs cursor-pointer select-none transition-colors duration-100 ${
-                isSelected 
-                  ? "bg-accent text-black font-bold" 
-                  : "text-neutral-300 hover:bg-[#1a1a1a] hover:text-white"
-              }"
+            <div
+              id="command-option-${itemIdx}"
+              data-command-idx="${itemIdx}"
+              class="command-item ${isSelected ? "is-selected" : ""}"
               role="option"
               aria-selected="${isSelected ? "true" : "false"}"
             >
               <div class="flex items-center gap-2.5 min-w-0">
-                <span class="${isSelected ? "text-black" : "text-accent"} font-bold w-4 text-center select-none">${item.icon || "•"}</span>
-                <span class="truncate">${item.label}</span>
+                <span class="cmd-item-icon font-mono font-bold w-4 text-center shrink-0 select-none">${escapeHtml(item.icon || "•")}</span>
+                <span class="cmd-item-label font-sans text-[12.5px] sm:text-[13px] truncate">${labelHtml}</span>
               </div>
               ${
                 item.shortcut
-                  ? `<span class="shrink-0 font-mono text-[10px] px-1.5 py-0.5 rounded-xs border ${
-                      isSelected 
-                        ? "border-black text-black bg-black/10" 
-                        : "border-[#333] text-neutral-500 bg-[#0a0a0a]"
-                    }">${item.shortcut}</span>`
+                  ? `<span class="cmd-item-shortcut shrink-0 font-mono text-[10px] px-1.5 py-0.5 rounded-[2px] border">${escapeHtml(item.shortcut)}</span>`
                   : ""
               }
             </div>
@@ -416,24 +759,36 @@ import SoundToggle from './SoundToggle.astro';
         html += `</div>`;
       });
 
-      resultsContainer.innerHTML = html;
+      resultsList.innerHTML = html;
       input.setAttribute("aria-activedescendant", "command-option-" + selectedIndex);
+      updatePreview();
 
-      // Click listener for items
-      document.querySelectorAll(".command-item").forEach((el) => {
-        el.addEventListener("click", () => {
-          const idx = parseInt(el.getAttribute("data-command-idx") || "0", 10);
-          executeCommand(idx);
-        });
-      });
+      // Measure & snap highlight immediately after DOM layout
+      requestAnimationFrame(() => positionHighlight(true));
+    }
+
+    function setCategory(nextCategory: FilterCategory, playAudio = true) {
+      if (activeCategory === nextCategory) return;
+      activeCategory = nextCategory;
+      selectedIndex = 0;
+      if (playAudio) playClick(1350, 0.012, 0.028);
+      renderResults(input.value);
     }
 
     function executeCommand(idx: number) {
-      const item = filteredCommands[idx];
-      if (!item) return;
-      const keepsCustomFocus = ["nav-lab", "nav-track", "nav-principles", "nav-skills", "nav-contacts", "act-terminal"].includes(item.id);
+      const entry = filteredEntries[idx];
+      if (!entry) return;
+      playSuccess();
+      const keepsCustomFocus = [
+        "nav-lab",
+        "nav-track",
+        "nav-principles",
+        "nav-skills",
+        "nav-contacts",
+        "act-terminal",
+      ].includes(entry.item.id);
       closePalette(!keepsCustomFocus);
-      item.action();
+      entry.item.action();
     }
 
     let returnFocus: HTMLElement | null = null;
@@ -451,6 +806,7 @@ import SoundToggle from './SoundToggle.astro';
       dialog.classList.add("flex", "is-open");
       document.body.style.overflow = "hidden";
 
+      activeCategory = "ALL";
       selectedIndex = 0;
       input.value = "";
       input.focus();
@@ -478,23 +834,66 @@ import SoundToggle from './SoundToggle.astro';
       }, 320);
     }
 
+    // Event delegation on results list (pointer hover + click)
+    resultsList.addEventListener("pointermove", (e) => {
+      if (performance.now() < ignoreHoverUntil) return;
+      const target = (e.target as HTMLElement | null)?.closest<HTMLElement>(".command-item");
+      if (!target) return;
+      const idx = Number(target.dataset.commandIdx);
+      if (!Number.isNaN(idx) && idx !== selectedIndex) {
+        applySelection(idx, { scroll: false, immediate: false, audio: false });
+      }
+    });
+
+    resultsList.addEventListener("click", (e) => {
+      const target = (e.target as HTMLElement | null)?.closest<HTMLElement>(".command-item");
+      if (!target) return;
+      const idx = Number(target.dataset.commandIdx);
+      if (!Number.isNaN(idx)) {
+        executeCommand(idx);
+      }
+    });
+
+    // Category pill click handlers
+    categoryButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const cat = (btn.dataset.category || "ALL") as FilterCategory;
+        setCategory(cat, true);
+        input.focus({ preventScroll: true });
+      });
+    });
+
     // Input live filter
     input.addEventListener("input", () => {
       selectedIndex = 0;
       renderResults(input.value);
     });
 
+    // Reposition highlight on viewport resize while open
+    window.addEventListener("resize", () => {
+      if (dialog.classList.contains("is-open")) {
+        positionHighlight(true);
+      }
+    });
+
     // Keyboard navigation
     window.addEventListener("keydown", (e) => {
       const isClosedOrClosing = dialog.classList.contains("hidden") || dialog.classList.contains("is-closing");
-      if (isClosedOrClosing && (document.querySelector('dialog[open], #project-spec-dialog:not(.hidden), #terminal-drawer.is-open') ||
-          (e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]')))) return;
-      if (e.key === 'Tab' && dialog.classList.contains('is-open')) {
+      if (
+        isClosedOrClosing &&
+        (document.querySelector("dialog[open], #project-spec-dialog:not(.hidden), #terminal-drawer.is-open") ||
+          (e.target instanceof HTMLElement && e.target.closest("input, textarea, select, [contenteditable]")))
+      ) {
+        return;
+      }
+
+      if (e.key === "Tab" && dialog.classList.contains("is-open")) {
         e.preventDefault();
         if (muteButton && document.activeElement === input) muteButton.focus();
         else input.focus();
         return;
       }
+
       // Toggle palette: Ctrl+K or Cmd+K
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -515,31 +914,30 @@ import SoundToggle from './SoundToggle.astro';
         return;
       }
 
-      // Inside open palette: Arrow navigation & Enter execution
+      // Inside open palette: Arrow navigation, Category Left/Right (when input empty), & Enter execution
       if (dialog.classList.contains("is-open") && e.target === input) {
         if (e.key === "ArrowDown") {
           e.preventDefault();
-          selectedIndex = (selectedIndex + 1) % Math.max(1, filteredCommands.length);
-          renderResults(input.value);
-          scrollSelectedIntoView();
+          if (filteredEntries.length === 0) return;
+          const next = (selectedIndex + 1) % filteredEntries.length;
+          applySelection(next, { scroll: true, immediate: false, audio: true });
         } else if (e.key === "ArrowUp") {
           e.preventDefault();
-          selectedIndex = (selectedIndex - 1 + filteredCommands.length) % Math.max(1, filteredCommands.length);
-          renderResults(input.value);
-          scrollSelectedIntoView();
+          if (filteredEntries.length === 0) return;
+          const prev = (selectedIndex - 1 + filteredEntries.length) % filteredEntries.length;
+          applySelection(prev, { scroll: true, immediate: false, audio: true });
+        } else if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && input.value === "") {
+          e.preventDefault();
+          const currentPos = filterOrder.indexOf(activeCategory);
+          const delta = e.key === "ArrowRight" ? 1 : -1;
+          const nextCat = filterOrder[(currentPos + delta + filterOrder.length) % filterOrder.length];
+          setCategory(nextCat, true);
         } else if (e.key === "Enter") {
           e.preventDefault();
           executeCommand(selectedIndex);
         }
       }
     });
-
-    function scrollSelectedIntoView() {
-      const selectedEl = resultsContainer.querySelector<HTMLElement>("[aria-selected='true']");
-      if (selectedEl) {
-        selectedEl.scrollIntoView({ block: "nearest" });
-      }
-    }
 
     // Click outside container to close
     dialog.addEventListener("click", (e) => {
@@ -565,6 +963,153 @@ import SoundToggle from './SoundToggle.astro';
 </script>
 
 <style>
+  /* Category filter pills */
+  .cmd-cat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 2px;
+    border: 1px solid #2b2b25;
+    background: #191915;
+    color: #aaa9a1;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition:
+      background-color 160ms var(--ease-studio),
+      border-color 160ms var(--ease-studio),
+      color 160ms var(--ease-studio);
+  }
+
+  .cmd-cat-pill:hover {
+    border-color: #46463d;
+    color: #f8f7f2;
+  }
+
+  .cmd-cat-pill.is-active {
+    background: #ff521b;
+    border-color: #ff521b;
+    color: #141411;
+    font-weight: 700;
+  }
+
+  .cmd-cat-count {
+    font-size: 9.5px;
+    padding: 0 0.25rem;
+    border-radius: 2px;
+    background: rgba(248, 247, 242, 0.06);
+    color: #9c9b92;
+  }
+
+  .cmd-cat-pill.is-active .cmd-cat-count {
+    background: rgba(20, 20, 17, 0.18);
+    color: #141411;
+  }
+
+  /* Clean Raycast-style search input focus without harsh box ring */
+  .cmd-search-bar {
+    transition: border-color 180ms var(--ease-studio);
+  }
+  .cmd-search-bar:focus-within {
+    border-bottom-color: rgba(255, 82, 27, 0.6);
+  }
+  #command-input:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  /* Sliding highlight indicator */
+  #command-active-highlight {
+    transition:
+      transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+      height 160ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 140ms ease;
+    will-change: transform, height;
+  }
+
+  /* Command rows (global scope for dynamically injected HTML) */
+  :global(#command-results .command-item) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 2px;
+    cursor: pointer;
+    user-select: none;
+    color: #c8c7be;
+    transition: color 120ms ease;
+  }
+
+  :global(#command-results .command-item .cmd-item-icon) {
+    color: #8f8e85;
+    transition: color 120ms ease;
+  }
+
+  :global(#command-results .command-item .cmd-item-shortcut) {
+    border-color: #2e2e27;
+    background: #10100d;
+    color: #94938a;
+    transition:
+      border-color 120ms ease,
+      color 120ms ease,
+      background-color 120ms ease;
+  }
+
+  :global(#command-results .command-item.is-selected) {
+    color: #f8f7f2;
+    font-weight: 500;
+  }
+
+  :global(#command-results .command-item.is-selected .cmd-item-icon) {
+    color: #ff521b;
+  }
+
+  :global(#command-results .command-item.is-selected .cmd-item-shortcut) {
+    border-color: rgba(255, 82, 27, 0.55);
+    background: rgba(255, 82, 27, 0.14);
+    color: #f8f7f2;
+  }
+
+  :global(#command-results mark.cmd-match) {
+    background: rgba(255, 82, 27, 0.22);
+    color: #ff521b;
+    border-radius: 1px;
+    padding: 0 1px;
+    font-weight: 600;
+  }
+
+  :global(#command-results .command-item.is-selected mark.cmd-match) {
+    background: #ff521b;
+    color: #141411;
+  }
+
+  /* Scrollbars */
+  .cmd-no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .cmd-no-scrollbar {
+    scrollbar-width: none;
+  }
+
+  #command-results::-webkit-scrollbar {
+    width: 6px;
+  }
+  #command-results::-webkit-scrollbar-track {
+    background: #141411;
+  }
+  #command-results::-webkit-scrollbar-thumb {
+    background: #2e2e27;
+    border-radius: 2px;
+  }
+  #command-results::-webkit-scrollbar-thumb:hover {
+    background: #ff521b;
+  }
+
+  /* Entrance / Exit keyframes */
   @keyframes cmdBackdropFadeIn {
     from {
       opacity: 0;
@@ -573,16 +1118,16 @@ import SoundToggle from './SoundToggle.astro';
     }
     to {
       opacity: 1;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
     }
   }
 
   @keyframes cmdBackdropFadeOut {
     from {
       opacity: 1;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
     }
     to {
       opacity: 0;
@@ -594,10 +1139,7 @@ import SoundToggle from './SoundToggle.astro';
   @keyframes cmdModalEnter {
     0% {
       opacity: 0;
-      transform: scale(0.93) translateY(-20px);
-    }
-    40% {
-      opacity: 0.85;
+      transform: scale(0.95) translateY(-14px);
     }
     100% {
       opacity: 1;
@@ -610,12 +1152,9 @@ import SoundToggle from './SoundToggle.astro';
       opacity: 1;
       transform: scale(1) translateY(0);
     }
-    50% {
-      opacity: 0.4;
-    }
     100% {
       opacity: 0;
-      transform: scale(0.95) translateY(-16px);
+      transform: scale(0.96) translateY(-10px);
     }
   }
 
@@ -636,9 +1175,16 @@ import SoundToggle from './SoundToggle.astro';
   }
 
   @media (prefers-reduced-motion: reduce) {
+    #swiss-command-dialog.is-open,
+    #swiss-command-dialog.is-closing,
+    #swiss-command-dialog.is-open #swiss-command-container,
+    #swiss-command-dialog.is-closing #swiss-command-container,
+    #command-active-highlight {
+      animation: none !important;
+      transition: none !important;
+    }
     #swiss-command-dialog.is-open #swiss-command-container,
     #swiss-command-dialog.is-closing #swiss-command-container {
-      animation: none !important;
       transform: none !important;
     }
   }
