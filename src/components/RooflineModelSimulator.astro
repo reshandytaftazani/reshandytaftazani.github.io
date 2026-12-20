@@ -1,6 +1,6 @@
 ---
 // RooflineModelSimulator.astro
-// Interactive Hardware Roofline Model Visualizer & Arithmetic Intensity Analyzer for ModelArena
+// Interactive Hardware Roofline Model Visualizer & Arithmetic Intensity Analyzer
 // Pure zero-dependency reactive SVG & TypeScript engine
 ---
 
@@ -369,7 +369,7 @@
       <line id="crosshair-x" x1="409" y1="395" x2="409" y2="200" stroke="#ff4500" stroke-width="1" stroke-dasharray="3 2" stroke-opacity="0.8" />
       <line id="crosshair-y" x1="75" y1="200" x2="409" y2="200" stroke="#ff4500" stroke-width="1" stroke-dasharray="3 2" stroke-opacity="0.8" />
 
-      <!-- Current Operating Point Dot (ModelArena Workload) with Native Pure SVG Pulse (no CSS overflow) -->
+      <!-- Current Operating Point Dot (Example Workload) with Native Pure SVG Pulse (no CSS overflow) -->
       <g id="operating-point-group" transform="translate(409, 200)">
         <circle id="point-pulse" r="7" fill="#ff4500" fill-opacity="0.3">
           <animate attributeName="r" values="7;16;7" dur="2s" repeatCount="indefinite" />
@@ -392,12 +392,12 @@
     </svg>
   </div>
 
-  <!-- Deep Technical Architecture Justification Box (Zero-Copy Ring Buffer & ModelArena Rationale) -->
+  <!-- Deep Technical Architecture Justification Box (Zero-Copy Ring Buffer) -->
   <div class="mt-6 p-4 sm:p-5 bg-[#0e1215] border border-[#1e262d] rounded-xs space-y-3 font-mono text-[11px] sm:text-xs">
     <div class="flex flex-wrap gap-2 items-center justify-between border-b border-[#1c242b] pb-2">
       <span class="text-accent font-bold tracking-wider text-xs flex items-center gap-1.5">
         <span>⚡</span>
-        <span>CONCEPTUAL JUSTIFICATION: ZERO-COPY SHARED MEMORY RING-BUFFER (ILLUSTRATIVE, NOT IMPLEMENTED IN MODELARENA)</span>
+        <span>CONCEPTUAL JUSTIFICATION: ZERO-COPY SHARED MEMORY RING-BUFFER (ILLUSTRATIVE)</span>
       </span>
       <span id="regime-tag" class="px-2 py-0.5 rounded-xs bg-amber-950/80 text-amber-400 border border-amber-600/60 font-bold text-[10px]">
         REGIME: MEMORY_BOUND

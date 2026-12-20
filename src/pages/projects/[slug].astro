@@ -6,9 +6,7 @@ import ProjectActions from '../../components/ProjectActions.astro';
 import ProjectExperiment from '../../components/ProjectExperiment.astro';
 import ProjectImage from '../../components/ProjectImage.astro';
 import { getProjects, twoDigits } from '../../utils/projects';
-import ModelArenaVramSimulator from '../../components/ModelArenaVramSimulator.astro';
-import RooflineModelSimulator from '../../components/RooflineModelSimulator.astro';
-import ArchitectureTopologyDAG from '../../components/ArchitectureTopologyDAG.astro';
+import SystemExamples from '../../components/SystemExamples.astro';
 
 export async function getStaticPaths() {
   const projects = await getProjects();
@@ -63,44 +61,13 @@ const entry = {id:project.id,...p};
           </section>}
         </div>
       </div>
-      {['modelarena','finance-tracker'].includes(project.id) && (
+      {project.id === 'finance-tracker' && <>
         <header class="demo-intro">
           <h2>Interactive examples</h2>
           <p>These simulations use illustrative data. They run in your browser.</p>
         </header>
-      )}
-      {project.id === 'modelarena' && (
-        <details id="interactive-simulator" class="demo">
-          <summary>
-            <span class="demo-title">VRAM allocation</span>
-            <span>Step through a round to see how four jobs share 16 GB of GPU memory.</span>
-          </summary>
-          <ModelArenaVramSimulator />
-        </details>
-      )}
-
-      <!-- HARDWARE ROOFLINE MODEL SIMULATOR -->
-      {project.id === 'modelarena' && (
-        <details id="hardware-roofline" class="demo">
-          <summary>
-            <span class="demo-title">Hardware roofline</span>
-            <span>Change the GPU or batch size to find out whether memory or compute limits throughput.</span>
-          </summary>
-          <RooflineModelSimulator />
-        </details>
-      )}
-
-      <!-- INTERACTIVE ARCHITECTURE TOPOLOGY DAG -->
-      {(project.id === 'modelarena' || project.id === 'finance-tracker') && (
-        <details id="architecture-dag" class="demo">
-          <summary>
-            <span class="demo-title">Architecture diagram</span>
-            <span>Choose a stage to inspect the data it receives and how it handles failure.</span>
-          </summary>
-          <ArchitectureTopologyDAG projectId={project.id} />
-        </details>
-      )}
-
+        <SystemExamples context="finance-tracker" />
+      </>}
 
       <nav aria-label="Case studies" class="pager">
         <a rel="prev" href={'/projects/' + prevProject.id + '/'}><span>← Previous</span>{prevProject.data.title}</a>
@@ -111,16 +78,15 @@ const entry = {id:project.id,...p};
   </main>
 </Layout>
 <script>
-  function revealDemo(hash: string) {
-    const demo = document.getElementById(hash.slice(1));
-    if (demo instanceof HTMLDetailsElement && demo.matches('.demo')) demo.open = true;
+  // Keep bookmarks from before the illustrative simulators moved to the lab.
+  function redirectLegacyDemo() {
+    if (document.querySelector('[data-exp-root="modelarena"]') &&
+        ['#interactive-simulator', '#hardware-roofline', '#architecture-dag'].includes(location.hash)) {
+      location.replace('/lab/' + location.hash);
+    }
   }
-  revealDemo(location.hash);
-  window.addEventListener('hashchange', () => revealDemo(location.hash));
-  // The site handles same-page anchors with pushState, which skips hashchange.
-  document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach(link => {
-    link.addEventListener('click', () => revealDemo(link.hash));
-  });
+  redirectLegacyDemo();
+  window.addEventListener('hashchange', redirectLegacyDemo);
 
   // 07 Shared Element Transition FLIP fallback (450ms) when native cross-document View Transition did not run.
   (() => {
@@ -194,17 +160,6 @@ const entry = {id:project.id,...p};
   .demo-intro {padding:0 0 1.5rem}
   .demo-intro h2 {font-size:clamp(1.75rem,3vw,2.5rem);letter-spacing:-.05em}
   .demo-intro p {font-size:1rem;letter-spacing:normal;color:var(--muted);margin:.5rem 0 0}
-  .demo {background:var(--ink);color:var(--paper);padding-inline:clamp(.75rem,2vw,2rem);border-bottom:1px solid var(--rule-dark);scroll-margin-top:calc(var(--header-height) + 1rem)}
-  .demo[open] {padding-bottom:1rem}
-  summary {display:grid;grid-template-columns:1fr auto;gap:.35rem 1rem;cursor:pointer;padding:1.25rem 0;font-size:1rem;line-height:1.45;color:#d3d1c9}
-  summary::-webkit-details-marker {display:none}
-  .demo-title {font-size:clamp(1.35rem,2vw,1.75rem);color:var(--paper);letter-spacing:-.035em}
-  summary::after {content:'+';grid-area:1/2/3/3;align-self:center;color:var(--color-accent);font-size:2rem}
-  details[open] summary::after {content:'−'}
-  .demo :global(.dag-tab-btn) {min-width:0;overflow-wrap:anywhere}
-  .demo :global(div:has(> .dag-tab-btn)) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(8.5rem,100%),1fr))}
-  .demo :global(.text-neutral-500) {color:#a3a3a0}
-  .demo :global(.hw-indicator.text-accent) {color:#ff956e}
   .pager {border-top:1px solid var(--ink);display:flex;align-items:center;justify-content:space-between;padding-block:2rem;gap:1rem}
   .pager a[rel] {font-size:clamp(1.25rem,2vw,2rem);letter-spacing:-.04em}
   .pager span {display:block;letter-spacing:0;color:var(--muted)}
@@ -213,13 +168,7 @@ const entry = {id:project.id,...p};
     .facts {grid-template-columns:1fr 1fr;gap:1rem}
     .facts div:last-child {grid-column:1/-1}
     .reading {display:flex;flex-direction:column-reverse;gap:2rem}
-    .demo {margin-inline:calc(-1 * var(--gutter))}
     .pager {display:grid;grid-template-columns:1fr 1fr}
     .pager a:nth-child(2) {grid-area:2/1/3/3;text-align:center;padding:1rem}
-  }
-  @media (prefers-reduced-motion: reduce) {
-    /* SVG SMIL pulses run independently of CSS animation preferences. */
-    .demo :global(#dag-svg circle:has(animate)),
-    .demo :global(#point-pulse) {display:none}
   }
 </style>

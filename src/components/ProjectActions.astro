@@ -3,7 +3,7 @@ import type { ProjectSpec } from '../utils/projects';
 interface Props { project: ProjectSpec; detail?: boolean }
 const { project: p, detail = false } = Astro.props;
 const url = detail ? '' : '/projects/' + p.id + '/';
-const hasSims = p.id === 'modelarena' || p.id === 'finance-tracker';
+const hasSims = p.id === 'finance-tracker';
 ---
 <div class="actions">
   {!detail && <a class="study" href={url} data-shared-case-link={p.id}>{p.type === 'concept' ? 'Read proposal' : 'Full case study'} <span aria-hidden="true">→</span></a>}
@@ -12,10 +12,6 @@ const hasSims = p.id === 'modelarena' || p.id === 'finance-tracker';
   {hasSims && (
     <span class="sim-links">
       <span class="sim-label">Simulations:</span>
-      {p.id === 'modelarena' && <>
-        <a href={url + '#interactive-simulator'}>VRAM simulator</a>
-        <a href={url + '#hardware-roofline'}>Roofline model</a>
-      </>}
       <a href={url + '#architecture-dag'}>Architecture DAG</a>
     </span>
   )}

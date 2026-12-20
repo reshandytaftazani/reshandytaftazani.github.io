@@ -1,8 +1,4 @@
 ---
-import { getProjects } from '../utils/projects';
-
-const arena = (await getProjects()).find(p => p.id === 'modelarena')!;
-
 const principles = [
   {
     id: 'isolation',
@@ -11,7 +7,7 @@ const principles = [
     heading: 'Temporal isolation',
     statement: 'Keep future data out of training.',
     detail: 'Leave at least five percentage points between training and evaluation.',
-    footer: 'MODELARENA   /   VALIDATION',
+    footer: 'ILLUSTRATIVE   /   VALIDATION',
     note: 'eliminating-lookahead-bias',
     noteLabel: 'Lookahead bias',
     faultLabel: 'Try overlap',
@@ -94,7 +90,6 @@ const principles = [
           <p class="p-desc">{p.detail}</p>
           <div class="p-links">
             <a class="studio-underline" href={`/notes/${p.note}/`}>{p.noteLabel} <span aria-hidden="true">↗</span></a>
-            <a class="studio-underline p-accent-link" href={`/projects/${arena.id}/`}>{arena.data.title} <span aria-hidden="true">↗</span></a>
           </div>
         </div>
 
@@ -593,7 +588,7 @@ const principles = [
     font-size: .9375rem;
     font-weight: 500;
   }
-  .p-links a:hover, .p-accent-link { color: var(--accent-ink) }
+  .p-links a:hover { color: var(--accent-ink) }
 
   /* Dark Test Bench */
   .bench {

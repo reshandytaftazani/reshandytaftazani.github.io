@@ -1,5 +1,4 @@
 ---
-const arena = '/projects/modelarena/';
 const tabs = [
   { id: 'split', num: '01', label: 'Temporal splitter', short: 'Split' },
   { id: 'vram', num: '02', label: 'VRAM arbiter', short: 'VRAM' },
@@ -93,7 +92,7 @@ const dagStages = [
       <div class="lab-copy">
         <h2>VRAM arbiter</h2>
         <p>Divide 16 GB between two tasks. Giving one task more memory leaves less for the other.</p>
-        <a class="lab-link studio-underline" href={arena + '#interactive-simulator'} data-magnetic data-magnetic-strength="0.22">
+        <a class="lab-link studio-underline" href="/lab/#interactive-simulator" data-magnetic data-magnetic-strength="0.22">
           Memory allocation <span aria-hidden="true">→</span>
         </a>
       </div>
@@ -160,7 +159,7 @@ const dagStages = [
       <div class="lab-copy">
         <h2>Roofline model</h2>
         <p>Change the work per byte to see what limits speed — moving data or doing the math.</p>
-        <a class="lab-link studio-underline" href={arena + '#hardware-roofline'} data-magnetic data-magnetic-strength="0.22">
+        <a class="lab-link studio-underline" href="/lab/#hardware-roofline" data-magnetic data-magnetic-strength="0.22">
           Performance limits <span aria-hidden="true">→</span>
         </a>
       </div>
@@ -255,7 +254,7 @@ const dagStages = [
       <div class="lab-copy">
         <h2>Data flow</h2>
         <p>Step through a request to see where it waits, where it runs and how the result gets back.</p>
-        <a class="lab-link studio-underline" href={arena + '#architecture-dag'} data-magnetic data-magnetic-strength="0.22">
+        <a class="lab-link studio-underline" href="/lab/#architecture-dag" data-magnetic data-magnetic-strength="0.22">
           Architecture explorer <span aria-hidden="true">→</span>
         </a>
       </div>

@@ -33,8 +33,8 @@ export const domains = [
       skill('pytorch', 'PyTorch (CPU)', arena, 'ml/models/mlp.py', 'The neural network and its input tensors run on the CPU. The model checks the device before processing a batch.', ['Tensor', 'CPU MLP', 'Metrics']),
       skill('scikit-learn', 'scikit-learn', arena, 'ml/preprocessing/factory.py', 'A column transformer applies separate steps to numeric and categorical features within each fold.', ['Fold', 'Transform', 'Fit']),
       skill('numpy', 'NumPy', arena, 'ml/preprocessing/factory.py', 'Array conversions preserve category values and set numeric types explicitly before transformation.', ['Schema', 'NumPy', 'Matrix']),
-      skill('pipeline-design', 'Evaluation pipelines', arena, 'ml/training/cv.py', 'Candidate models share evaluation folds so their scores refer to the same examples.', ['Split 42', '5 Folds', 'Replay']),
-      skill('sqlite', 'SQLite', arena, 'apps/api/database/repository.py', 'A local database stores queued jobs and records changes in an audit log.', ['Queue', 'SQLite', 'Audit']),
+      skill('pipeline-design', 'Evaluation pipelines', arena, 'ml/training/cv.py', 'Candidate models share evaluation folds so their scores refer to the same examples.', ['Split', 'CV', 'Holdout']),
+      skill('sqlite', 'SQLite', arena, 'apps/api/database/repository.py', 'SQLite stores queued jobs, evaluation scopes and audit events.', ['Queue', 'SQLite', 'Audit']),
     ],
   },
   {

@@ -4,10 +4,10 @@
 // Zero-dependency pure SVG + client-side TypeScript telemetry inspector.
 
 interface Props {
-  projectId?: string;
+  projectId: string;
 }
 
-const { projectId = 'modelarena' } = Astro.props;
+const { projectId } = Astro.props;
 ---
 
 <div 

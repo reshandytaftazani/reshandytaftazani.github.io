@@ -1512,7 +1512,7 @@
               } else if (lower === "status") {
                 appendTerminalLine("[PORTFOLIO_SUMMARY]\nPROJECTS: 4 (ModelArena, Threadcap, Finance Tracker, SaveBite)\nCONCEPTS: 1 (LeakGuard ML)\nNOTES: 3 technical field notes", "term-line-accent");
               } else if (lower === "cat modelarena") {
-                appendTerminalLine("MODELARENA (Local ML experiments with shared cross-validation folds):\n- Compares candidate models on shared five-fold splits with separate API and CPU worker\n- Replay checks recorded zero max deviation on small synthetic Windows CPU fixtures (timings excluded)", "term-line-output");
+                appendTerminalLine("MODELARENA v1.0.0 (CPU-only tabular ML):\n- Five model families with shared folds and one-time holdout evaluation\n- Three verified demos and 962 passing tests in the release log\nhttps://github.com/reshandytaftazani/modelarena/blob/483aa68d7dbaa0c1ff6280fc6735dc3bace826df/docs/VALIDATION.md#v100-1", "term-line-output");
               } else if (lower === "cat threadcap") {
                 appendTerminalLine("THREADCAP (Windows overlay for terminal agent sessions):\n- Built with Rust, Tauri, and JavaScript\n- Checks session state and request IDs before forwarding answers to OpenCode", "term-line-output");
               } else if (lower === "cat finance-tracker") {

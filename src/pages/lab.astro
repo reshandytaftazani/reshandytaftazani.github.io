@@ -1,0 +1,18 @@
+---
+import Layout from '../layouts/Layout.astro';
+import SystemExamples from '../components/SystemExamples.astro';
+---
+<Layout title="Interactive Lab | Reshandy Taftazani" description="Explore GPU memory allocation, hardware limits and pipeline stages with illustrative data.">
+  <main id="main-content" class="site-frame" tabindex="-1">
+    <a class="studio-underline" href="/#lab">← Back to the lab</a>
+    <h1>Interactive Lab</h1>
+    <p>These browser simulations use illustrative data.</p>
+    <SystemExamples context="lab" />
+  </main>
+</Layout>
+
+<style>
+  main {padding-block:2rem 5rem;color:var(--ink)}
+  h1 {margin:2rem 0 .75rem;font-size:clamp(2.25rem,7vw,6rem);line-height:1.1;letter-spacing:-.06em}
+  p {margin-bottom:2rem;color:var(--muted)}
+</style>

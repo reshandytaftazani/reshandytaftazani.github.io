@@ -1112,7 +1112,7 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
                     <td class="p-2 text-[#ff521b] font-bold">roofline</td>
                     <td class="p-2 text-[#85847b]">—</td>
                     <td class="p-2 text-amber-300 text-[10px] hidden sm:table-cell">[HARDWARE]</td>
-                    <td class="p-2 text-[#d4d3ca]">Conceptual roofline reference for NVIDIA A100, RTX 4090, and T4 (not a ModelArena measurement)</td>
+                    <td class="p-2 text-[#d4d3ca]">Conceptual roofline reference for NVIDIA A100, RTX 4090, and T4 (illustrative)</td>
                   </tr>
                   <tr>
                     <td class="p-2 text-[#ff521b] font-bold">curl</td>
@@ -1411,7 +1411,7 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
           const html = `
             <div class="space-y-2.5 text-[11px] sm:text-xs">
               <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#282822] pb-1.5 text-[10px]">
-                <span class="text-[#ff521b] font-bold tracking-wider">[HARDWARE ROOFLINE MODEL // CONCEPTUAL REFERENCE, NOT A MODELARENA MEASUREMENT]</span>
+                <span class="text-[#ff521b] font-bold tracking-wider">[HARDWARE ROOFLINE MODEL // CONCEPTUAL REFERENCE]</span>
                 <span class="text-[#aaa9a1] font-mono">P_attainable = min( Peak_FLOPS, Bandwidth &times; Intensity )</span>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 font-mono text-[10.5px] tabular-nums">
@@ -1441,7 +1441,7 @@ const quickProjects = (await getProjects()).filter(p => p.data.type === 'project
                 </div>
               </div>
               <div class="pt-0.5 text-[#aaa9a1] text-[10px]">
-                Interactive visualizer: <a href="/projects/modelarena#hardware-roofline" class="text-[#ff521b] underline font-bold hover:text-[#f8f7f2]" target="_self">/projects/modelarena#hardware-roofline ↗</a>
+                Interactive visualizer: <a href="/lab/#hardware-roofline" class="text-[#ff521b] underline font-bold hover:text-[#f8f7f2]" target="_self">/lab/#hardware-roofline ↗</a>
               </div>
             </div>
           `;

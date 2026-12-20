@@ -1,0 +1,66 @@
+---
+import VramSimulator from './VramSimulator.astro';
+import RooflineModelSimulator from './RooflineModelSimulator.astro';
+import ArchitectureTopologyDAG from './ArchitectureTopologyDAG.astro';
+
+interface Props { context: 'lab' | 'finance-tracker' }
+const { context } = Astro.props;
+---
+{context === 'lab' && <>
+  <details id="interactive-simulator" class="demo">
+    <summary>
+      <span class="demo-title">VRAM allocation</span>
+      <span>Step through a round to see how four jobs share 16 GB of GPU memory.</span>
+    </summary>
+    <VramSimulator />
+  </details>
+
+  <details id="hardware-roofline" class="demo">
+    <summary>
+      <span class="demo-title">Hardware roofline</span>
+      <span>Change the GPU or batch size to find out whether memory or compute limits throughput.</span>
+    </summary>
+    <RooflineModelSimulator />
+  </details>
+</>}
+<details id="architecture-dag" class="demo">
+  <summary>
+    <span class="demo-title">Architecture diagram</span>
+    <span>Choose a stage to inspect the data it receives and how it handles failure.</span>
+  </summary>
+  <ArchitectureTopologyDAG projectId={context} />
+</details>
+
+<script>
+  function revealDemo(hash: string) {
+    const demo = document.getElementById(hash.slice(1));
+    if (demo instanceof HTMLDetailsElement && demo.matches('.demo')) demo.open = true;
+  }
+  revealDemo(location.hash);
+  window.addEventListener('hashchange', () => revealDemo(location.hash));
+  // The site handles same-page anchors with pushState, which skips hashchange.
+  document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach(link => {
+    link.addEventListener('click', () => revealDemo(link.hash));
+  });
+</script>
+<style>
+  .demo {background:var(--ink);color:var(--paper);padding-inline:clamp(.75rem,2vw,2rem);border-bottom:1px solid var(--rule-dark);scroll-margin-top:calc(var(--header-height) + 1rem)}
+  .demo[open] {padding-bottom:1rem}
+  summary {display:grid;grid-template-columns:1fr auto;gap:.35rem 1rem;cursor:pointer;padding:1.25rem 0;font-size:1rem;line-height:1.45;color:#d3d1c9}
+  summary::-webkit-details-marker {display:none}
+  .demo-title {font-size:clamp(1.35rem,2vw,1.75rem);color:var(--paper);letter-spacing:-.035em}
+  summary::after {content:'+';grid-area:1/2/3/3;align-self:center;color:var(--color-accent);font-size:2rem}
+  details[open] summary::after {content:'−'}
+  .demo :global(.dag-tab-btn) {min-width:0;overflow-wrap:anywhere}
+  .demo :global(div:has(> .dag-tab-btn)) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(8.5rem,100%),1fr))}
+  .demo :global(.text-neutral-500) {color:#a3a3a0}
+  .demo :global(.hw-indicator.text-accent) {color:#ff956e}
+  @media(max-width:46.25rem) {
+    .demo {margin-inline:calc(-1 * var(--gutter))}
+  }
+  @media (prefers-reduced-motion: reduce) {
+    /* SVG SMIL pulses run independently of CSS animation preferences. */
+    .demo :global(#dag-svg circle:has(animate)),
+    .demo :global(#point-pulse) {display:none}
+  }
+</style>

@@ -8,6 +8,9 @@ interface Props {
 }
 
 const { project: p, sharedHero = false } = Astro.props;
+const demos = p.id === 'modelarena'
+  ? p.metrics.map(m => ({ label: m.label, result: m.detail + ' ' + m.value }))
+  : [];
 ---
 
 <div
@@ -23,7 +26,7 @@ const { project: p, sharedHero = false } = Astro.props;
       <strong>{p.id === 'modelarena' ? '/   Shared folds' : p.title}</strong>
     </div>
     <span class="exp-badge">
-      {p.id === 'modelarena' && 'CPU'}
+      {p.id === 'modelarena' && p.status + ' · CPU'}
       {p.id === 'threadcap' && 'Real screenshot + simulated check'}
       {p.id === 'finance-tracker' && 'Sample data · Integer IDR'}
       {p.id === 'savebite' && 'Real screenshot + example flow'}
@@ -33,11 +36,11 @@ const { project: p, sharedHero = false } = Astro.props;
 
   {p.id === 'modelarena' && (
     <div class="exp-body" data-exp-kind="modelarena">
-      <div class="ma-matrix" role="img" aria-label="Five-fold cross-validation matrix with fixed split seed 42">
+      <div class="ma-matrix" role="img" aria-label="Five-fold cross-validation with split seed 42. Each partition serves as validation once.">
         <div class="ma-legend">
-          <span><i class="swatch test"></i> Test</span>
+          <span><i class="swatch test"></i> Validation</span>
           <span><i class="swatch train"></i> Train</span>
-          <span class="ma-lock">Seed 42</span>
+          <span class="ma-lock">Split seed 42</span>
         </div>
         {[1, 2, 3, 4, 5].map((row) => (
           <div class:list={['ma-row', { 'is-focus': row === 1 }]} data-ma-row={String(row)}>
@@ -47,50 +50,41 @@ const { project: p, sharedHero = false } = Astro.props;
                 <span class:list={['ma-cell', { 'is-test': row === col }]}></span>
               ))}
             </div>
-            <span class="ma-row-meta">{row === 1 ? 'TEST' : '20/80'}</span>
           </div>
         ))}
       </div>
 
       <details class="fold-controls" open={sharedHero}>
-        <summary>Explore folds and seeds</summary>
-      <div class="exp-toolbar">
-        <div class="exp-group" role="group" aria-label="Select held-out fold">
-          <span class="exp-label">Holdout fold</span>
-          {[1, 2, 3, 4, 5].map((fold) => (
-            <button
-              type="button"
-              class="exp-btn"
-              data-ma-fold={String(fold)}
-              aria-pressed={fold === 1 ? 'true' : 'false'}
-            >
-              F0{fold}
-            </button>
-          ))}
+        <summary>Explore folds and demo results</summary>
+        <div class="exp-toolbar">
+          <div class="exp-group" role="group" aria-label="Highlight a validation fold in the diagram">
+            <span class="exp-label">Highlight fold</span>
+            {[1, 2, 3, 4, 5].map((fold) => (
+              <button
+                type="button"
+                class="exp-btn"
+                data-ma-fold={String(fold)}
+                aria-pressed={fold === 1 ? 'true' : 'false'}
+              >
+                F0{fold}
+              </button>
+            ))}
+          </div>
         </div>
-        <div class="exp-group" role="group" aria-label="Select model seed">
-          <span class="exp-label">Model seed</span>
-          {[42, 43, 44].map((seed) => (
-            <button
-              type="button"
-              class="exp-btn"
-              data-ma-seed={String(seed)}
-              aria-pressed={seed === 42 ? 'true' : 'false'}
-            >
-              {seed}
-            </button>
-          ))}
+        <div class="exp-readout">
+          <div class="exp-group" role="group" aria-label="Select a recorded demo">
+            {demos.map((demo, index) => (
+              <button type="button" class="exp-btn" data-ma-result={demo.result} aria-pressed={index === 0 ? 'true' : 'false'}>
+                {demo.label}
+              </button>
+            ))}
+          </div>
+          <output aria-live="polite" data-exp-output>{demos[0].result}</output>
+          <p class="exp-note">
+            Scores cover all five folds and a separate final holdout.
+            <a class="studio-underline" href={p.githubUrl + '/blob/' + p.revision + '/docs/VALIDATION.md#v100-1'}>See the release log ↗</a>
+          </p>
         </div>
-      </div>
-
-      <div class="exp-readout">
-        <output aria-live="polite" data-exp-output>
-          Fold F01 held out · Split seed 42 fixed · Model seed 42 active · Comparator tol: abs 1e-6 / rel 1e-5
-        </output>
-        <p class="exp-note">
-          Matches ModelArena replay checks on small synthetic fixtures (Windows CPU). Holdout scoring &amp; gates G3/G4 pending.
-        </p>
-      </div>
       </details>
     </div>
   )}
@@ -268,39 +262,20 @@ const { project: p, sharedHero = false } = Astro.props;
       if (!kind || !out) return;
 
       if (kind === 'modelarena') {
-        let activeFold = 1;
-        let activeSeed = 42;
-        const foldBtns = root.querySelectorAll<HTMLButtonElement>('[data-ma-fold]');
-        const seedBtns = root.querySelectorAll<HTMLButtonElement>('[data-ma-seed]');
+        const folds = root.querySelectorAll<HTMLButtonElement>('[data-ma-fold]');
         const rows = root.querySelectorAll<HTMLElement>('[data-ma-row]');
+        const demos = root.querySelectorAll<HTMLButtonElement>('[data-ma-result]');
 
-        const sync = () => {
-          foldBtns.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.maFold) === activeFold)));
-          seedBtns.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.maSeed) === activeSeed)));
-          rows.forEach((row) => {
-            const isFocus = Number(row.dataset.maRow) === activeFold;
-            row.classList.toggle('is-focus', isFocus);
-            const meta = row.querySelector('.ma-row-meta');
-            if (meta) meta.textContent = isFocus ? 'TEST' : '20/80';
-          });
-          out.value = `Fold F0${activeFold} held out · Split seed 42 fixed · Model seed ${activeSeed} active · Comparator tol: abs 1e-6 / rel 1e-5`;
-        };
-
-        foldBtns.forEach((btn) =>
-          btn.addEventListener('click', () => {
-            activeFold = Number(btn.dataset.maFold);
-            sync();
-            playClick();
-          })
-        );
-        seedBtns.forEach((btn) =>
-          btn.addEventListener('click', () => {
-            activeSeed = Number(btn.dataset.maSeed);
-            sync();
-            playClick();
-          })
-        );
-        sync();
+        folds.forEach(btn => btn.addEventListener('click', () => {
+          folds.forEach(fold => fold.setAttribute('aria-pressed', String(fold === btn)));
+          rows.forEach(row => row.classList.toggle('is-focus', row.dataset.maRow === btn.dataset.maFold));
+          playClick();
+        }));
+        demos.forEach(btn => btn.addEventListener('click', () => {
+          demos.forEach(demo => demo.setAttribute('aria-pressed', String(demo === btn)));
+          out.value = btn.dataset.maResult!;
+          playClick();
+        }));
       }
 
       if (kind === 'threadcap') {
@@ -665,13 +640,8 @@ const { project: p, sharedHero = false } = Astro.props;
   .ma-row-label {
     color: var(--color-neutral);
   }
-  .ma-row.is-focus .ma-row-label,
-  .ma-row.is-focus .ma-row-meta {
+  .ma-row.is-focus .ma-row-label {
     color: var(--paper);
-  }
-  .ma-row-meta {
-    text-align: right;
-    color: var(--color-neutral);
   }
   .ma-cells {
     display: grid;
@@ -861,10 +831,11 @@ const { project: p, sharedHero = false } = Astro.props;
   .fold-controls summary {cursor:pointer;display:flex;align-items:center;min-height:44px;font:.78rem var(--font-mono);color:var(--paper)}
   .fold-controls summary::before {content:"+ ";white-space:pre}
   .fold-controls[open] summary::before {content:"− "}
-  .fold-controls .exp-readout {margin-top:1rem}
+  .fold-controls .exp-readout {margin-top:1rem;gap:.75rem}
+  .fold-controls .exp-note a {color:var(--paper)}
   .studio-exp:not(.is-hero) {min-width:0;background:var(--ink);border:none;border-radius:0}
   [data-exp-root=modelarena]:not(.is-hero) {gap:.65rem;padding:clamp(1rem,2.2vw,2rem);padding-bottom:.25rem}
-  [data-exp-root=modelarena] .exp-dot,.ma-row-meta {display:none}
+  [data-exp-root=modelarena] .exp-dot {display:none}
   [data-exp-root=modelarena] .exp-id strong {font:inherit;letter-spacing:0;text-transform:uppercase}
   [data-exp-root=modelarena] .exp-head {border:none;padding:0}
   [data-exp-root=modelarena] .exp-badge {color:var(--color-accent)}

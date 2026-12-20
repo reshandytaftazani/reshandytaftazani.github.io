@@ -9,7 +9,7 @@ interface Props {
 }
 const { project: p, inline = false, count } = Astro.props;
 const labels: Record<string, [string, string, string]> = {
-  modelarena: ['5-fold CV', 'Fixed splits · Three model seeds', 'Python / scikit-learn'],
+  modelarena: [p.status, 'Five-fold demos · One-time holdout', 'Python / scikit-learn'],
   threadcap: ['Windows', 'Terminal session overview', 'Rust / Tauri'],
   'finance-tracker': ['Ledger', 'Monthly budget · Sample data', 'FastAPI / SQLite'],
   savebite: ['Requests', 'Ingredient requests and offers', 'Python / Django'],
@@ -34,8 +34,8 @@ const [label, caption, stack] = labels[p.id] ?? [p.status, p.subtitle, p.techSta
     ) : p.screenshot ? (
       <img src={'/projects/images/' + p.screenshot.file} alt={p.screenshot.caption} width={p.screenshot.width} height={p.screenshot.height} />
     ) : p.id === 'modelarena' ? (
-      <div class="folds" role="img" aria-label="Five folds. Each partition is tested once. Split seed 42.">
-        <div><span>Test ■</span>Train ■ <span>Split seed 42</span></div>
+      <div class="folds" role="img" aria-label="Five-fold cross-validation. Each partition is used for validation once. The final holdout stays separate.">
+        <div><span>Validate ■</span>Train ■ <span>Split seed 42</span></div>
         {Array.from({ length: 5 }, (_, i) => (
           <div>
             F0{i + 1}
