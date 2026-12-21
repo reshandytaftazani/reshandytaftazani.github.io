@@ -87,6 +87,7 @@ const groups = archive ? ['project', 'concept'] : ['project'];
               id={'project-trigger-' + id}
               aria-expanded="false"
               aria-controls={'project-panel-' + id}
+              data-cursor-label="VIEW"
             >
               <span class="num">{twoDigits(p.order)}</span>
               <span class="title">{p.title}</span>
